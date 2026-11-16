@@ -1177,3 +1177,14 @@ HELP KEEP AMERICA STRONG
 26 109 $
 26 114 MM M
 26 115 FAIA
+# Bongo on the Congo, Vol. 26 (reviewer, 2026-11-16). 071: one large letter of a sign cut
+# off at the panel edge. 072: a cut-off sign behind the boys. 078: plane-steps lettering cut
+# off mid-word. All fragments, not given a group; the giant $ on 069 was grouped instead.
+26 071 E
+26 072 CA
+26 078 AIR WA
+# Bongo on the Congo review (2026-11-16). 076: the second ZZZ the pass recorded is vegetation,
+# not lettering -- the review deleted its group. 077: the pass counted the Zs one short
+# -- the group was corrected to ZZZZZ in review.
+26 076 ZZZ
+26 077 ZZZZ
