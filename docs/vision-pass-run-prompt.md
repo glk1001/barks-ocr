@@ -17145,3 +17145,50 @@ text: the drawn `$` on the 107 and 109 money bags, 114's illegible sign and 115'
   (114 g11, 115 g3, 117 g17). The close-out caught all four.
 - `other:` values: `a villager`, `a factory worker`, `a detective`, `the pilot`,
   `a ground crewman`, `a secretary`, `air control`.
+
+### Findings to paste into the next run (2026-11-19, Vol. 31 -- Christmas Cheers, seed flow, all 9 titles, NONE REVIEWED)
+
+**Vol. 31 was new: EasyOCR only, then `barks-ocr-vision-seed`, with the grouping done by
+the pass and paddleocr written as a marked copy.** 94 pages, 1408 groups, 124 images
+(1.32 per page; no title over 1.8). The close-out ran per title, and each title has its
+own prelim commit (44c0a3edb .. 4e1ccb2fc). Nothing has been reviewed or mirrored. The
+review closes with box union + `seed sync --write`, NOT `vision-mirror`.
+
+| title | pages | groups | low/med queued | images | missed text |
+|---|---|---|---|---|---|
+| Stalwart Ranger | 018-027 | 168 | 36 | 18 | 021: drawn notes, panels 5/6/8 |
+| Log Jockey | 028-037 | 168 | 29 | 15 | 030/031/036 log-end and branding-iron brands; 037 drawn notes |
+| Christmas Cheers | 008-017 | 153 | 35 | 15 | none |
+| A Matter of Factory | 038-047 | 155 | 14 | 14 | 040 door numbers `3` (p1) and `2` (p6) |
+| The Jinxed Jalopy Race | 048-057 | 139 | 10 | 11 | none |
+| A Stone's Throw from Ghost Town | 058-067 | 162 | 4 | 12 | none |
+| Spare That Hair | 068-077 | 128 | 6 | 11 | none |
+| Gold of the '49ers | 078-089 | 163 | 78 | 15 | none |
+| Duckmade Disaster | 090-101 | 172 | 62 | 13 | none |
+
+Every missed item sits in its title's `queue-missed.txt`, parked on a neighbouring group.
+Each one needs either a group or an ignore-list line.
+
+- **CAP PALETTE, Vol. 31:** red `#e51a1f`, blue `#00a5d5`, green `#009e46`/`#009e49`,
+  at roster hues. The two Junior Woodchucks stories (Gold of the '49ers, Duckmade
+  Disaster) put the boys in tan/brown Woodchuck caps with NO roster ink. Their 140
+  low/medium calls are almost all `nephews`, unless a line of dialogue names the boy
+  (General Dewey/Louie address, "Dewey, Louie! Wait for me!"). Expect this to be the
+  correction hotspot: under-naming is the standing error class.
+- **ONE OFFICER PER STORY, UNDER HIS OWN TITLE:** `other:the Great H.I.S.T.O.R.Y. N.U.T.`
+  in Gold of the '49ers, and `other:the Great G.U.F.F. S.P.O.U.T.E.R.` in Duckmade
+  Disaster, both taken from each story's own footnote. They are the same design of duck.
+  Do not merge the two names.
+- **"BUTCH" CONTRADICTS ITSELF IN THE ART** (Gold of the '49ers). On 083 the green-hat
+  rider calls the blue-hat rider Butch; on 088 the blue-hat rider calls the green-hat
+  one Butch. Both tails were cropped. Every hunter is therefore `other:a dune rider`,
+  and both notes say why. Reviewer's call whether one of them deserves the name.
+- **NO END LOGO ON GOLD OF THE '49ERS 089**: none printed, confirmed by a pixel probe of
+  both bottom corners. The close-out WARN is expected.
+- **HAND BOXES:** every hand-boxed group (lettering EasyOCR missed, or a balloon with an
+  un-OCRed line) was checked on a montage before build. Five boxes were clipped on the
+  first montage and widened. A balloon partly OCRed keeps its box ids AND gets a
+  `text_box` that covers the whole balloon.
+- Noise makers: gunshots and the electric prod go to `other:a dune rider`, and the saw
+  and clippers to Donald (Spare That Hair). Dynamite, rockfall, hammer blows, bridge
+  collapse and the tractors' CHOGA! are `none`.
