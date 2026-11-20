@@ -1188,3 +1188,9 @@ HELP KEEP AMERICA STRONG
 # -- the group was corrected to ZZZZZ in review.
 26 076 ZZZ
 26 077 ZZZZ
+# Stalwart Ranger review (2026-11-20). 019/020: the pass counted the Zs one short -- the
+# groups were corrected to ZZZZZ and ZZZZZZZZ in review. 021: drawn music notes
+# in panels 5, 6 and 8, not worth a group (reviewer).
+31 019 ZZZZ
+31 020 ZZZZZZZ
+31 021 ♪

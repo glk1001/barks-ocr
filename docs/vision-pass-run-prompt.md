@@ -17192,3 +17192,40 @@ Each one needs either a group or an ignore-list line.
 - Noise makers: gunshots and the electric prod go to `other:a dune rider`, and the saw
   and clippers to Donald (Spare That Hair). Dynamite, rockfall, hammer blows, bridge
   collapse and the tractors' CHOGA! are `none`.
+
+### Findings to paste into the next run (2026-11-20, Stalwart Ranger, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**168 groups read, 15 speaker corrections (8.9%), 14 of them in the nephew domain (14 of
+62, 22.6%), plus 6 types and 2 text.** By the confidence the pass wrote: **high 7/132
+(5.3%), medium 8/36 (22.2%).** No groups were added or deleted. 48 boxes were refit, all
+on easyocr except 024 g6 `BWAH!`, which was refit on paddleocr only; that box was unioned
+onto easyocr before `seed sync --write`. The text fixes were two Z recounts: 019 g14
+`ZZZZ` -> `ZZZZZ` and 020 g9 `ZZZZZZZ` -> `ZZZZZZZZ`. The pass's captures of those two,
+and 021's drawn `♪` notes, went on the ignore list. Prelim `475394a35`.
+
+- **UNDER-NAMING AGAIN, 6 OF 15: "NO CAP INK" DID NOT STOP A NAME.** 021 g17/g18 ("no cap
+  ink on any head in this panel"), 025 g0/g1 ("cap prints no roster ink"), 024 g5 ("cap
+  hidden") and 025 g6 ("three tiny boys, too small to tell apart") were all `nephews`,
+  and the reviewer named every one, with a `cap_colour`. On 021 g17 the reviewer wrote
+  "Not Dewey or Louie". This is the Midas Touch rule again: when the tail names one boy,
+  a bare cap is the colourist's omission, not a reason to write `nephews`.
+- **SIX NEPHEW-FOR-NEPHEW SWAPS, FOUR OF THEM ON A MEASURED CAP.** 020 g1 and 025 g9 were
+  written green/Louie on a sampled green and corrected to Dewey/blue; 020 g5 and 022
+  g13 were written blue/Dewey with the tip *inside* the middle boy's head span and
+  corrected to Huey/red; 021 g4 went blue -> green, and 023 g7 (bare cap) went Louie ->
+  Dewey. Reviewer to confirm whether the pass traced the tip to the wrong boy or
+  sampled the cap off the wrong head: a tip measured inside a head span was wrong
+  twice here, so it is not on its own a reason to write high.
+- **TWO OVER-NAMINGS ON A CLEAN CAP:** 022 g2 (a small blue quarter) and 023 g5 (green, the
+  boy holding his beak) went to `nephews`. Reviewer to say whether these are joint
+  lines.
+- **A COUNT TRAILING OFF ACROSS A ROW OF SLEEPERS IS ALL OF THEM:** 027 g14 `THREE
+  SHEEEEP` went from `other:a ranger` to `other:the rangers`.
+- **THE ADMIRING GIRLS' SMALL BALLOONS ON THE LAST PAGE ARE THOUGHTS:** 027 g19-g24
+  (`DASHING!`, `CHARMING!`, `UTTERLY GODLIKE!` and three heart `SIGH!`s) went
+  `dialogue` -> `thought`. Retyping them left all six speakers unticked, and with the
+  two Z recounts they made 10 stragglers; the close-out caught them, and the reviewer
+  ticked them on a second pass.
+- `other:` values: `the chief ranger` (28), `a ranger` (16, a different man -- the
+  census pair is deliberate), `a bighorn sheep`, `the rangers`, `the old beatnik`,
+  `the young beatnik`, and the four girls by hair and prop.
