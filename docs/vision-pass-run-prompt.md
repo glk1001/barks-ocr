@@ -17293,3 +17293,20 @@ truncated sign captures went on the ignore list. Prelim `da41877d8` (adds), `a89
 - Stragglers: 8, every one a group whose text the review edited (the seven completed
   signs and the End). The close-out caught them and the reviewer ticked them on a
   second pass.
+
+### Findings to paste into the next run (2026-11-20, The Jinxed Jalopy Race, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**139 groups read, 3 speaker corrections (2.2%), all in the nephew domain (3 of 13,
+23.1%).** By the confidence the pass wrote: **high 3/129 (2.3%), medium 0/10.** No groups
+were added or deleted. 35 boxes were refit, all on easyocr, so nothing needed a union.
+Text: 056's partly hidden sign `BAL` was completed to `BALL`, and the pass's capture of it
+went on the ignore list; the 048 title logo was re-broken as `Walt Disney's Donald Duck`
+over the title; the End logo became `the\nEnd`. Prelim `fc10a609a`.
+
+- **ALL THREE CORRECTIONS WERE `nephews` -> A NAME, AND ALL WERE WRITTEN AT HIGH.** 051 g5
+  ("tail ends between the two boys") and 054 g4/g6 (tail "down to the three boys",
+  "between them") were each given to one boy. This is the A Matter of Factory finding
+  again: a tip between heads is a crop to settle, and a `nephews` is never written at high.
+- **THE TITLE LOGO IS TRANSCRIBED AS PRINTED, LIKE THE END:** here `Walt Disney's Donald
+  Duck` sits on one line above the title.
+- Straggler: 1, the completed `BALL` sign; the reviewer ticked it on a second pass.
