@@ -17257,3 +17257,38 @@ easyocr, so nothing needed a union. Prelim `7061b162c` (adds), `6179939a2` (revi
   are still `THE END`. Reviewer to rule which form Vol. 31 takes.
 - Stragglers: 5 (030 g19 and g22, 033 g6 `GLUB!`, 034 g15, 037's End), caught by the
   close-out and ticked by the reviewer on a second pass.
+
+### Findings to paste into the next run (2026-11-20, A Matter of Factory, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**158 groups read, 13 speaker corrections (8.2%), 11 of them in the nephew domain (11 of
+26, 42.3%).** By the confidence the pass wrote: **high 11/138 (8.0%), medium 2/14
+(14.3%).** Before the speaker review the reviewer added 040's door numbers `3` and `2`.
+During it they added 046's newspaper masthead (`... GASP`, background/none), completed
+the partly hidden signs, recounted 040's `SCREEEE`, and re-lettered the End logo as
+`the\nEnd`. 49 boxes were refit, all on easyocr, so nothing needed a union. The pass's
+truncated sign captures went on the ignore list. Prelim `da41877d8` (adds), `a89fbfb9d`
+(review).
+
+- **EVERY NEPHEW CORRECTION WAS `nephews` -> A NAME, 11 OF 11, AND MOST WERE WRITTEN AT
+  HIGH.** The pass's notes give three reasons for declining, and the reviewer overruled
+  all three:
+  - **"tail between two boys"** (040 g7, 041 g4, 045 g2, 047 g12): the same as The Midas
+    Touch. A tip between two heads is a crop to settle, not a collective.
+  - **"no cap ink"** (043 g7, 046 g3, 046 g20) and a dark cap against a teal wall (043 g6).
+  - **"too small / only a sliver"** (041 g5, 041 g10, 044 g5).
+  Across Stalwart Ranger, Log Jockey and this title, 21 of 25 nephew corrections were
+  under-naming. **In Vol. 31, a `nephews` on a tail that reaches the boys is the error
+  class; never write one at high.**
+- **A SHORT TAIL INTO A CROWD IS THE CROWD:** 047 g5 went from `Scrooge`, read off the small
+  Scrooge standing in the crowd, to `other:the crowd`.
+- **NAME A BILLIONAIRE BY HIS FACE, NOT HIS BUILD:** 038 g2 went from `other:the stout
+  billionaire` to `other:the pig-faced billionaire`.
+- **A PARTLY HIDDEN SIGN IS STORED AS THE WHOLE WORD.** The pass wrote only the visible
+  letters (`Dreamla`, `CHECKRO`, `OFFIC`, `VACANC`, `Dr`, `amland`); the review completed
+  every one (`Dreamland`, `CHECKROOM`, `OFFICE`, `VACANCY`). Write the word the sign
+  says, and record a hidden part in the note if it matters.
+- **THE END LOGO, second title:** `THE END` -> `the\nEnd` again, as on Log Jockey.
+  Stalwart Ranger's 027 is still `THE END` pending the reviewer's ruling.
+- Stragglers: 8, every one a group whose text the review edited (the seven completed
+  signs and the End). The close-out caught them and the reviewer ticked them on a
+  second pass.

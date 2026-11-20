@@ -1200,3 +1200,15 @@ HELP KEEP AMERICA STRONG
 # Log Jockey review (2026-11-20). 030: the pass's capture lists eight WD log-end brands;
 # the review grouped seven and ruled the eighth not worth a group (reviewer).
 31 030 WD
+# A Matter of Factory review (2026-11-20). The pass captured only the visible letters of
+# partly hidden signs; the review completed each group to the whole word (CHECKROOM,
+# Dreamland, OFFICE, VACANCY). 040: the pass counted one E too many -- the group was
+# corrected to SCREEEE in review.
+31 039 CHECKRO
+31 039 Dreamla
+31 039 OFFIC
+31 040 VACANC
+31 040 Dreamla
+31 042 Dr
+31 043 amland
+31 040 SCREEEEE
