@@ -1218,3 +1218,7 @@ HELP KEEP AMERICA STRONG
 # Spare That Hair review (2026-11-21). 068: the pass captured only the visible letters of
 # a partly hidden sign; the review completed the group to BARBER.
 31 068 BA
+# Christmas Cheers review (2026-11-21). 015: the pass captured only the visible letters of
+# two partly hidden truck signs; the review completed both groups to TRUCKS.
+31 015 TRU
+31 015 UCKS

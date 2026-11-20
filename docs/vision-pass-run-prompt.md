@@ -17323,3 +17323,32 @@ capture went on the ignore list; the End logo became `the\nEnd`. Prelim `8b773c3
   under-naming class had nothing to act on. That is consistent with the earlier
   findings, not a sign they were fixed.
 - Straggler: 1, the completed `BARBER` sign; the reviewer ticked it on a second pass.
+
+### Findings to paste into the next run (2026-11-21, Christmas Cheers, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**156 groups read, 12 speaker corrections (7.7%), all in the nephew domain (12 of 52,
+23.1%).** By the confidence the pass wrote: **high 7/117 (6.0%), medium 5/33 (15.2%),
+low 0/2.** The review added three drawn `$` groups: 009 and 012 as `background`/`none`,
+and 013's `$ $ $` beside Scrooge's `GOLD!` as `thought`/`Scrooge`. It also re-boxed
+017's `QUACK ST.` sign, which the pass had boxed in the wrong place. 015's partly hidden
+`TRU`/`UCKS` were completed to `TRUCKS`, and their captures went on the ignore list. The
+End logo became `the\nEnd`. 42 boxes were refit, all on easyocr, so nothing needed a
+union. Prelim `58daaae4e`.
+
+- **UNDER-NAMING, 7 OF 12, ON THE SAME THREE EXCUSES:** "no cap ink" (013 g3, 016 g2/g3,
+  017 g10, where the pink background swamps the red band), "tail ends between" two
+  boys (011 g6), a small green fleck (013 g4), and no tail traced at all (008 g5). The
+  reviewer named every one. This is the standing Vol. 31 rule; see the earlier titles.
+- **A TIP MEASURED INSIDE THE MIDDLE BOY'S HEAD SPAN WAS CORRECTED TO HUEY FOR THE THIRD
+  TIME.** 014 g8 was written blue/Dewey off that measurement and became Huey/red, as did
+  Stalwart Ranger 020 g5 and 022 g13. 010 g5 (red -> Dewey) and 010 g12 (green -> Dewey)
+  were also tip-measured calls on a sampled cap. Reviewer to say whether these are
+  colourist swaps fixed by dialogue or tips placed on the wrong head. Until then, a
+  measured tip on a row of three is not enough for high.
+- **TAIL OVER CONTENT:** 014 g10 was given to Scrooge because "he proposes and rejects the
+  idea himself", but the tail went to the boys, and the reviewer made it `nephews`.
+- **ONE OVER-NAMING:** 014 g13, a tip between the middle and right boys, was written Dewey
+  and became `nephews`.
+- **A DRAWN `$` IS `background`/`none`, UNLESS IT IS A CHARACTER'S THOUGHT:** dollar signs
+  hovering by Scrooge as he says `GOLD!` are his thought (reviewer ruling, 013 g20).
+- Stragglers: 2, the completed `TRUCKS` signs; the reviewer ticked them on a second pass.
