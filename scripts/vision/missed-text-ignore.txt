@@ -1197,3 +1197,6 @@ HELP KEEP AMERICA STRONG
 # Log Jockey review (2026-11-20). 037: drawn music notes from the radio in panel 8, not
 # worth a group (reviewer).
 31 037 ♪
+# Log Jockey review (2026-11-20). 030: the pass's capture lists eight WD log-end brands;
+# the review grouped seven and ruled the eighth not worth a group (reviewer).
+31 030 WD
