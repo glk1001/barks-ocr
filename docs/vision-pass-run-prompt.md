@@ -17252,9 +17252,10 @@ easyocr, so nothing needed a union. Prelim `7061b162c` (adds), `6179939a2` (revi
 - **AND THE OTHER WAY, A BOSS'S LINE FROM HIS OWN BANK IS HIS:** 031 g26 went from `other:one
   of Pierre's crew` to `other:Black Pierre`.
 - **TYPE:** 033 g6 `GLUB!` (Donald) went `dialogue` -> `thought`.
-- **THE END LOGO:** the review re-lettered 037's `THE END` as `the\nEnd`, the form Vol. 30
-  uses, but left Stalwart Ranger's 027 as `THE END`, and the other seven Vol. 31 titles
-  are still `THE END`. Reviewer to rule which form Vol. 31 takes.
+- **THE END LOGO IS TRANSCRIBED AS EACH TITLE PRINTS IT.** The review re-lettered 037's
+  `THE END` as `the\nEnd` but kept Stalwart Ranger's 027 as `THE END`. The reviewer
+  ruled (2026-11-20) that the logo varies between titles, so there is no volume-wide
+  form and no sweep: read the lettering and line break off each title's own logo.
 - Stragglers: 5 (030 g19 and g22, 033 g6 `GLUB!`, 034 g15, 037's End), caught by the
   close-out and ticked by the reviewer on a second pass.
 
@@ -17287,8 +17288,8 @@ truncated sign captures went on the ignore list. Prelim `da41877d8` (adds), `a89
   letters (`Dreamla`, `CHECKRO`, `OFFIC`, `VACANC`, `Dr`, `amland`); the review completed
   every one (`Dreamland`, `CHECKROOM`, `OFFICE`, `VACANCY`). Write the word the sign
   says, and record a hidden part in the note if it matters.
-- **THE END LOGO, second title:** `THE END` -> `the\nEnd` again, as on Log Jockey.
-  Stalwart Ranger's 027 is still `THE END` pending the reviewer's ruling.
+- **THE END LOGO:** `THE END` -> `the\nEnd` here too. The logo varies between titles (see
+  Log Jockey above), so read it off each title rather than defaulting to `THE END`.
 - Stragglers: 8, every one a group whose text the review edited (the seven completed
   signs and the End). The close-out caught them and the reviewer ticked them on a
   second pass.
