@@ -1215,3 +1215,6 @@ HELP KEEP AMERICA STRONG
 # The Jinxed Jalopy Race review (2026-11-20). 056: the pass captured only the visible
 # letters of a partly hidden sign; the review completed the group to BALL.
 31 056 BAL
+# Spare That Hair review (2026-11-21). 068: the pass captured only the visible letters of
+# a partly hidden sign; the review completed the group to BARBER.
+31 068 BA

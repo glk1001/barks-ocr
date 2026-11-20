@@ -17310,3 +17310,16 @@ over the title; the End logo became `the\nEnd`. Prelim `fc10a609a`.
 - **THE TITLE LOGO IS TRANSCRIBED AS PRINTED, LIKE THE END:** here `Walt Disney's Donald
   Duck` sits on one line above the title.
 - Straggler: 1, the completed `BALL` sign; the reviewer ticked it on a second pass.
+
+### Findings to paste into the next run (2026-11-21, Spare That Hair, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**128 groups read, 0 speaker corrections, 0 types.** By the confidence the pass wrote:
+**high 0/122, medium 0/6.** Only 4 groups are in the nephew domain; this is a Donald
+story. No groups were added or deleted. 43 boxes were refit, all on easyocr, so nothing
+needed a union. Text: 068's partly hidden sign `BA` was completed to `BARBER`, and its
+capture went on the ignore list; the End logo became `the\nEnd`. Prelim `8b773c3b3`.
+
+- **The first Vol. 31 title with no speaker correction.** With almost no nephew lines, the
+  under-naming class had nothing to act on. That is consistent with the earlier
+  findings, not a sign they were fixed.
+- Straggler: 1, the completed `BARBER` sign; the reviewer ticked it on a second pass.
