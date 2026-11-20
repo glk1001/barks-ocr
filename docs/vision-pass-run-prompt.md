@@ -17229,3 +17229,31 @@ and 021's drawn `♪` notes, went on the ignore list. Prelim `475394a35`.
 - `other:` values: `the chief ranger` (28), `a ranger` (16, a different man -- the
   census pair is deliberate), `a bighorn sheep`, `the rangers`, `the old beatnik`,
   `the young beatnik`, and the four girls by hair and prop.
+
+### Findings to paste into the next run (2026-11-20, Log Jockey, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**174 groups read, 6 speaker corrections (3.4%), 4 of them in the nephew domain (4 of 40,
+10.0%), plus 1 type and 1 text.** By the confidence the pass wrote: **high 4/139 (2.9%),
+medium 2/27 (7.4%), low 0/2.** Before the speaker review the reviewer added 8 missed
+brands: five `WD` on 030, `WD` and `BP` on 031, and a second `BP` on 036. 030's
+eighth `WD` and 037's drawn `♪` went on the ignore list. 33 boxes were refit, all on
+easyocr, so nothing needed a union. Prelim `7061b162c` (adds), `6179939a2` (review).
+
+- **ALL FOUR NEPHEW CORRECTIONS WERE `nephews` -> A NAME ON A ZERO CAP SCAN.** 030 g19,
+  032 g5, 035 g3 and 036 g11 each traced a tail to one boy and then declined to name
+  him because "capscan finds no cap ink". The reviewer named all four, with a
+  `cap_colour`. Stalwart Ranger made the same error six times, and The Midas Touch
+  before it, so this is now the standing Vol. 31 rule: **a tail that ends on one boy
+  names him, whether or not his cap carries ink.**
+- **A REPLY FROM A CROWD OF SMALL FIGURES IS NOT THE NAMED CHARACTER BY ROLE:** 030 g17
+  (the prize-money answer) went from `other:Whitewater Duck` to `nephews`. The tail
+  went to the tiny figures, and the pass gave the line to Whitewater because of what
+  it says. Tail over role again.
+- **AND THE OTHER WAY, A BOSS'S LINE FROM HIS OWN BANK IS HIS:** 031 g26 went from `other:one
+  of Pierre's crew` to `other:Black Pierre`.
+- **TYPE:** 033 g6 `GLUB!` (Donald) went `dialogue` -> `thought`.
+- **THE END LOGO:** the review re-lettered 037's `THE END` as `the\nEnd`, the form Vol. 30
+  uses, but left Stalwart Ranger's 027 as `THE END`, and the other seven Vol. 31 titles
+  are still `THE END`. Reviewer to rule which form Vol. 31 takes.
+- Stragglers: 5 (030 g19 and g22, 033 g6 `GLUB!`, 034 g15, 037's End), caught by the
+  close-out and ticked by the reviewer on a second pass.
