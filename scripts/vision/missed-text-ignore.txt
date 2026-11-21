@@ -1254,3 +1254,11 @@ HELP KEEP AMERICA STRONG
 26 134 $
 26 135 $
 26 135 176-716 BEAGLE
+# Cave of the Winds speaker review (2026-11-21). The review corrected each group's text,
+# leaving the capture stale: 135 panel 2's two sweaters completed to 176-617 / 176-716
+# BEAGLE BOYS INC.; 133's sign completed to ... WITHOUT FOR DUCKBURG SAVINGS BONDS;
+# 137's howl re-ordered into its printed lines.
+26 135 176-617 BEAGLE
+26 135 176-716 BEAGLE BOYS
+26 133 TRADE THE MONEY — WITHOUT DUCKBURG SAVINGS BO
+26 137 EEE-OOOOO WEEEOOO OWOOOEEEEE WAA-A-EEEOOOO

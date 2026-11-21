@@ -17482,3 +17482,24 @@ expected. Prelim `734ad7ba8`.
   deleted on Vol. 25 152 and Vol. 31 090: no group, and the capture ignore-listed.
 - Stragglers: 2. 155 g1, whose text was edited, and 151 g4, unchanged and unticked. The
   reviewer ticked both on a second pass.
+
+### Findings to paste into the next run (2026-11-21, Cave of the Winds, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**132 groups read, 0 speaker corrections.** By the confidence the pass wrote: **high
+0/113, medium 0/15**. None is in the nephew domain. Missed text was worked first (prelim
+`ebf413d29`): 132's wall-sign `$` and 135's left-hand `176-617 BEAGLE BOYS INC.` sweater
+were added. The other drawn `$` (money bags, curtains) were ignore-listed as decoration.
+The review then completed every partial Beagle sweater to `176-NNN BEAGLE BOYS INC.`
+(131, 135 x3), completed 133's `SAVINGS BONDS` sign, and re-ordered 137's howl into its
+printed lines. Each stale capture was ignore-listed. 41 boxes were refit, all on easyocr,
+so nothing needed a union. There is no End logo on 140: the last panel is Scrooge and
+Gyro with a speech balloon, so the close-out WARN is expected. Prelim `293421400`.
+
+- **A BEAGLE'S SWEATER IS TRANSCRIBED WHOLE: `176-NNN\nBEAGLE\nBOYS\nINC.`**, as on
+  Vol. 23. The pass grouped what was legible (`176-617\nBEAGLE`, `... INC` without the
+  stop), and the review completed all four. Write the full form whenever the number is
+  legible.
+- **DRAWN `$` AS DECORATION IS NOT A GROUP:** the reviewer grouped the wall sign and left
+  the bag and curtain patterns.
+- Stragglers: 3, all text-edited groups (131 g12, 133 g7, 137 g9). The reviewer ticked
+  them on a second pass.
