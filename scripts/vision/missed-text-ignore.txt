@@ -1228,3 +1228,9 @@ HELP KEEP AMERICA STRONG
 31 059 PRIMROSE VALLEY PLAT
 31 061 LOTS ANCH
 31 066 BIFF SOCK BOP POW SLAM BAM
+# Duckmade Disaster review (2026-11-21). 090: the pass read two COOT HOUSE signs as one
+# group, HOUSE COOT HOUSE; the review split them into two COOT HOUSE groups, leaving the
+# capture stale. 090 panel 1 also carries the story code H 9201, which the pass grouped as
+# background g8; the review deleted that group (not story lettering, as Vol. 25 152).
+31 090 HOUSE COOT HOUSE
+31 090 H 9201

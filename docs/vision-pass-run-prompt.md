@@ -17402,3 +17402,35 @@ engines. There is still no End logo on 089, and the close-out WARN is expected. 
   `other:a Woodchuck trooper`. In a troop scene, check that the figure is one of the three
   boys before writing `nephews`.
 - Stragglers: none.
+
+### Findings to paste into the next run (2026-11-21, Duckmade Disaster, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**179 groups read, 7 speaker corrections (3.9%), none of them a nephew-to-nephew call.**
+By the confidence the pass wrote: **high 0/109 (0.0%), medium 7/59 (11.9%), low 0/3.**
+Every correction is a medium. The review added eight groups:
+- six drawn `$` as `background`/`none` (091, 094, 095 x2, 096, 100);
+- 091's `? ? ?` as `thought`/`Scrooge`;
+- a second `COOT HOUSE` sign on 090. The pass had read the two signs as one group,
+  `HOUSE COOT HOUSE`, and the review split them.
+
+It deleted 090's story-code group `H 9201`, which is not story lettering (as Vol. 25
+152's printer's code). Both 090 captures went on the ignore list. The End logo became
+`The\nEnd`. 57 boxes were refit, all on easyocr, so nothing needed a union. Prelim
+`779e206d5`.
+
+- **SILHOUETTES AND SMALL FIGURES: BOYS, TROOPERS AND LEADERS CROSS IN BOTH DIRECTIONS.**
+  - Boys mistaken for others (now `nephews`): 090 g3, which I had as `a protester`, and
+    091 g3, which I had as `a Woodchuck trooper`.
+  - Others mistaken for boys (were `nephews`): 097 g1 and 098 g5/g6, now `a Woodchuck
+    trooper`; and 097 g13, now `the Great G.U.F.F. S.P.O.U.T.E.R.`.
+  - 090 g2, which I had as `a protester`, was the Great G.U.F.F. S.P.O.U.T.E.R.
+
+  Three of the seven notes say "silhouetted" (090 g2, 091 g3, 098 g6) and one says
+  "the small figures of the boys" (097 g1). In a Woodchuck troop story, a silhouette or a distant small duck is not
+  a nephew by default. Medium is right for these calls, but it is still wrong 12% of the
+  time.
+- **THE TWO WOODCHUCK STORIES:** Gold of the '49ers and this one had 0 nephew-to-nephew
+  corrections between them (113 nephew-domain groups). Every error was a
+  role among the boys, the troop and the leader.
+- Stragglers: 2. 090 g5, the split sign whose text the review edited, and 096 g1, which
+  was unchanged and unticked. The reviewer ticked both on a second pass.
