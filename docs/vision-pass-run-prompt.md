@@ -17520,3 +17520,19 @@ There is no End logo on 163: the last panel is Gyro with his cart and the
   art before writing it.
 - Stragglers: 2, both text-edited groups (158 g10, 160 g10). The reviewer ticked them on
   a second pass.
+
+### Findings to paste into the next run (2026-11-21, That Small Feeling, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**57 groups read, 0 speaker corrections.** By the confidence the pass wrote: **high
+0/56, medium 0/1**. None is in the nephew domain. No text corrections. The review deleted
+168's `MA`, which the pass's own note called a "scribble on the fence; illegible".
+16 boxes were refit, all on easyocr. Five boxes showed as paddleocr changes only because
+their corners were re-ordered, so nothing needed a union. There is no End logo on 168:
+the last panel is Gyro reading `SO YOU DON'T BELIEVE IN WITCH DOCTORS`, so the
+close-out WARN is expected. Prelim `16ed94cea`.
+
+- **FOURTH GYRO STORY RUNNING WITH NO SPEAKER CORRECTIONS** (394 groups across
+  Mixed-Up Mixer, Cave of the Winds, The Bear Tamer and this one).
+- **ILLEGIBLE LETTERING IS NOT A GROUP, AGAIN** (Mixed-Up Mixer 149/150). If the note has
+  to say "illegible", leave it out of the groups.
+- Stragglers: none.
