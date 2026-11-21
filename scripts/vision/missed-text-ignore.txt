@@ -1222,3 +1222,9 @@ HELP KEEP AMERICA STRONG
 # two partly hidden truck signs; the review completed both groups to TRUCKS.
 31 015 TRU
 31 015 UCKS
+# A Stone's Throw from Ghost Town review (2026-11-21). The review corrected each group's
+# text, leaving the capture stale: 059 PLAT -> PLAT 9 2; 061 LOTS ANCH -> LOTS RANCHES;
+# 066 the fight cloud's sound effects re-ordered into BIFF BOP POW / SOCK SLAM / BAM.
+31 059 PRIMROSE VALLEY PLAT
+31 061 LOTS ANCH
+31 066 BIFF SOCK BOP POW SLAM BAM

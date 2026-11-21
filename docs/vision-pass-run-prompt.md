@@ -17352,3 +17352,31 @@ union. Prelim `58daaae4e`.
 - **A DRAWN `$` IS `background`/`none`, UNLESS IT IS A CHARACTER'S THOUGHT:** dollar signs
   hovering by Scrooge as he says `GOLD!` are his thought (reviewer ruling, 013 g20).
 - Stragglers: 2, the completed `TRUCKS` signs; the reviewer ticked them on a second pass.
+
+### Findings to paste into the next run (2026-11-21, A Stone's Throw from Ghost Town, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**165 groups read, 9 speaker corrections (5.5%), all in the nephew domain (9 of 21,
+42.9%).** By the confidence the pass wrote: **high 8/157 (5.1%), medium 1/4 (25.0%).**
+The review added three `DEED` groups (064 g14/g15, 067 g12) as `background`/`none`. It
+corrected the text of 059's plat sign (`PLAT 9 2`), 061's `LOTS RANCHES` and
+`HOUSE & LOT`, 063's `SPLUT` cloud and 066's fight cloud (re-ordered into its printed
+lines), plus two ellipses. Those three captures went on the ignore list. The End logo
+became `the\nEnd`. 55 boxes were refit, all on easyocr, so nothing needed a union.
+Prelim `907021bfa`.
+
+- **UNDER-NAMING, 8 OF 9, AND 6 OF THE 9 ARE ON 067, THE CLOSING DEED SCENE.** The
+  excuses:
+  - "caps too small and dark" (058 g6);
+  - a tail traced to ONE boy and still declined (058 g7, and 067 g10 "the right boy
+    holding up the deed; no cap ink", where no blob count was quoted);
+  - a tail "to the boys" or "among the three" (058 g9, 067 g9, 067 g15);
+  - a tip in a gap (067 g1, g6), both of which the reviewer named Dewey.
+
+  The reviewer named every one. A tail that reaches one boy names him; write the blob
+  count before any "no cap ink".
+- **ONE ATTRIBUTION:** 067 g5 was written Louie off a sampled green (`#009f46`) and became
+  Huey. The review also recorded the cap as red, so the sampled green was not the
+  speaker's cap. Place the blob on the head the tail reaches before taking its colour.
+- Stragglers: 4. Three were the text-edited groups (059 g11, 063 g0, 066 g2). The fourth
+  was the End logo (067 g20), whose text was then corrected to the printed `the\nEnd`.
+  The reviewer ticked all four on a second pass.
