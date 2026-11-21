@@ -17342,9 +17342,13 @@ union. Prelim `58daaae4e`.
 - **A TIP MEASURED INSIDE THE MIDDLE BOY'S HEAD SPAN WAS CORRECTED TO HUEY FOR THE THIRD
   TIME.** 014 g8 was written blue/Dewey off that measurement and became Huey/red, as did
   Stalwart Ranger 020 g5 and 022 g13. 010 g5 (red -> Dewey) and 010 g12 (green -> Dewey)
-  were also tip-measured calls on a sampled cap. Reviewer to say whether these are
-  colourist swaps fixed by dialogue or tips placed on the wrong head. Until then, a
-  measured tip on a row of three is not enough for high.
+  were also tip-measured calls on a sampled cap. **ANSWERED (reviewer, 2026-11-21): the
+  tip was placed on the wrong head -- not a colourist swap.** All three Huey tips sat in
+  the LEFT part of the middle boy's span or left of his cap: SR 020 g5 x550 on the span's
+  left edge (550-636); SR 022 g13 x227 in 188-259; CC 014 g8 x667, 51px left of the cap
+  blob (718-770). The line was the left boy's every time. A tip in the left half of a
+  middle span is an edge tip: read the arrow, and if the point shows no aim name the
+  left boy at medium, never high.
 - **TAIL OVER CONTENT:** 014 g10 was given to Scrooge because "he proposes and rejects the
   idea himself", but the tail went to the boys, and the reviewer made it `nephews`.
 - **ONE OVER-NAMING:** 014 g13, a tip between the middle and right boys, was written Dewey
