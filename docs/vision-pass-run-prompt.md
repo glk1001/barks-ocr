@@ -17380,3 +17380,25 @@ Prelim `907021bfa`.
 - Stragglers: 4. Three were the text-edited groups (059 g11, 063 g0, 066 g2). The fourth
   was the End logo (067 g20), whose text was then corrected to the printed `the\nEnd`.
   The reviewer ticked all four on a second pass.
+
+### Findings to paste into the next run (2026-11-21, Gold of the '49ers, Vol. 31, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**163 groups read, 3 speaker corrections (1.8%), none in the nephew domain (0 of 68).**
+By the confidence the pass wrote: **high 1/85 (1.2%), medium 2/77 (2.6%), low 0/1.** No
+text, type or missed-text corrections, and no adds. 42 boxes were refit, all on
+easyocr, so nothing needed a union. The editor re-sorted 080 g5-g7 identically on both
+engines. There is still no End logo on 089, and the close-out WARN is expected. Prelim
+`e911976f6`.
+
+- **ALL 56 COLLECTIVE `nephews` STOOD.** In this Woodchuck story the reviewer named no
+  boy that the pass had left collective. The Vol. 31 under-naming rule from the other
+  titles found nothing to correct here.
+- **THE LEADER IS NOT "THE BIG DUCK".** 079 g8 (`IT'S COLD HERE! HURRY AND TELL US WHERE
+  TO ...`) and 079 g15 (`I'M COLD!`) were given to the Great H.I.S.T.O.R.Y. N.U.T. because
+  the tail went to "the big duck, the officer". The reviewer made both `other:a Woodchuck
+  trooper`. Size does not identify the title-holder; name him only where the art or the
+  dialogue does.
+- **A TROOPER IS NOT A NEPHEW:** 080 g14, "tail down to the nephew with the shovel", became
+  `other:a Woodchuck trooper`. In a troop scene, check that the figure is one of the three
+  boys before writing `nephews`.
+- Stragglers: none.
