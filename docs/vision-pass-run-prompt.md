@@ -17438,3 +17438,29 @@ It deleted 090's story-code group `H 9201`, which is not story lettering (as Vol
   role among the boys, the troop and the leader.
 - Stragglers: 2. 090 g5, the split sign whose text the review edited, and 096 g1, which
   was unchanged and unticked. The reviewer ticked both on a second pass.
+
+### Findings to paste into the next run (2026-11-21, The Madball Pitcher, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**118 groups read, 8 speaker corrections (6.8%), 3 in the nephew domain (3 of 4).** By
+the confidence the pass wrote: **high 4/106 (3.8%), medium 3/9 (33.3%), low 1/3.** No
+text, type or added groups. 29 boxes were refit, all on easyocr, so nothing needed a
+union. The two missed-text items (142 house number `10`, 146 cabinet label `PP`) were
+ignore-listed on the reviewer's ruling. There is no End logo on 148: the last panel
+holds only the thought balloon and the `THE TALL TIMBER` signpost, so the close-out
+WARN is expected. Prelim `84e1faa1c`.
+
+- **CROWD BALLOONS: ONE BALLOON, ONE SPEAKER, UNLESS THE LINE SAYS *WE*.** 148 g7 and g8,
+  each a balloon out of a stand, were written `the Northside fans` / `the Southside fans`
+  and became `a Northsider` / `a Southsider`. 145 g5 (`... WE NORTHSIDERS GOTTA GET US
+  ANOTHER PITCHER!`) went the other way, from `a Northsider` to `the Northsiders`.
+- **DONALD AND THE PLAYERS AROUND HIM SWAPPED BOTH WAYS:** 143 g4, "tail to Donald
+  swinging", became `a Southsider`. 144 g12, "tail ends over the Southside players ahead
+  of Donald", became Donald.
+- **THE NOTE SAID IT, THE SPEAKER DID NOT:** 142 g12 was written Donald on a note reading
+  "tiny figures under the tree; they cannot be told apart", and became `nephews`.
+- **THE LEFT DEFAULT ON A GAP TIP MISSED:** 141 g10 (`HOORAY! THREE CHEERS!`) took the
+  left default ("gap tip goes one head left") to the blue boy, but it was Donald on the
+  right. The note quoted no aim. Read the arrow first; the left default is only for a
+  point with no aim.
+- One under-naming: 142 g7, "tail to the boys pushing Gyro", became Louie (green).
+- Stragglers: none.

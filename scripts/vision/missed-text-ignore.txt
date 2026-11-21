@@ -1234,3 +1234,7 @@ HELP KEEP AMERICA STRONG
 # background g8; the review deleted that group (not story lettering, as Vol. 25 152).
 31 090 HOUSE COOT HOUSE
 31 090 H 9201
+# The Madball Pitcher review (2026-11-21, reviewer ruling): tiny incidental lettering, not
+# worth a group. 142 panel 1, a house number; 146 panel 7, a label inside the parts cabinet.
+26 142 10
+26 146 PP
