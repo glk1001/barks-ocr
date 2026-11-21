@@ -17536,3 +17536,19 @@ close-out WARN is expected. Prelim `16ed94cea`.
 - **ILLEGIBLE LETTERING IS NOT A GROUP, AGAIN** (Mixed-Up Mixer 149/150). If the note has
   to say "illegible", leave it out of the groups.
 - Stragglers: none.
+
+### Findings to paste into the next run (2026-11-22, You Can't Win, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**44 groups read, 0 speaker corrections.** All 43 the pass wrote were high. None is in
+the nephew domain. No text corrections. The review deleted 171's `4`, which the pass's
+own note called "leaf marks read as digits; illegible". 14 boxes were refit, all on
+easyocr, so nothing needed a union. `review_findings` lists 171 g5 as having no
+counterpart only because the earlier Vol. 26 ellipsis commit (`ab3f7348c`) respaced
+its text; its speaker is unchanged. There is no End logo on 172: the last panel is Gyro
+fishing, so the close-out WARN is expected. Prelim `1ae5fe62b`.
+
+- **FIFTH GYRO STORY RUNNING WITH NO SPEAKER CORRECTIONS** (438 groups).
+- **ILLEGIBLE MARKS ARE NOT A GROUP, THIRD TITLE RUNNING** (Mixed-Up Mixer, That Small
+  Feeling, now this). The pass is still grouping lettering it calls illegible in its own
+  note. Do not.
+- Stragglers: none.
