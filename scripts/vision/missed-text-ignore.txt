@@ -1238,3 +1238,9 @@ HELP KEEP AMERICA STRONG
 # worth a group. 142 panel 1, a house number; 146 panel 7, a label inside the parts cabinet.
 26 142 10
 26 146 PP
+# Mixed-Up Mixer review (2026-11-21). 149 panel 5 (fence) and 150 panel 3 (truck) carry
+# tiny lettering the pass grouped as background; the review deleted both groups. 155: the
+# review corrected the group to ZZZZZ, leaving the capture's ZZZZ stale.
+26 149 4
+26 150 VW
+26 155 ZZZZ

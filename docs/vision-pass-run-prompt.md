@@ -17464,3 +17464,21 @@ WARN is expected. Prelim `84e1faa1c`.
   point with no aim.
 - One under-naming: 142 g7, "tail to the boys pushing Gyro", became Louie (green).
 - Stragglers: none.
+
+### Findings to paste into the next run (2026-11-21, Mixed-Up Mixer, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**88 groups read, 0 speaker corrections.** All 88 were written high, and none is in the
+nephew domain. The review deleted two tiny background-lettering groups the pass had
+added (149 `4` on the fence, 150 `VW` on the truck), and corrected 151's `FE6` to `FE₆`
+and 155's `ZZZZ` to `ZZZZZ`. The stale captures (`4`, `VW`, `ZZZZ`) were ignore-listed.
+19 boxes were refit, all on easyocr. 155 `WHIRRRR` showed as a paddleocr change only
+because its corners were re-ordered, so nothing needed a union. There is no End logo on
+155: the last panel is Gyro's thought balloon and Little Helper, so the close-out WARN is
+expected. Prelim `734ad7ba8`.
+
+- **TINY ILLEGIBLE LETTERING IS NOT A GROUP:** the pass's own notes on the two deleted
+  groups said "tiny lettering ... illegible" and "tiny lettering on the truck". Leave it
+  in `visible_text` only. The reviewer treats it like the printer's and story codes
+  deleted on Vol. 25 152 and Vol. 31 090: no group, and the capture ignore-listed.
+- Stragglers: 2. 155 g1, whose text was edited, and 151 g4, unchanged and unticked. The
+  reviewer ticked both on a second pass.
