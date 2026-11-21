@@ -17503,3 +17503,20 @@ Gyro with a speech balloon, so the close-out WARN is expected. Prelim `293421400
   the bag and curtain patterns.
 - Stragglers: 3, all text-edited groups (131 g12, 133 g7, 137 g9). The reviewer ticked
   them on a second pass.
+
+### Findings to paste into the next run (2026-11-21, The Bear Tamer, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**117 groups read, 0 speaker corrections.** By the confidence the pass wrote: **high
+0/114, medium 0/3**. None is in the nephew domain. The review corrected 158's sign to
+`CHEMICALS`, 160's snore to `ZZZZZZ`, and two ellipses on 160. The two stale captures
+were ignore-listed. 29 boxes were refit, all on easyocr. 162 `TOOLS` showed as a
+paddleocr change only because its corners were re-ordered, so nothing needed a union.
+There is no End logo on 163: the last panel is Gyro with his cart and the
+`WILDWOOD CANYON` sign, so the close-out WARN is expected. Prelim `f108f481d`.
+
+- **THREE GYRO STORIES RUNNING WITH NO SPEAKER CORRECTIONS** (Mixed-Up Mixer, Cave of the
+  Winds, The Bear Tamer: 337 groups). The review's work on them was letter counts in
+  sound effects and completing partial signs. Count the letters in an SFX against the
+  art before writing it.
+- Stragglers: 2, both text-edited groups (158 g10, 160 g10). The reviewer ticked them on
+  a second pass.
