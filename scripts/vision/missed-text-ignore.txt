@@ -1244,3 +1244,13 @@ HELP KEEP AMERICA STRONG
 26 149 4
 26 150 VW
 26 155 ZZZZ
+# Cave of the Winds missed-text review (2026-11-21, reviewer): of the drawn $ the pass
+# captured, the review grouped only 132 panel 1's wall sign; the rest are decoration on
+# money bags and curtains (132 p5-7, 133 p1/p6, 134 p1/p8, 135 p1-2), not worth a group.
+# 135: the review completed panel 1's sweater to 176-716 BEAGLE BOYS INC., leaving the
+# capture's partial 176-716 BEAGLE stale.
+26 132 $
+26 133 $
+26 134 $
+26 135 $
+26 135 176-716 BEAGLE
