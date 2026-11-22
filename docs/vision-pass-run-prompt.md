@@ -17746,3 +17746,21 @@ sync e46d52887. First Vol. 27 title closed.
 - Stragglers: three skipped dialogue groups and the sign retext. 35 easyocr refits, plus
   a paddleocr refit of 019 g17 unioned onto easyocr. The End logo is absent on 026 by
   design (last panel: Donald and the boys walking past the crowd).
+
+### Findings to paste into the next run (2026-11-22, A Sticky Situation, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 087-094, 112 groups after two deletions, a Daisy diary story with no nephew
+speakers. Pass commit 6dbcd1ccc, review and sync d5a45fb74.
+
+- **NO SPEAKER CORRECTIONS:** 0 of 112 (111 high, 1 medium).
+- **TWO GROUPS DELETED, BOTH MADE BY THE PASS:**
+  - 088 panel 8, `♪ ♪` ("music notes from the record player. EasyOCR missed them"): two
+    drawn notes, art rather than lettering. Do not group drawn music notes.
+  - 093 panel 7, `POW` ("faint impact lettering ... partly legible"): nothing of the kind
+    is printed there. The box sat on the cursive narration already grouped as g9
+    (`They ducked very low --`). "Partly legible" lettering that overlaps another group
+    is that group: check before adding it.
+  Both went into `visible_text` too, so the audit flagged them once deleted; they are
+  ignore-listed.
+- No stragglers. Easyocr refits only, carried to paddleocr by seed sync. The End logo is
+  absent on 094 by design (last panel: the diary sign-off and the glue pot).
