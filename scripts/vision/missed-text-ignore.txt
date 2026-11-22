@@ -1271,3 +1271,11 @@ HELP KEEP AMERICA STRONG
 # was grouped (decoration, as Cave of the Winds' money bags).
 26 079 M
 26 080 $
+# Gift Lion missed-text review (2026-11-22, reviewer): 103 panel 1, the $ on a money bag,
+# not grouped (decoration, as Cave of the Winds' money bags). The other two are the
+# capture's misreadings of tags the reviewer added in full: 103 `30` is the display-safe
+# price tag, grouped as `.50`; 105 `176-7` is the fourth sweater tag, grouped as
+# `176-761 BEAGLE BOYS INC.`.
+26 103 $
+26 103 30
+26 105 176-7
