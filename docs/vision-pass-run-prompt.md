@@ -17649,3 +17649,22 @@ acf3bf489, review and sync 6f721e69d.
 - 177 g0, the title logo, had its first two lines joined and was the only straggler.
   23 easyocr refits, carried to paddleocr by seed sync. The End logo is absent on 180 by
   design (last panel: Gyro and Little Helper asleep).
+
+### Findings to paste into the next run (2026-11-22, Gift Lion, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 103-106, 96 groups after two adds, no nephew speakers. Pass commit cc1d2d088, adds
+1bc1a50bc, review and sync 30878b998.
+
+- **NO SPEAKER CORRECTIONS:** 0 of 92 (87 high, 5 medium).
+- **THE TAGS WERE READ SHORT, FIFTEEN TIMES:** every Beagle Boys sweater tag prints a
+  number over BEAGLE / BOYS / INC., and every display safe HERCULES / SAFE / CO. The pass
+  stopped at whatever was easiest to see -- `176-176`, `176-671 BEAGLE`, `617 AGLE OYS` --
+  and the reviewer completed all fifteen (13 tags, 2 safes). A repeated label is printed
+  whole each time: read one clear copy, then transcribe every copy in full; only the
+  number changes from copy to copy. The short captures went to the ignore list as stale.
+- **TWO TAGS MISSED, BOTH MISREAD IN THE CAPTURE:** the display-safe price tag on 103 (read
+  `30`, added as `.50`) and the fourth sweater tag on 105 (read `176-7`, added in full).
+  The 103 money-bag `$` was left ungrouped as decoration.
+- 105 g21 is stored as `176-17?`: the reviewer kept the `?` for the last digit.
+- 35 easyocr refits, carried to paddleocr by seed sync. The End logo is absent on 106 by
+  design (last panel: Scrooge checking the lion's mouth).
