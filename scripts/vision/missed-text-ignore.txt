@@ -1296,3 +1296,7 @@ HELP KEEP AMERICA STRONG
 26 181 3
 26 182 INVENTIC
 26 184 3-23X
+# Sitting High review (2026-11-22). The reviewer completed the 021 sign, which the panel
+# border cuts at DATE FES / INDIO FAIR G, as DATE FESTIVAL / INDIO FAIR GROUND, leaving the
+# capture's as-printed reading stale.
+27 021 DATE FES INDIO FAIR GR
