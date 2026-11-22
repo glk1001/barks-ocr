@@ -1300,3 +1300,9 @@ HELP KEEP AMERICA STRONG
 # border cuts at DATE FES / INDIO FAIR G, as DATE FESTIVAL / INDIO FAIR GROUND, leaving the
 # capture's as-printed reading stale.
 27 021 DATE FES INDIO FAIR GR
+# A Sticky Situation review (2026-11-22). The reviewer deleted two groups the pass made: 088
+# panel 8, two drawn music notes by the record player (art, not lettering); 093 panel 7,
+# a POW that is not printed -- its box sat on the cursive narration of g9 ("They ducked
+# very low --").
+27 088 ♪ ♪
+27 093 POW
