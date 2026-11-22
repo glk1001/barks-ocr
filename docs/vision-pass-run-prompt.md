@@ -17575,3 +17575,42 @@ close-out WARN is expected. Prelim `9e7068cb6`.
 - **DRAWN `$` SIGNS THE REVIEWER GAVE SCROOGE AS `thought`:** 080 p5, as Vol. 31's
   Christmas Cheers 013.
 - Stragglers: none.
+
+### Findings to paste into the next run (2026-11-22, Mythtic Mystery, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**217 groups read, 21 speaker corrections (9.7%), 20 in the nephew domain (20 of 62,
+32.3%).** By the confidence the pass wrote: **high 3/135 (2.2%), medium 18/73 (24.7%),
+low 0/3.** Missed text was worked first (prelim `612cd2582`): 090's chalked `?` and the
+drawn `$` signs round Scrooge (094, 097, 098, 099 x2) were added, most as
+`thought`/`Scrooge`. The title logo's first two lines were joined
+(`Walt Disney's UNCLE SCROOGE`). 34 boxes were refit, all on easyocr. 099 g12 shows in
+`review_findings` only because of the Vol. 26 ellipsis respacing. There is no End logo on
+102 (the boys tackling Scrooge), so the close-out WARN is expected. The `other:` census
+WARN is `a Valhallan` (one group) against three longer Valhallan roles, which the
+reviewer kept. Prelim `8b49293f2`.
+
+- **UNDER-NAMING, 12 OF 21, AND EVERY ONE IS NAMED BY THE REVIEWER.** The excuses:
+  - "no roster ink on his cap" (097 g2, 099 g14, 100 g9, 101 g4, 101 g5);
+  - "caps too small" (090 g16);
+  - a tail to one boy with no stated reason (092 g12, whose note even quotes Balder
+    calling the asker THE LAD; 101 g11);
+  - a tip between a boy and someone else (098 g3);
+  - a tail ending above the boys (100 g12);
+  - an 83px sliver set aside (099 g8);
+  - no tail traced (098 g0).
+
+  The volume rule from the earlier Vol. 26 titles holds: a tail to ONE boy names him.
+- **FOUR ATTRIBUTION SWAPS, THREE OFF A SAMPLED CAP:** 096 g7 (blue 161px -> Huey), 098 g2
+  (green 576px -> Dewey) and 100 g4 (red 171px -> Dewey). Each time the reviewer also
+  rewrote `cap_colour`, so the sampled blob was not on the speaker's head. Place the
+  blob on the head the tail reaches before reading its colour, as Vol. 31 Ghost Town
+  067 g5. 099 g4 (middle boy, no ink) went to Huey.
+- **ONE OVER-NAMING:** 100 g7, written Louie off a 327px green, became `nephews`.
+- **DONALD MISSED TWICE:** 090 g13 (tail hidden; the pass leaned on Scrooge answering
+  `YES, BOYS!`) and 102 g12 ("tail to the boy reading the newspaper") were both Donald.
+  `BOYS` in the reply did not make the line a boy's.
+- **089 g1**, a gap tip between Donald and Scrooge's cane in silhouette, was Scrooge.
+  **101 g15**, "tail to Thor (crop)", was Dewey.
+- Mediums were wrong at 24.7%, against 2.2% for highs.
+- Stragglers: 1, the retexted title logo (089 g0). The reviewer ticked it on a second
+  pass.
