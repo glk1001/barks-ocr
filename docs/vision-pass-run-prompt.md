@@ -17629,3 +17629,23 @@ and sync 603a40208.
   paddleocr change (174, the `Sklsh` group) was a re-ordering of corners, not a refit.
 - No stragglers. The End logo is absent on 176 by design: the last panel (Gyro leaving
   with Little Helper) prints none.
+
+### Findings to paste into the next run (2026-11-22, Fast Away Castaway, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 177-180, 56 groups after one add, a Gyro story with no nephew speakers. Pass commit
+acf3bf489, review and sync 6f721e69d.
+
+- **NO SPEAKER CORRECTIONS:** 0 of 55, every group written at high confidence.
+- **ONE ADD -- A SECOND SNORER IN A SHARED PANEL:** 180 panel 8 has two runs of Z: Gyro's,
+  inside his balloon, and a smaller free-standing column rising from Little Helper's
+  bulb. The pass grouped only Gyro's and missed Little Helper's; the reviewer added it
+  (g13, `Little Helper`, dialogue). The missed-text audit could not catch it: the page
+  capture lists `ZZZZZ` once, and the gull's snore on panel 1 (g1) already covers that
+  string. When a page has two snores, list each in `visible_text` and give each its own
+  group, named for the sleeper.
+- **Z-run lengths:** the reviewer recounted two snores (179 `ZZZZZ-ZZZ` -> `ZZZZZ-ZZZZ`, 180
+  g12 six Zs -> seven). Count the letters on a repeated-letter run rather than
+  estimating.
+- 177 g0, the title logo, had its first two lines joined and was the only straggler.
+  23 easyocr refits, carried to paddleocr by seed sync. The End logo is absent on 180 by
+  design (last panel: Gyro and Little Helper asleep).
