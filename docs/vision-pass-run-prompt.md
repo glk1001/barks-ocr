@@ -17709,3 +17709,40 @@ review and sync 275f60b65. This closes Vol. 26.
   `other:the director`.
 - 23 easyocr refits, plus one paddleocr-only refit (184 g14 `HERO`, top edge raised 8px)
   unioned onto easyocr before seed sync. No missed text. The End logo is present on 184.
+
+### Findings to paste into the next run (2026-11-22, Sitting High, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 017-026, 169 groups after two adds. Pass commit 10c36466c, add 5d95f499d, review and
+sync e46d52887. First Vol. 27 title closed.
+
+- **9 OF 167 CORRECTED (5.3%):** highs 5 of 133 (3.8%), mediums 4 of 34 (11.8%); 7 in the
+  nephew domain (7 of 72).
+- **FOUR NEPHEW SWAPS, THREE WITH THE TIP NOT MEASURED:**
+  - 021 g6 Louie -> Dewey: the pass sampled a green cap (#009e47) on "the boy at right on
+    the palm" and the reviewer rewrote `cap_colour` to blue -- the sampled blob was not on
+    the speaker's head, as Vol. 26 Mythtic Mystery.
+  - 021 g12 Louie -> Dewey: "tail runs down PAST the blue boy toward the green one; tip
+    not measured." The boy the tail passed was the speaker.
+  - 026 g18 Dewey -> Huey: "tail ends over the middle boy; tip not measured." In the
+    panel the tip ends in the gap between the left (red) and middle (blue) boys -- the
+    gap-tip rule (one head left) would have named him.
+  - 022 g12 Huey -> Dewey: the pass measured a tip between the middle (red) and right boys
+    and followed its aim to the red one; the reviewer named Dewey.
+  `tip not measured` on a three-boy row is not a basis for a name: measure it, or crop.
+- **UNDER-NAMING, 2:** 017 g6 -> Louie and 022 g11 -> Huey, both "tail to one boy; his
+  black cap shows no coloured quarter in a crop". The Vol. 26 rule carries over: a tail
+  to ONE boy names him.
+- **019 g10, Donald -> Huey:** "tail down to Donald" -- the reviewer gave it to Huey.
+- **020 g9, g12, `other:the golfer` -> `other:the announcer`:** the tail went down to the
+  golfer in the red cap; the reviewer gave both (g9 is `HUH? WHAT? WHO?`) to the announcer.
+- **DIALOGUE OVER INK, CONFIRMED:** 025 g2 is Dewey -- Louie names him on 024 (`HERE COMES
+  DEWEY!`) though his cap prints red. The pass named him from the line and recorded red
+  as printed; that is right. The review first changed it to Huey; on the reviewer's word
+  it was set back to Dewey before commit (note kept: "Colorist error: should be blue cap").
+- Missed text: one add before the review (026 `TRIPE`), one during it (022 `DATE FESTIVAL
+  BIG FUN`). The 021 sign, cut by the panel border at `DATE FES` / `INDIO FAIR G`, was
+  completed as `DATE FESTIVAL` / `INDIO FAIR GROUND`; the as-printed capture is
+  ignore-listed.
+- Stragglers: three skipped dialogue groups and the sign retext. 35 easyocr refits, plus
+  a paddleocr refit of 019 g17 unioned onto easyocr. The End logo is absent on 026 by
+  design (last panel: Donald and the boys walking past the crowd).
