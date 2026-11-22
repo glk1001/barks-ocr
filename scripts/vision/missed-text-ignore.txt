@@ -1291,3 +1291,8 @@ HELP KEEP AMERICA STRONG
 26 106 176-176 BEAGLE
 26 106 617 AGLE OYS
 26 106 176-716 BEAGLE
+# Duckburg's Day of Peril review (2026-11-22). The review corrected each group's text,
+# leaving the capture stale: 181 3 -> G; 182 INVENTIC -> INVENTIONS; 184 3-23X -> A-23X.
+26 181 3
+26 182 INVENTIC
+26 184 3-23X
