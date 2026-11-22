@@ -1266,3 +1266,8 @@ HELP KEEP AMERICA STRONG
 # capture stale: 158 CHEMICAL -> CHEMICALS; 160 ZZZZZ -> ZZZZZZ.
 26 158 CHEMICAL
 26 160 ZZZZZ
+# Chugwagon Derby missed-text review (2026-11-22, reviewer): 079 panel 1, a single letter
+# on a mailbox the panel border cuts off; 080 panel 3, the $ printed on banknotes. Neither
+# was grouped (decoration, as Cave of the Winds' money bags).
+26 079 M
+26 080 $
