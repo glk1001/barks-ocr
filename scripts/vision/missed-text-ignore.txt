@@ -1279,3 +1279,15 @@ HELP KEEP AMERICA STRONG
 26 103 $
 26 103 30
 26 105 176-7
+# Gift Lion review (2026-11-22). The reviewer completed each partly-read tag (the safes as
+# HERCULES SAFE CO., every sweater tag ending BEAGLE BOYS INC.), leaving these capture
+# strings stale.
+26 103 HERCULES SAFE
+26 104 176-617 BEAGLE BOYS
+26 104 176-176
+26 104 176-671 BEAGLE
+26 105 176-17 BEAGLE BOYS
+26 105 176-617 BEAGLE
+26 106 176-176 BEAGLE
+26 106 617 AGLE OYS
+26 106 176-716 BEAGLE
