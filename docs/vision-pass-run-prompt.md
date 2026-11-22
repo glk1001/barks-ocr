@@ -17552,3 +17552,26 @@ fishing, so the close-out WARN is expected. Prelim `1ae5fe62b`.
   Feeling, now this). The pass is still grouping lettering it calls illegible in its own
   note. Do not.
 - Stragglers: none.
+
+### Findings to paste into the next run (2026-11-22, Chugwagon Derby, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+**126 groups read, 4 speaker corrections (3.2%), 3 in the nephew domain (3 of 7).** By
+the confidence the pass wrote: **high 3/117 (2.6%), medium 1/5 (20.0%).** Missed text
+was worked first (prelim `5f1d15d5e`): 082's `RR` radiator monogram and 087's `ROAR`
+were added. The cut-off mailbox `M` (079) and the banknote `$` (080 p3) were
+ignore-listed. In the review proper, 080 p5's `$ $ / $ $` was added as
+`thought`/`Scrooge`, and `ROAR` was retyped `sound_effect`. 31 boxes were refit, all
+on easyocr. 080 g14 shows in `review_findings` only because of the Vol. 26 ellipsis
+respacing. There is no End logo on 088 (the judge's balloon over two boys), so the
+close-out WARN is expected. Prelim `9e7068cb6`.
+
+- **UNDER-NAMING, 2:** 080 g6, "tail to the boy jumping; no roster ink on his cap", and
+  082 g6, "too small to single one out", both became Huey (red). A tail to ONE boy names
+  him; a "no ink" call needs the blob count.
+- **A BOY TAKEN FOR DONALD:** 082 g16, "tail to Donald at right", became Dewey (blue).
+- **A TAIL-LESS BURST IS NOT THE ONE FIGURE YOU CAN RECOGNISE:** 083 g10 went to Scrooge
+  because his top hat was "the only recognisable figure among" the drivers. It became
+  `other:the drivers`.
+- **DRAWN `$` SIGNS THE REVIEWER GAVE SCROOGE AS `thought`:** 080 p5, as Vol. 31's
+  Christmas Cheers 013.
+- Stragglers: none.
