@@ -17668,3 +17668,23 @@ Pages 103-106, 96 groups after two adds, no nephew speakers. Pass commit cc1d2d0
 - 105 g21 is stored as `176-17?`: the reviewer kept the `?` for the last digit.
 - 35 easyocr refits, carried to paddleocr by seed sync. The End logo is absent on 106 by
   design (last panel: Scrooge checking the lion's mouth).
+
+### Findings to paste into the next run (2026-11-22, Money Bag Goat, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 125-130, 66 groups. Pass commit 18a1ca21c, review and sync 798f99d07.
+
+- **4 OF 66 CORRECTED (6.1%), ALL MEDIUMS:** mediums 4 of 11 (36.4%), highs 0 of 55. All
+  four were in the nephew domain (4 of 9).
+- **UNDER-NAMING, 3, ALL ON 128:** each note placed the tail on one boy and still wrote
+  `nephews`:
+  - g2 "tail ends above the middle of the three boys" -> Louie (green);
+  - g9 "tail to the left boy; only a 97px red fleck, the middle boy is the red one" ->
+    Dewey (blue). The note had already ruled out red for the left boy;
+  - g10 "tail down toward the right boy running" -> Louie (green).
+  The volume rule holds: a tail to ONE boy names him.
+- **126 g7, Scrooge -> `nephews`:** the note read "tail into the plane cabin; continues
+  Scrooge's plan". Following on from his plan was momentum, not evidence; the reviewer
+  gave it to the boys.
+- 125 g0, the title logo, had its first two lines joined and was the only straggler.
+  15 easyocr refits; the one paddleocr refit (130 g10) lies inside easyocr's own refit of
+  that box, so the sync lost nothing. No missed text. The End logo is present on 130.
