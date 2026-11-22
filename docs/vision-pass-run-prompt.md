@@ -17688,3 +17688,24 @@ Pages 125-130, 66 groups. Pass commit 18a1ca21c, review and sync 798f99d07.
 - 125 g0, the title logo, had its first two lines joined and was the only straggler.
   15 easyocr refits; the one paddleocr refit (130 g10) lies inside easyocr's own refit of
   that box, so the sync lost nothing. No missed text. The End logo is present on 130.
+
+### Findings to paste into the next run (2026-11-22, Duckburg's Day of Peril, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 181-184, 59 groups, a Gyro story with no nephew speakers. Pass commit 33e7acf4a,
+review and sync 275f60b65. This closes Vol. 26.
+
+- **8 OF 59 CORRECTED (13.6%), EVERY ONE THE SAME ROLE NAME:** `other:the director` ->
+  `other:Mr. Horrorstuff`, on 181, 182 and 183. Highs 7 of 54, mediums 1 of 5. Every tail
+  was right; only the name was wrong.
+- **THE NAME WAS IN THE PASS'S OWN GROUPS, THREE TIMES:** 181 g8 `YES, MR. HORRORSTUFF!`
+  (a technician answering him, on the first page), 183 g13 Gyro's `MR. HORRORSTUFF
+  TRIPPED...` and the narrator's 184 g10 `...THE GREAT DIRECTOR, MR. HORRORSTUFF!`. When
+  the dialogue names a character, use the name in `other:` from his first line on, not
+  his job. Before writing an `other:` role, check the title's text for a name said to or
+  about that character.
+- Four retexts (the title logo; 181 `3` -> `G`, 182 `INVENTIC` -> `INVENTIONS`, 184 `3-23X`
+  -> `A-23X`); the three non-logo ones were the stragglers, and their stale captures went
+  to the ignore list. The page captures' `characters` lists still read
+  `other:the director`.
+- 23 easyocr refits, plus one paddleocr-only refit (184 g14 `HERO`, top edge raised 8px)
+  unioned onto easyocr before seed sync. No missed text. The End logo is present on 184.
