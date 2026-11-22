@@ -17614,3 +17614,18 @@ reviewer kept. Prelim `8b49293f2`.
 - Mediums were wrong at 24.7%, against 2.2% for highs.
 - Stragglers: 1, the retexted title logo (089 g0). The reviewer ticked it on a second
   pass.
+
+### Findings to paste into the next run (2026-11-22, Wily Rival, Vol. 26, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 173-176, 36 groups, a Gyro story with no nephew speakers. Pass commit 1d11ef489, review
+and sync 603a40208.
+
+- **NO SPEAKER CORRECTIONS:** 0 of 36, every group written at high confidence. Nothing in
+  this title touched the nephew domain, which is where the Vol. 26 errors have
+  concentrated.
+- **No missed text:** the audit found nothing grouped by neither engine, and the reviewer
+  added nothing.
+- The reviewer refit 11 easyocr boxes; seed sync carried them to paddleocr. The one
+  paddleocr change (174, the `Sklsh` group) was a re-ordering of corners, not a refit.
+- No stragglers. The End logo is absent on 176 by design: the last panel (Gyro leaving
+  with Little Helper) prints none.
