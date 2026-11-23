@@ -17779,3 +17779,13 @@ commit 1338f1fe0, review and sync 555ce4a86.
   the only straggler, and the stale capture is ignore-listed.
 - 42 easyocr refits, carried to paddleocr by seed sync. The End logo is absent on 100 by
   design (last panel: Daisy honking the horn).
+
+### Findings to paste into the next run (2026-11-24, Too Much Help, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 101-104, 70 groups, a Daisy diary story with no nephew speakers. Pass commit
+1dfb3eae2, review and sync cf29c6812.
+
+- **NO CORRECTIONS OF ANY KIND:** 0 of 70 speakers (68 high, 2 medium), no text or type
+  changes, no adds or deletions, no missed text. 17 easyocr refits only, carried to
+  paddleocr by seed sync. The End logo is absent on 104 by design (last panel: the diary
+  caption beside Daisy and Grandma).
