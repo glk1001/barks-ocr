@@ -17764,3 +17764,18 @@ speakers. Pass commit 6dbcd1ccc, review and sync d5a45fb74.
   ignore-listed.
 - No stragglers. Easyocr refits only, carried to paddleocr by seed sync. The End logo is
   absent on 094 by design (last panel: the diary sign-off and the glue pot).
+
+### Findings to paste into the next run (2026-11-24, Ring Leader Roundup, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 095-100, 98 groups after one add, a Daisy diary story with no nephew speakers. Pass
+commit 1338f1fe0, review and sync 555ce4a86.
+
+- **NO SPEAKER CORRECTIONS:** 0 of 97 (95 high, 2 medium).
+- **ONE ADD THE AUDIT COULD NOT SEE:** 095 panel 4, `DAISY DUCK` (g10, background). The
+  page capture listed only `POLICE LOST AND FOUND`, so the missed-text audit had nothing
+  to compare. Put every piece of lettering on the page in `visible_text`, names on
+  objects included.
+- **096 g2, `MOES DIAMO` -> `MOES DIAMONDS`:** the reviewer completed the sign; it was
+  the only straggler, and the stale capture is ignore-listed.
+- 42 easyocr refits, carried to paddleocr by seed sync. The End logo is absent on 100 by
+  design (last panel: Daisy honking the horn).
