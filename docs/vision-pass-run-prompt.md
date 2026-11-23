@@ -17792,15 +17792,16 @@ Pages 101-104, 70 groups, a Daisy diary story with no nephew speakers. Pass comm
 
 ### Findings to paste into the next run (2026-11-24, Ruling the Roost, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
 
-Pages 105-112, 146 groups after two adds, a Daisy story with no nephew speakers. Pass
-commit a4798c59e, adds 214c23d76, review and sync 4337dd3a2.
+Pages 105-112, 147 groups after three adds, a Daisy story with no nephew speakers. Pass
+commit a4798c59e, adds 214c23d76, review and sync 4337dd3a2, chair-back add b39519485.
 
 - **NO SPEAKER CORRECTIONS:** 0 of 144 (141 high, 3 medium).
-- **SIX `$` FINDINGS, TWO ADDED:** the reviewer grouped the dollar signs round Scrooge on
-  111 (g4, ONE `thought` group of seven `$`, Scrooge) and the emblem on the big desk on
-  112 (g15). The `$` on the money truck, money bags and a painting of them (105, 106,
-  109, 110) stayed ungrouped. A `$` that expresses a thought, or stands as an emblem,
-  is lettering; one printed on a money bag is decoration.
+- **`$` -- THREE ADDED:** the reviewer grouped the dollar signs round Scrooge on 111 (g4,
+  ONE `thought` group of seven `$`, Scrooge), and both emblems on 112: the big desk (g15)
+  and Daisy's chair back (g16, which the capture never listed). The `$` on the money
+  truck, money bags and a painting of them (105, 106, 109, 110) stayed ungrouped. A `$`
+  that expresses a thought, or stands as an emblem on furniture, is lettering -- list
+  every one in `visible_text`; one printed on a money bag is decoration.
 - **105 g14, the office door sign:** completed as `SCROOGE McDUCK PRIVATE $` during the
   review; the only straggler.
 - The `other:` census flags `the designer` against `the young designer` (108 g7, the
