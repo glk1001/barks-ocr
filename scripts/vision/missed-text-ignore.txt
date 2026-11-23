@@ -1306,3 +1306,6 @@ HELP KEEP AMERICA STRONG
 # very low --").
 27 088 ♪ ♪
 27 093 POW
+# Ring Leader Roundup review (2026-11-22). The reviewer completed the 096 sign as MOES
+# DIAMONDS, leaving the capture's reading stale.
+27 096 MOES DIAMO
