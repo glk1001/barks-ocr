@@ -1309,3 +1309,12 @@ HELP KEEP AMERICA STRONG
 # Ring Leader Roundup review (2026-11-22). The reviewer completed the 096 sign as MOES
 # DIAMONDS, leaving the capture's reading stale.
 27 096 MOES DIAMO
+# Ruling the Roost missed-text review (2026-11-24, reviewer): the $ on the money truck,
+# money bags and a painting of them (105, 106, 109, 110) left ungrouped as decoration, as
+# Cave of the Winds. The 111 dollar signs round Scrooge were added as ONE thought group
+# (g4, seven $), which the capture's four separate $ entries out-count.
+27 105 $
+27 106 $
+27 109 $
+27 110 $
+27 111 $
