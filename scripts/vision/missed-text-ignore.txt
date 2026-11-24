@@ -1323,3 +1323,8 @@ HELP KEEP AMERICA STRONG
 # magazine banner as the engine's truncated MAGAZ; the review corrected the group to
 # HOORAY HOME MAGAZINE / INVASION CRAFT, and visible_text keeps the pass's reading.
 27 116 HOORAY HOME MAGAZ INVASION CRAFT
+
+# The Madcap Mariner (Vol. 27), 2026-11-24: a stale capture. The pass transcribed the 035
+# schoolhouse sign as the engine's truncated OUSE; the review completed the group as
+# SCHOOLHOUSE, and visible_text keeps the pass's reading.
+27 035 OUSE
