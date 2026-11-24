@@ -17809,3 +17809,23 @@ commit a4798c59e, adds 214c23d76, review and sync 4337dd3a2, chair-back add b395
 - 29 easyocr refits, plus one paddleocr-only refit (106 g2, a balloon box enlarged)
   unioned onto easyocr before seed sync. The End logo is absent on 112 by design (last
   panel: Daisy among the phones, Scrooge at the outer desk).
+
+### Findings to paste into the next run (2026-11-24, Daringly Different, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 113-117, 76 groups after one add, a Daisy diary story with no nephew speakers. Pass
+commit c4cfa9cc8, add 0bb9f5f61, review and sync 9b4ba97cb.
+
+- **ONE SPEAKER CORRECTION, 1 of 75** (1 of 73 high, 0 of 2 medium): 116 g9, the pass's
+  `other:a neighbour with a sling chair` became `other:a neighbour`. Its two companions in
+  panel 4 kept their labels (`a neighbour with a mailbox`, `a neighbour with a sponge
+  chair`); the `other:` census flags both pairs, and they are three different people.
+- **MISSED TEXT -- ONE ADDED:** 113 g12, `DAISY DUCK` on Daisy's mailbox in panel 3
+  (`background`). The same lettering on the mailbox in panel 1 (g5) was already grouped;
+  a sign that repeats from panel to panel needs a group in every panel it is printed in.
+- **116 g4, the magazine banner:** the pass kept the engine's truncated
+  `HOORAY HOME MAGAZ` and copied it into `visible_text` too; the reviewer completed it as
+  `HOORAY HOME MAGAZINE / INVASION CRAFT`. Read a banner's last word against the art
+  rather than trusting the box, and the stale capture is ignore-listed.
+- 21 easyocr refits, carried to paddleocr by seed sync; no paddleocr-only refits. The End
+  logo is absent on 117 by design (last panel: three girl ducklings holding a tray of
+  cookies in a wrecked kitchen).
