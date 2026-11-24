@@ -17881,3 +17881,33 @@ reading order after the pass, which moved 045 (the pass's g11 is now g12).
 - No missed text, no text or type corrections. 37 easyocr refits, carried to paddleocr
   by seed sync; paddleocr's own edits on 037 and 042 were corner reorders only. The End
   logo is absent on 046 by design (last panel: Donald stamping off past the stalls, the boys in silhouette).
+
+### Findings to paste into the next run (2026-11-24, Lost Frontier, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 047-056, 134 groups after one deletion, 57 in the nephew domain. Pass commit
+a1cb1651d, review and sync 363b0b7ff. Group ids are the current ones (d0fbbc1f0 renumbered
+Vol. 27 after the pass).
+
+- **SEVEN SPEAKER CORRECTIONS, ALL IN THE NEPHEW DOMAIN** (2 of 105 high, 5 of 29
+  medium -- 17.2%).
+- **THE NEPHEWS -> DONALD, 3:** 052 g14 `OH, MY STARS! POP SEEMS ANGRY...` (high, "the
+  boy peeking out of the hole; bare-headed"), 053 g7 `AND HE'S GETTING IDEAS FAST!...`
+  (high, "small boys at left, bare-headed in hides"), 053 g11 `A CAVEKID CHANGED
+  STATIONS!...` (medium, "silhouettes on the ridge"). The story has a cave family with
+  children -- 053 g11's own line names a CAVEKID. Before reading a bare-headed boy in
+  hides as a nephew, work out which figures ARE the nephews; a high-confidence tail to a
+  bare head was wrong twice here.
+- **UNDER-NAMING, 2:** 049 g4 and g11 `nephews` -> `Dewey`, cap blue (both medium). g4's
+  note read the cap as dark blue-green "at this size"; g11's tail was "not traced to one".
+- **050 g14:** `Dewey` -> `Huey`, cap blue -> red (medium) -- a "blue quarter" read on a
+  cap the reviewer saw as red, the second title running (045 g12 in Terrible Tourist).
+- **051 g8:** `Dewey` -> `nephews` (medium), a tip between the red boy and the middle one
+  -- a between-two-boys tip lost again, as all four did in Terrible Tourist.
+- **051, DELETED:** the pass's `MA / LUE` group (background, medium), its reading of a
+  "scrawl on the caveman's hide robe". The reviewer judged it not lettering. Don't box
+  marks on clothing as text unless they read as words.
+- The `other:` census flags 051 g3's `a caveman` against `Pop the caveman` (five groups,
+  052-054). The reviewer kept both.
+- No missed text, no text or type corrections. 31 easyocr refits, carried to paddleocr
+  by seed sync. The End logo is absent on 056 by design (last panel: "AND SO --", Donald
+  and the boys watching TV).
