@@ -17829,3 +17829,29 @@ commit c4cfa9cc8, add 0bb9f5f61, review and sync 9b4ba97cb.
 - 21 easyocr refits, carried to paddleocr by seed sync; no paddleocr-only refits. The End
   logo is absent on 117 by design (last panel: three girl ducklings holding a tray of
   cookies in a wrecked kitchen).
+
+### Findings to paste into the next run (2026-11-24, The Madcap Mariner, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 027-035, 127 groups after one add, 31 in the nephew domain. Pass commit 54155a6d0,
+add 5f39178d4, review and sync 02a184e2b.
+
+- **THREE SPEAKER CORRECTIONS, 3 of 125** (1 of 103 high, 2 of 22 medium -- 9.1%):
+  - **030 g3, `I'LL BE KEELHAULED!`:** `other:a crewman` -> `Donald` (medium). It
+    answers g2 in the same panel, the crewman's `YOU'D BETTER DO IT, CAPTAIN!`. A reply
+    to a line addressed to the captain is the captain's; read the exchange before giving
+    a second tail to the first speaker's side.
+  - **030 g10, `...SAILED INTO DAVIS STRAIT BACKWARD!`:** `Donald` -> `nephews` (medium).
+    The pass named the captain off a long shot with figures too small to see; the
+    reviewer gave it to the boys. A medium long-shot `Donald` is not a safe default when
+    the boys are aboard.
+  - **028 g6, `WHATEVER THAT ORDER MEANT...`:** `nephews` -> `Huey`, cap null -> red
+    (high). The pass read no cap in the tangle of boys on the deck; the reviewer found
+    a red one.
+- **MISSED TEXT -- ONE ADDED:** 032 g22, `COMICS` on the radio man's comic book in panel
+  8 (`background`).
+- **035 g2, the schoolhouse sign:** the pass kept the engine's truncated `OUSE` (in
+  `visible_text` too); the reviewer completed it as `SCHOOLHOUSE`. The stale capture is
+  ignore-listed. Second title running where a truncated sign survived the pass -- read
+  every short sign word against the art.
+- 30 easyocr refits, carried to paddleocr by seed sync; no paddleocr-only refits. The End
+  logo is absent on 035 by design (last panel: Donald posing for the photographers).
