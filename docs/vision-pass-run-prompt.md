@@ -17855,3 +17855,29 @@ add 5f39178d4, review and sync 02a184e2b.
   every short sign word against the art.
 - 30 easyocr refits, carried to paddleocr by seed sync; no paddleocr-only refits. The End
   logo is absent on 035 by design (last panel: Donald posing for the photographers).
+
+### Findings to paste into the next run (2026-11-24, Terrible Tourist, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 037-046, 139 groups, 35 in the nephew domain. Pass commit c6eb5e427, review and
+sync 4274c39be. Group ids below are the current ones: d0fbbc1f0 put Vol. 27's ids back in
+reading order after the pass, which moved 045 (the pass's g11 is now g12).
+
+- **SEVEN SPEAKER CORRECTIONS, ALL NEPHEW ATTRIBUTIONS -- 6 of 12 MEDIUMS WRONG (50%)**,
+  against 1 of 127 highs. A medium nephew call on this title was a coin toss.
+- **A TIP BETWEEN TWO BOYS LOST EVERY TIME -- 4 of 4.** Each was a medium that picked one
+  of the two by a rule:
+  - "no aim reads, so the left of the two": 046 g0 (red/green) went to the RIGHT boy,
+    `Huey` -> `Louie`; 038 g0 (blue/green) went to `nephews`.
+  - "the point aims down-left, at X": 043 g11 `Dewey` -> `Louie` (the green boy behind),
+    and 044 g11 `Huey` -> `Dewey` -- the OTHER boy both times.
+  When the tip ends in the gap, crop it at 3x before naming. If it still reads as a gap,
+  record it as a gap at low confidence rather than letting a left-hand or aim rule pick.
+- **045 g12, `I ADMIRE HER NERVES!`:** `Dewey` -> `Huey`, cap blue -> red (medium). The
+  pass read a "blue quarter" on the boy under the tail; the reviewer saw red.
+- **UNDER-NAMING, 2:** 041 g16 `CERTAINLY THE QUIET KIND!` `nephews` -> `Louie` (high,
+  "tail down to the boys in the car", never traced to one); 045 g10 `nephews` -> `Dewey`
+  (medium, the note says outright the tail "was not traced to one of the three boys").
+  An untraced tail is a reason to trace it, not to fall back on `nephews`.
+- No missed text, no text or type corrections. 37 easyocr refits, carried to paddleocr
+  by seed sync; paddleocr's own edits on 037 and 042 were corner reorders only. The End
+  logo is absent on 046 by design (last panel: Donald stamping off past the stalls, the boys in silhouette).
