@@ -1328,3 +1328,8 @@ HELP KEEP AMERICA STRONG
 # schoolhouse sign as the engine's truncated OUSE; the review completed the group as
 # SCHOOLHOUSE, and visible_text keeps the pass's reading.
 27 035 OUSE
+
+# Stranger Than Fiction (Vol. 27), 2026-11-25: deleted in review. The pass read the scrawl on
+# the comic book the nephews hold in 057 panel 1 as a 35¢ price; it is not legible lettering,
+# the reviewer removed the group from both engines, and visible_text keeps the pass's reading.
+27 057 35¢
