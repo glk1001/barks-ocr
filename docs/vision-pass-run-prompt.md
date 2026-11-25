@@ -17911,3 +17911,25 @@ Vol. 27 after the pass).
 - No missed text, no text or type corrections. 31 easyocr refits, carried to paddleocr
   by seed sync. The End logo is absent on 056 by design (last panel: "AND SO --", Donald
   and the boys watching TV).
+
+### Findings to paste into the next run (2026-11-25, Stranger Than Fiction, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 057-065, 132 groups after one deletion, 26 in the nephew domain. Pass commit
+6a248217e, review and sync 7a50c8979. Group ids are the current ones (d0fbbc1f0 renumbered
+Vol. 27 after the pass).
+
+- **NO SPEAKER CORRECTIONS** (0 of 132, every surviving group written at high).
+- **057, DELETED:** the pass's `35¢` group (background, medium), its note "Price on the
+  boys' magazine cover, too small to read with certainty". At the box the comic the nephews
+  hold carries a scrawl, not a price. The second title running to lose a pass group read
+  off marks (051 `MA / LUE` in Lost Frontier): a note that says it cannot read the
+  lettering with certainty is the sign not to box it. Ignore-listed in 90d7975.
+- **062 g5, RETEXT:** `TEE-HEE --` / `-- --` -> `TEE-HEE --` / `...`. The trailing row is
+  an ellipsis, not two dashes.
+- **MISSED BY THE CAPTURE:** 065 panel 8 has `COUCH` lettered on the folded couch the
+  psychiatrist carries. Neither engine groups it and 065's `visible_text` does not list it,
+  so the audit could not see it -- found only while checking the End logo. Read the
+  props in the last panel, not just the balloons.
+- No type corrections. 34 easyocr refits, carried to paddleocr by seed sync. The End logo
+  is absent on 065 by design (last panel: the psychiatrist striding off with the couch,
+  Donald and the alligator under the tree).
