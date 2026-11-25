@@ -24,7 +24,7 @@ bash scripts/pyrefly.sh --min-severity=warn  # also show the non-gating warnings
 
 The pyrefly gate is a plain **0 errors** with **no baseline file**, matching the sibling `barks-comic-building` rather than `barks-compleat-reader`. Keep it that way: fix a new finding, or suppress it at the line with a `# pyrefly: ignore[<rule>]` comment saying why, rather than adding a baseline to hide it.
 
-`tools/kivy_editor.py` and `tools/annotate.py` are Kivy apps, so this repo does carry some Kivy-boundary noise. It is handled by config in `pyrefly.toml` (`replace-imports-with-any` for the compiled/provider-loaded Kivy modules, plus the `bad-override` family disabled against Kivy's compiled base classes) — not by grandfathering. The standing line suppressions are only the two `Widget.canvas` accesses and the two numeric CSS `font-weight` values in `censorship_table.py`, each explained in place.
+`src/barks_ocr/tools/kivy_editor.py` and `src/barks_ocr/tools/annotate.py` are Kivy apps, so this repo does carry some Kivy-boundary noise. It is handled by config in `pyrefly.toml` (`replace-imports-with-any` for the compiled/provider-loaded Kivy modules, plus the `bad-override` family disabled against Kivy's compiled base classes) — not by grandfathering. The standing line suppressions are the Kivy `Widget.canvas` accesses, one deliberately non-Optional attribute in `kivy_editor.py`, and the two numeric CSS `font-weight` values in `censorship_table.py`, each explained in place.
 
 **Toolchain bump.** `ruff` and `ty` are `==`-pinned; bump them deliberately on a branch with `bash scripts/bump-toolchain.sh`. Runbook: `../barks-compleat-reader/docs/toolchain-bump.md`.
 
@@ -90,13 +90,7 @@ directory fails at import.
 
 ### Shared Packages
 
-`barks-fantagraphics`, `barks-kivy-ui` and `comic-utils` are installed as editable **uv path dependencies** — no `PYTHONPATH` configuration needed:
-
-| Package | Role |
-|---|---|
-| `barks_fantagraphics` | Comics database, titles, pages, OCR file paths, panel boxes, speech groupers |
-| `barks_kivy_ui` | Shared Kivy UI widgets |
-| `comic_utils` | Shared utilities (image I/O, CLI options, timing) |
+`barks-fantagraphics`, `barks-kivy-ui` and `comic-utils` are installed as editable **uv path dependencies** — no `PYTHONPATH` configuration needed.
 
 ### Runtime API Keys
 

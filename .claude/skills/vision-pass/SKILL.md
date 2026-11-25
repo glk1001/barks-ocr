@@ -159,8 +159,8 @@ barks-ocr-vision-status --titles --todo      # work list, oldest first
 barks-ocr-name-grep    --title "…"           # BEFORE page 1
 barks-ocr-vision-prep  --title "…"           # crops, queue.json, roster.txt
 #   <read roster.txt, then the pages, writing result.json per page>
-barks-ocr-vision-apply --out-dir ~/barks-vision/<slug> --dry-run --capture-model "claude-opus-5[1m]"
-barks-ocr-vision-apply --out-dir ~/barks-vision/<slug>          --capture-model "claude-opus-5[1m]" \
+barks-ocr-vision-apply --out-dir ~/barks-vision/<slug> --dry-run --capture-model "<session model id>"
+barks-ocr-vision-apply --out-dir ~/barks-vision/<slug>          --capture-model "<session model id>" \
     --queue-out ~/barks-vision/<slug>/queue-text.txt
 uv run python scripts/vision/audit_missed_text.py --title "…"   # lettering no group covers
 ```
@@ -172,7 +172,8 @@ reviewer says the review is done.
 the reading, then once per title before applying.
 
 **`--capture-model` is not optional.** Without it the provenance is written null
-and the pages join an unidentifiable cohort.
+and the pages join an unidentifiable cohort. Pass the model this session is
+running on, not a value copied from an earlier run: it is stamped as provenance.
 
 **Neither is `--queue-out`.** Without it the text corrections the pass proposed
 are written to the group and handed to nobody: the summary prints "N group(s)
@@ -219,9 +220,8 @@ put the lettering and panel after the kind, where the parser ignores them:
 ```
 
 A file of report text loads as nothing at all — the editor skips every line
-with a warning — which is what happened the first time (2026-09-03). A `1 in neither engine` line in a close-out table was
-read only after the whole In Old California! review was done (2026-09-03), and
-the reviewer then had to come back to a finished title for a licence plate.
+with a warning. And a count in a close-out table gets read after the review is
+done, which sends the reviewer back to a finished title.
 Two more reasons it comes first: the reviewer has to ADD those groups before
 working the speaker queue, because an add renumbers the page and strands every
 later queue entry on it; and a finding the reviewer decides against still needs
@@ -285,10 +285,10 @@ titles with ` | ` on one row only when the images genuinely cannot be split.
 Read the calls and tokens PER PAGE: a title's average context mostly says where
 in the session it was read, not what it cost.
 
-Run the **close-out at low effort** — prep, apply, audit, engine diff, queues,
-mirror, commit. That half is procedure with tool output as the check. Keep high
-effort for the reading, where the failure mode is a confident, plausible, wrong
-note that costs a reviewer pass rather than failing loudly.
+The close-out — prep, apply, audit, engine diff, queues, mirror, commit — is
+procedure with tool output as the check. The care belongs in the reading, where
+the failure mode is a confident, plausible, wrong note that costs a reviewer
+pass rather than failing loudly.
 
 **Crop tails from `panel-NN.png`, never `page.png`.** The panel files are source
 resolution and share the `text_box` coordinate space; `page.png` is about half,
@@ -377,21 +377,13 @@ for titles whose scratch directory is long gone. It covers **both engines** by
 default: `ai_text` is not mirrored — the two engines legitimately disagree about
 that field — so a text correction applied to one side leaves the other wrong.
 
-**Run it with no `--title` from time to time.** Per-title is what the sequence
-above asks for, and per-title only ever answers about the title in hand: a
-correction proposed by a pass and never confirmed is invisible until somebody
-thinks to ask about *that* title. On 2026-08-08 one straggler turned up while
-closing out an unrelated sweep; putting the same question to the whole corpus
-found **34**, across nine Vol. 1 and Vol. 2 titles, every one `thought ->
-dialogue`. They were almost certainly the batch lost before the one-key type
-confirm existed — a 52-entry review worked the old four-action way on 2026-08-07
-left nothing on disk.
-
-Two things that sweep also settled, worth not re-learning: a corpus run costs
-about a minute and reports `Nothing outstanding across 445 title(s)` when clean,
-so there is no reason to skip it. And do not generalise an engine bias from one
-title — the first sampled looked purely paddleocr, while the full 34 were 27
-paddleocr and 7 easyocr.
+**Run it with no `--title` from time to time.** Per-title runs only ever answer
+about the title in hand, so a correction a pass proposed and nobody confirmed
+stays invisible until someone asks about *that* title — one corpus sweep found
+34 at once. A corpus run takes about a minute and prints `Nothing outstanding
+across N title(s)` when clean, so there is no reason to skip it. Don't
+generalise an engine bias from one title's stragglers: a sample can look
+one-sided when the full set is mixed.
 
 **Never re-run `vision_apply` to regenerate a queue.** On a title carrying a
 review it is safe now, but the habit is what caused the clobber; `speaker-queue`
