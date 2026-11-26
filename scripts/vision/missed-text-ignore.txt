@@ -1361,3 +1361,23 @@ HELP KEEP AMERICA STRONG
 27 007 DRIED DRAGONS
 27 007 $4.0
 27 007 UM HOW EIN
+
+# Mr. Private Eye (Vol. 27), 2026-11-26: stale captures. The pass transcribed the Beagle
+# Boys' sweater badges as the engines had them, mostly truncated; the review completed
+# each group as 176-xxx BEAGLE BOYS INC. (083 g21 reads 176-176 in the art, not the pass's
+# 176-716), and visible_text keeps the pass's readings.
+27 082 176-167
+27 082 671 GLE
+27 082 176-6
+27 083 176-617
+27 083 176-716 BEAGLE BOYS INC.
+27 086 617
+27 086 761
+27 086 176-617
+27 086 176-16
+27 086 176-167 EAGLE OYS INC.
+
+# Mr. Private Eye (Vol. 27), 2026-11-26: deleted in review. The pass read the lettering on
+# the giant pie in 084 panel 2 as SARONG KUMQUAT PIE (its note: "barely legible"); the
+# reviewer removed the group from both engines, and visible_text keeps the pass's reading.
+27 084 SARONG KUMQUAT PIE
