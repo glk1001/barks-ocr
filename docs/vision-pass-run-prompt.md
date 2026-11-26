@@ -17970,3 +17970,37 @@ current ones (d0fbbc1f0 renumbered Vol. 27 after the pass).
 - No type corrections. 35 easyocr refits, carried to paddleocr by seed sync. The End
   logo is absent on 076 by design (last panel: the sunburnt nephews counting coins,
   Donald reading in his chair).
+
+### Findings to paste into the next run (2026-11-26, Duck Luck, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 007-016, 152 groups after one merge, 53 in the nephew domain. Pass commit
+b05cbee0c, missed-text retext b7f6970aa, review and sync 4386fe090. Group ids are the
+current ones (d0fbbc1f0 renumbered Vol. 27 after the pass).
+
+- **FIVE SPEAKER CORRECTIONS, FOUR IN THE NEPHEW DOMAIN** (2 of 131 high, 3 of 18 medium
+  -- 16.7%).
+- **A TIP BETWEEN TWO BOYS WENT TO `nephews`, TWICE:** 010 g20 and 011 g1 `Huey` ->
+  `nephews`, both tips "between the red boy and the blue one". 010 g20's note named Huey by
+  the point's aim ("aims down-left, at the red boy") -- the roster's arrow rule -- and the
+  reviewer still made it collective. Reviewer to confirm whether the arrow rule should
+  yield to `nephews` when the tip sits on the gap between two heads.
+- **008 g1:** `Dewey` -> `Louie`, cap blue -> green. The pass placed the tip over the
+  second boy and named him from a measured `#00a0d0` 645px blob; the reviewer named Louie.
+- **012 g15 `OH, OH!`:** `Donald` -> `nephews` (high, "Tail down to Donald"). The next
+  group before it, g14 `OW!`, carries the same note and is Donald's -- two tails written to
+  the same head in one panel; trace each one.
+- **012 g9 `PUFF! PANT!`:** `Donald` -> `other:the motorist` (medium). The pass reasoned
+  that Donald was "the only one in frame and is himself the puffer"; the reviewer gave the
+  breathing to the motorist. Don't give unboxed breathing to the figure in frame by default.
+- **RETEXTS:** 007 `UM HOW EIN` -> `YUM CHOW MEIN`; 007's `DRIED DRAGONS` and `$4.0`
+  merged into one group, `DRIED DRAGONS $4.00`; the quotes inside the fortune-cookie slips
+  (007 g8, g12) and 013 g8's `"FINE AUTO"` changed from `'` to `"`; 010 g0 `!!` ->
+  `&bl;foreign language symbols&br; !!`; 015's sign text gained its two `!`; 016 g6
+  `QUACKIE-WACKIE SUPER` -> `QUACKIE-WACKIE SUPERMARKET`.
+- **MISSED TEXT:** none added. 011's banknote `$` and the stale 007/016 sign readings are
+  ignore-listed (94728f8, b016294).
+- **STRAGGLERS:** six, ticked after a second queue. Five were retexts; the sixth, 007 g9,
+  was stranded when the `$4.00` merge moved every later group on the page up one -- the
+  second title running (Boxed-In 071 g12).
+- No type corrections. 45 easyocr refits, carried to paddleocr by seed sync. The End logo
+  is absent on 016 by design (last panel: Donald running home, the nephews behind him).
