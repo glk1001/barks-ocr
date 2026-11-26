@@ -1338,3 +1338,9 @@ HELP KEEP AMERICA STRONG
 # comic book Donald reads in 076 panel 8 as COMICS; the last letter runs under his thumb,
 # the review added the group as COMIC, and visible_text keeps the pass's reading.
 27 076 COMICS
+
+# Boxed-In (Vol. 27), 2026-11-26: deleted in review. The pass read lettering on Donald's
+# distant gas can in 071 panel 5 as CAS (its note: "partly legible"); the group's box held
+# bare ground and no lettering, the reviewer removed the group from both engines, and
+# visible_text keeps the pass's reading.
+27 071 CAS
