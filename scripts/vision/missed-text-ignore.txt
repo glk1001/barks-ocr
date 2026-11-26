@@ -1353,3 +1353,11 @@ HELP KEEP AMERICA STRONG
 # as it reaches the panel border, QUACKIE-WACKIE SU; the review completed the group as
 # QUACKIE-WACKIE SUPERMARKET, and visible_text keeps the pass's reading.
 27 016 QUACKIE-WACKIE SU
+
+# Duck Luck (Vol. 27), 2026-11-26: stale captures. The pass transcribed the 007 shop signs
+# as the engine had them, the price card as two readings and the menu card truncated; the
+# review merged the card into one group, DRIED DRAGONS $4.00, and completed the menu as
+# YUM CHOW MEIN, and visible_text keeps the pass's readings.
+27 007 DRIED DRAGONS
+27 007 $4.0
+27 007 UM HOW EIN
