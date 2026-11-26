@@ -1344,3 +1344,12 @@ HELP KEEP AMERICA STRONG
 # bare ground and no lettering, the reviewer removed the group from both engines, and
 # visible_text keeps the pass's reading.
 27 071 CAS
+
+# Duck Luck (Vol. 27), 2026-11-26: the reviewer left the $ on the banknote in Donald's 011
+# thought cloud ungrouped, like the other Vol. 27 money signs above.
+27 011 $
+
+# Duck Luck (Vol. 27), 2026-11-26: a stale capture. The pass transcribed the 016 store sign
+# as it reaches the panel border, QUACKIE-WACKIE SU; the review completed the group as
+# QUACKIE-WACKIE SUPERMARKET, and visible_text keeps the pass's reading.
+27 016 QUACKIE-WACKIE SU
