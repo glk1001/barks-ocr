@@ -17928,8 +17928,8 @@ Vol. 27 after the pass).
   an ellipsis, not two dashes.
 - **MISSED BY THE CAPTURE:** 065 panel 8 has `COUCH` lettered on the folded couch the
   psychiatrist carries. Neither engine groups it and 065's `visible_text` does not list it,
-  so the audit could not see it -- found only while checking the End logo. Read the
-  props in the last panel, not just the balloons.
+  so the audit could not see it -- found only while checking the End logo, and added in
+  12b8e16f0. Read the props in the last panel, not just the balloons.
 - No type corrections. 34 easyocr refits, carried to paddleocr by seed sync. The End logo
   is absent on 065 by design (last panel: the psychiatrist striding off with the couch,
   Donald and the alligator under the tree).
