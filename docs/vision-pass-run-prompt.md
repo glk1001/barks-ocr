@@ -18004,3 +18004,41 @@ current ones (d0fbbc1f0 renumbered Vol. 27 after the pass).
   second title running (Boxed-In 071 g12).
 - No type corrections. 45 easyocr refits, carried to paddleocr by seed sync. The End logo
   is absent on 016 by design (last panel: Donald running home, the nephews behind him).
+
+### Findings to paste into the next run (2026-11-26, Mr. Private Eye, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 077-086, 169 groups after one deletion, 40 in the nephew domain. Pass commit
+ef8f93413, review and sync dade46c3c. Group ids are the current ones (d0fbbc1f0 renumbered
+Vol. 27 after the pass).
+
+- **SIXTEEN SPEAKER CORRECTIONS, THIRTEEN IN THE NEPHEW DOMAIN** (7 of 140 high, 9 of 25
+  medium -- 36.0%).
+- **UNDER-NAMING, 12 -- THE WHOLE STORY OF THIS TITLE.** Twelve `nephews` were named by
+  the reviewer: 078 g2, 079 g7, 080 g5, 081 g12, 082 g0, g1, g25, g27, 085 g4, g5, g10,
+  086 g18. Five notes call the boys "bare-headed" or say no roster ink was read (082 g0,
+  g1, g25, g27; 086 g18); the reviewer gave every one a cap colour. 086 g18's panel shows
+  why: the caps in this story are thin slivers -- a green edge, a red edge, a blue rim --
+  that read as bare heads at a glance. Five more say the tail was "not traced" or the cap
+  "not read" (080 g5, 081 g12, 085 g4, g5, g10). Read the scan's blob count before
+  calling a boy bare-headed, and trace the tail before falling back to `nephews`.
+- **082 g16:** `Louie` -> `Huey`, cap green -> red, against a measured `#009e49` on the
+  right boy.
+- **084 g5:** `Donald` -> `other:the mayor` (a cloud whose bubbles trail to the stage;
+  the pass's note had Donald "not in frame"). **086 g9, g10:** `other:King Notraks` ->
+  `other:everyone` -- the whole crowd singing, not the king leading.
+- **084, DELETED:** the pass's `SARONG KUMQUAT PIE` group (background, medium), "lettering
+  on the giant pie in the distance, barely legible". The fourth title running to lose a
+  pass group whose own note hedged on legibility (051, 057, 071). A note that says
+  "barely legible" should not become a group.
+- **RETEXTS:** ten Beagle Boys sweater badges on 082, 083 and 086 completed to `176-xxx
+  BEAGLE BOYS INC.` from the engines' fragments (`671 GLE`, `176-6`, `761`). 083 g21 reads
+  `176-176` in the art, not the pass's `176-716`; the badge numbers are all permutations
+  of 176, so read each digit. 084 g1 and 086 g8 had their inner quotes changed from `'`
+  to `"`.
+- **MISSED TEXT:** none. The badge fragments and the pie lettering are ignore-listed
+  (7be6c4e).
+- **STRAGGLERS:** thirteen, ticked after a second queue. Twelve were retexts; the
+  thirteenth, 084 g6, was stranded when the pie delete moved every later group on the
+  page up one -- the third title running.
+- No type corrections. 50 easyocr refits, carried to paddleocr by seed sync. The End logo
+  is absent on 086 by design (last panel: Donald's line to the three boys, "CHECK!").
