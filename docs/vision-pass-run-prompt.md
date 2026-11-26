@@ -17933,3 +17933,40 @@ Vol. 27 after the pass).
 - No type corrections. 34 easyocr refits, carried to paddleocr by seed sync. The End logo
   is absent on 065 by design (last panel: the psychiatrist striding off with the couch,
   Donald and the alligator under the tree).
+
+### Findings to paste into the next run (2026-11-26, Boxed-In, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 067-076, 157 groups after one add and one deletion, 60 in the nephew domain. Pass
+commit 12e0ceae8, missed-text add c0a490d2b, review and sync 13de29914. Group ids are the
+current ones (d0fbbc1f0 renumbered Vol. 27 after the pass).
+
+- **FOURTEEN SPEAKER CORRECTIONS, ALL IN THE NEPHEW DOMAIN** (6 of 125 high, 8 of 28
+  medium -- 28.6%).
+- **AN UNMEASURED TIP IS THE COMMON THREAD.** Six of the twelve nephew corrections carry a
+  note saying the tip was "not measured" or "not traced": 067 g2, 069 g1, 069 g3, 071 g11,
+  071 g12, 072 g10. Three of them were written at high anyway (069 g1, g3 `Louie` ->
+  `Dewey`). A tail not traced to its tip is not a high.
+- **ONE NEPHEW -> ANOTHER, 7:** 067 g7 `Huey` -> `Dewey` (a tip between two boys, again),
+  067 g9 `Louie` -> `Dewey`, 068 g2 `Dewey` -> `Huey`, 068 g5 `Huey` -> `Louie`, 069 g1
+  and g3 `Louie` -> `Dewey`, 071 g12 `Huey` -> `Louie`. 068 g2 is a "blue quarter" read
+  on a cap the reviewer saw as red -- the third title running (045 g12, 050 g14).
+- **UNDER-NAMING, 5:** 067 g2 and 068 g6 -> `Dewey`, 071 g11 -> `Louie`, 072 g8 ->
+  `Huey`, 072 g10 -> `Louie`.
+- **075 g11 / g12, DONALD AND DAISY SWAPPED:** both tails run to the silhouetted pair at the
+  gate, and the pass assigned them by voice ("Donald's voice", "Daisy's voice"). On a
+  silhouetted pair, trace each tail to its figure; the register guess went the wrong
+  way round on both.
+- **071, DELETED:** the pass's `CAS` group (background, medium), "lettering on Donald's
+  tiny gas can in the distance, partly legible". The box held bare ground. The third
+  title running to lose a pass group whose own note hedged on legibility (051 `MA / LUE`,
+  057 `35¢`). Ignore-listed in 60bb87f.
+- **RETEXTS:** 067 g0 the title joined onto one line; 069 g4 `TINAI-IAC` ->
+  `T.I.N.A.I.-I.A.C.`; 070 g15 `SPUT` -> `SPUT!`; 072 g15 and 073 g11 the `?` thought
+  balloons recounted (073's two groups are both `? ? ?`).
+- **MISSED TEXT:** 076 panel 8, `COMIC` on the cover of Donald's comic book, added in
+  review. The capture's `COMICS` guessed past his thumb and is ignore-listed as stale.
+- **STRAGGLERS:** five, ticked after a second queue. Four were retexts; the fifth, 071
+  g12, was stranded when the `CAS` delete moved every later group on the page up one.
+- No type corrections. 35 easyocr refits, carried to paddleocr by seed sync. The End
+  logo is absent on 076 by design (last panel: the sunburnt nephews counting coins,
+  Donald reading in his chair).
