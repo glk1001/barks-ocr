@@ -1381,3 +1381,9 @@ HELP KEEP AMERICA STRONG
 # the giant pie in 084 panel 2 as SARONG KUMQUAT PIE (its note: "barely legible"); the
 # reviewer removed the group from both engines, and visible_text keeps the pass's reading.
 27 084 SARONG KUMQUAT PIE
+
+# Saviors of the Lake (Vol. 27), 2026-11-27: grouped whole. The review added each page's
+# floating dollar signs as one thought group (122 g2 `$ $ $`, 130 g4 `$ $ / $ $ / $`); the
+# audit counts that group as one $ against the capture's three and five.
+27 122 $
+27 130 $
