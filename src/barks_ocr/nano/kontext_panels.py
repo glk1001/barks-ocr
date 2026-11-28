@@ -183,6 +183,18 @@ EXTRA_PROMPTS: dict[tuple[str, str] | tuple[str, str, str], str] = {
         "This is a real photograph of a storm at sea at night: the sky is black, and the"
         " crashing waves, spray and rocks are lit by the lighthouse lamp."
     ),
+    ("The Gilded Man", "171-5.png", "photo"): (
+        "This is a real photograph of Donald on a ship looking over the rail at the ocean passing"
+        " by. Keep the speech balloon in the final image."
+    ),
+    ("The Gilded Man", "171-5.png", "ansel"): (
+        "This is an image of Donald on a ship looking over the rail at the ocean passing"
+        " by. Keep the speech balloon in the final image."
+    ),
+    ("The Gilded Man", "171-5.png", "halftone"): (
+        "This is an image of Donald on a ship looking over the rail at the ocean passing"
+        " by. For the ocean, use smaller blue dots."
+    ),
 }
 
 # The models each style is run on, one output per model; a style not listed here runs on
