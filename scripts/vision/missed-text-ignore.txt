@@ -1393,6 +1393,11 @@ HELP KEEP AMERICA STRONG
 # visible_text keeps the pass's reading.
 27 128 ST AI
 
+# Bottled Battlers (Vol. 27), 2026-11-30: one of two. The review grouped the money bin's $
+# in 137 panel 1 (g2); in panel 6 the same emblem sits almost wholly behind Magica's
+# thought balloon, so the capture's second $ has nothing legible to box.
+27 137 $
+
 # Deep Down Doings (Vol. 28), 2026-12-03: not given a group. The reviewer ruled the lone
 # drawn ! on 028 and the drawn music note on 034 not worth a group.
 28 028 !
