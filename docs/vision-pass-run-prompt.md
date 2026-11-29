@@ -18068,3 +18068,30 @@ missed-text adds b09c6545d, review and sync f00d062cd. Group ids are the current
 - **STRAGGLERS:** four, all retexts, ticked after a second queue.
 - No type corrections. 33 easyocr refits, carried to paddleocr by seed sync. The End logo
   is present on 133. The stale 128 `ST AI` capture is ignore-listed (77b4c9f).
+
+### Findings to paste into the next run (2026-11-30, Bottled Battlers, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 134-145, 153 groups after one add, 59 in the nephew domain. Pass commit 07706f9f8,
+missed-text add 5aa7f77a8, review and sync d88e72c15. Group ids are the current ones
+(d0fbbc1f0 renumbered Vol. 27 after the pass).
+
+- **TWO SPEAKER CORRECTIONS, BOTH MEDIUM** (0 of 144 high, 2 of 6 medium -- 33.3%), and
+  both on 134, both between the nephews and the troop again (Saviors of the Lake had
+  seven): g10 `other:the troop leader` -> `nephews` (a bugle call the pass gave to "the
+  silhouetted leader in the foreground"), and g12 `nephews` -> `other:the Junior
+  Woodchucks` (a song with its tail to the nephew bagging trash). A silhouette is the
+  third title running behind a wrong call (Boxed-In 075, Saviors 133).
+- **134 g12** was entered as `other:the Junior Woodchucs`; corrected to the corpus
+  spelling in d88e72c15. The `other:` census is where a typo in a hand-typed name shows.
+- **MISSED TEXT:** 137 panel 1, the money bin's `$`, added as g2. Panel 6's copy of the
+  emblem is behind Magica's thought balloon and is ignore-listed (62edd5c).
+- **RETEXTS:** five line-break hyphens made soft hyphens (135 g8, 137 g0, 138 g7, 139 g4,
+  142 g15); 144's `BAM! THUD! WHANK!` joined onto one line; 145's `the End` split onto
+  two.
+- **STRAGGLERS:** five, all the soft-hyphen retexts, ticked after a second queue. Every
+  straggler in this title and in Saviors of the Lake was a retext: a text edit in the
+  editor appears to leave the speaker unticked, as a type change does.
+- No type corrections. 31 easyocr refits, carried to paddleocr by seed sync. The End logo
+  is present on 145. The census's three near-duplicates (`an intellectual` against `the
+  pig-faced` and `the red-haired intellectual`; `the father` against `the boy's father`)
+  were left as named.
