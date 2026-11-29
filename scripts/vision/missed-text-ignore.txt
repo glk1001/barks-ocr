@@ -1388,6 +1388,11 @@ HELP KEEP AMERICA STRONG
 27 122 $
 27 130 $
 
+# Saviors of the Lake (Vol. 27), 2026-11-29: a stale capture. The pass transcribed the 128
+# sign as the engine's truncated ST AI; the review completed the group as FIRST AID, and
+# visible_text keeps the pass's reading.
+27 128 ST AI
+
 # Deep Down Doings (Vol. 28), 2026-12-03: not given a group. The reviewer ruled the lone
 # drawn ! on 028 and the drawn music note on 034 not worth a group.
 28 028 !
