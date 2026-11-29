@@ -18042,3 +18042,29 @@ Vol. 27 after the pass).
   page up one -- the third title running.
 - No type corrections. 50 easyocr refits, carried to paddleocr by seed sync. The End logo
   is absent on 086 by design (last panel: Donald's line to the three boys, "CHECK!").
+
+### Findings to paste into the next run (2026-11-29, Saviors of the Lake, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 121-133, 159 groups after two adds, 53 in the nephew domain. Pass commit 0cee5918d,
+missed-text adds b09c6545d, review and sync f00d062cd. Group ids are the current ones
+(d0fbbc1f0 renumbered Vol. 27 after the pass).
+
+- **EIGHT SPEAKER CORRECTIONS** (3 of 126 high, 5 of 31 medium -- 16.1%).
+- **THE NEPHEWS AMONG A TROOP OF JUNIOR WOODCHUCKS, 7.** Six lines the pass gave to
+  Woodchuck troopers or their commander were the nephews': 123 g9 and 131 g7 (`other:a
+  Junior Woodchuck`), 133 g2, g3, g4 (`other:the Junior Woodchucks`, "the silhouetted
+  troop"), and 133 g13 (`other:the Woodchuck commander`, read off the address
+  "TROOPERS"). One went the other way: 124 g3 `nephews` -> `other:a Junior Woodchuck`.
+  When the boys are in uniform among other troopers, find which figures are Huey, Dewey
+  and Louie before giving a line to the troop -- and a silhouetted column is the same
+  trap as Boxed-In's silhouetted pair (075 g11/g12).
+- **122 g6:** `Dewey` -> `Louie`, cap blue -> green. The pass's `cap_colour` recorded the
+  boy's blue duffel bag, not his cap. A garment names him only when it is his.
+- **MISSED TEXT:** 122 and 130's floating dollar signs added as one thought group each --
+  122 g2 `$ $ $` (the Woodchuck commander) and 130 g4 `$ $ / $ $ / $` (Scrooge).
+- **RETEXTS:** 125 g8's `SOME-` / `BODY` hyphen made a soft hyphen; 127 g9's ellipsis is
+  two dots in the art (`.. YOU`); 128 g15 `ST AI` -> `FIRST AID`; the inner quotes in
+  128 g14 and 129 g5 changed from `'` to `"`; 133's `the End` split onto two lines.
+- **STRAGGLERS:** four, all retexts, ticked after a second queue.
+- No type corrections. 33 easyocr refits, carried to paddleocr by seed sync. The End logo
+  is present on 133. The stale 128 `ST AI` capture is ignore-listed (77b4c9f).
