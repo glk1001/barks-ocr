@@ -18122,3 +18122,24 @@ Pages 146-158, 180 groups, 53 in the nephew domain. Pass commit e7572e499, revie
 - No type corrections. 35 easyocr refits, carried to paddleocr by seed sync. The End logo
   is present on 158. The `other:` census pairs `Auntie Chickadee` with the 156 chorus;
   both are deliberate.
+
+### Findings to paste into the next run (2026-11-30, Traitor in the Ranks, Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 159-171, 166 groups, 67 in the nephew domain. Pass commit bb87461cd, review and sync
+b847e91a2. Group ids are the current ones (d0fbbc1f0 renumbered Vol. 27 after the pass).
+The last Vol. 27 title: all 17 are now reviewed and synced.
+
+- **FIVE SPEAKER CORRECTIONS, ALL BETWEEN THE NEPHEWS AND THE TROOP** (1 of 141 high, 3 of
+  24 medium, 1 of 1 low) -- the fourth title running (Saviors of the Lake, Bottled
+  Battlers, Maple Sugar Time). Four went to `nephews`: 164 g5 (`other:the troop leader`,
+  "the silhouetted figures at the left"), 165 g1 and 170 g8 (`other:a Junior Woodchuck`,
+  a tail "toward" a bear-cub or pig trooper), 165 g8 (`other:a voice`, "toward the
+  silhouette ... probably the troop leader"). One went the other way: 170 g3 `nephews` ->
+  `other:a Junior Woodchuck`. Across these four titles the pass gave nephew lines to the
+  troop fourteen times and troop lines to the nephews four times. A tail that runs
+  "toward" a trooper, or into a silhouette, has not been traced to him.
+- **RETEXTS:** four line-break hyphens made soft hyphens (160 g3, 162 g9, 163 g5, 165
+  g3); 171's `the End` split onto two lines.
+- **STRAGGLERS:** four, all the soft-hyphen retexts, ticked after a second queue.
+- No missed text, no type corrections, a clean `other:` census. 27 easyocr refits, carried
+  to paddleocr by seed sync. The End logo is present on 171.
