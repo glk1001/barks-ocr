@@ -1398,6 +1398,18 @@ HELP KEEP AMERICA STRONG
 # thought balloon, so the capture's second $ has nothing legible to box.
 27 137 $
 
+# Maple Sugar Time (How Sweet It Is!) (Vol. 27), 2026-11-30: the reviewer left the $ on
+# Scrooge's 147 money bags ungrouped, like the other Vol. 27 money signs above.
+27 147 $
+
+# Maple Sugar Time (How Sweet It Is!) (Vol. 27), 2026-11-30: stale captures. The pass
+# transcribed the name plates as the engines had them, truncated; the review completed
+# the groups as DONALD DUCK (153), S. McDUCK (154) and D. DUCK (156), and visible_text
+# keeps the pass's readings.
+27 153 ONALD UCK
+27 154 S. DUCK
+27 156 D. UCK
+
 # Deep Down Doings (Vol. 28), 2026-12-03: not given a group. The reviewer ruled the lone
 # drawn ! on 028 and the drawn music note on 034 not worth a group.
 28 028 !
