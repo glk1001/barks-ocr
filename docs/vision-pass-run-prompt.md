@@ -18143,3 +18143,39 @@ The last Vol. 27 title: all 17 are now reviewed and synced.
 - **STRAGGLERS:** four, all the soft-hyphen retexts, ticked after a second queue.
 - No missed text, no type corrections, a clean `other:` census. 27 easyocr refits, carried
   to paddleocr by seed sync. The End logo is present on 171.
+
+### Findings to paste into the next run (2026-11-30, Cave of Ali Baba, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 008-023, 225 groups, 53 in the nephew domain. Pass commit d03bc10e9, review and sync
+6eb118e2a. Group ids are the current ones (c2c85850b reordered two of these pages after the
+pass). The first Vol. 28 title reviewed.
+
+- **13 SPEAKER CORRECTIONS (5.8%): 7 of 178 high, 5 of 45 medium, 1 of 2 low.** Ten are in
+  the nephew domain (18.9% of it).
+- **SIX WERE `nephews` WHERE THE REVIEW NAMED ONE BOY** -- under-naming, the largest class.
+  Three declined because two caps printed the same ink, and the reviewer named the tail's
+  boy anyway, writing "Colorist error" twice: 008 g5 (two blue caps, tail at the left boy)
+  -> Dewey; 009 g8 (the middle boy, the other two both red) -> Dewey; 009 g9 (the right boy,
+  red like the left) -> Huey. Three declined on no roster ink, and the reviewer recorded a
+  colour each time: 011 g12 -> Huey, red; 020 g8 -> Dewey, blue; 021 g10 -> Huey, red,
+  against a quoted `red 0 blob(s) total`. A clean tail to one boy names him; a matching or
+  missing cap ink is a reason to note the colour as doubtful, not to decline.
+- **A GAP TIP WENT ONE HEAD LEFT AGAIN.** 021 g11: the tip sat between the left and middle
+  boys and the pass took the middle boy (Dewey, blue); the review gave it to the left boy
+  (Huey, red).
+- **LONG SHOTS WERE LEFT UNNAMED THAT THE REVIEW NAMED.** 017 g16 `unknown` -> Scrooge and
+  020 g11 `unknown` -> Donald (party scattered or in a tiny cluster at a cave mouth); 019 g7
+  `nephews` -> `other:Prof. Dustdiver` (two tiny figures at the far left of a file).
+- **ADULT AGAINST ADULT, TWICE.** 016 g17 Scrooge -> `other:Prof. Dustdiver` (the tail ran
+  between the professor and the donkey); 021 g7 Donald -> Scrooge (a tip above and between
+  the two, read as aimed at Donald).
+- **ONE OVER-NAMING, FOR THE REVIEWER TO EXPLAIN:** 022 g1 Huey -> `nephews`, review note
+  "Colorist error: red cap is wrong - Huey has the flashlight in next panel". The pass had
+  named Huey from that next panel.
+- **010 g5 KEPT AS PRINTED:** Huey by the answering line (`AND SO THEY COULD, HUEY!`), cap
+  green; ticked as the one straggler, speaker unchanged.
+- **MISSED TEXT: NONE ADDED, ALL THREE IGNORE-LISTED** (barks-ocr 1daed21). 010's
+  off-panel `♪` left ungrouped; the `!` on 012 and 017 is not printed -- the pass read
+  surprise strokes and sweat drops as one.
+- No retexts, adds or deletes; no type corrections; a clean `other:` census. 38 easyocr
+  refits, carried to paddleocr by seed sync. The End is present on 023.
