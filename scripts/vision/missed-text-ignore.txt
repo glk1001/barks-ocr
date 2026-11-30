@@ -1410,6 +1410,16 @@ HELP KEEP AMERICA STRONG
 27 154 S. DUCK
 27 156 D. UCK
 
+# Cave of Ali Baba (Vol. 28), 2026-11-30: the reviewer left the off-panel music notes
+# in 010's panels 6 and 7 ungrouped.
+28 010 ♪
+
+# Cave of Ali Baba (Vol. 28), 2026-11-30: no `!` is printed. The pass read surprise
+# strokes as one -- three short dashes by the boy at 012 panel 1's right edge, and the
+# sweat drops and alarm dashes round the donkey's head at 017 panel 8.
+28 012 !
+28 017 !
+
 # Deep Down Doings (Vol. 28), 2026-12-03: not given a group. The reviewer ruled the lone
 # drawn ! on 028 and the drawn music note on 034 not worth a group.
 28 028 !
