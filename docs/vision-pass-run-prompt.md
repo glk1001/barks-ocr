@@ -18095,3 +18095,30 @@ missed-text add 5aa7f77a8, review and sync d88e72c15. Group ids are the current 
   is present on 145. The census's three near-duplicates (`an intellectual` against `the
   pig-faced` and `the red-haired intellectual`; `the father` against `the boy's father`)
   were left as named.
+
+### Findings to paste into the next run (2026-11-30, Maple Sugar Time (How Sweet It Is!), Vol. 27, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 146-158, 180 groups, 53 in the nephew domain. Pass commit e7572e499, review and sync
+575aa44d1. Group ids are the current ones (d0fbbc1f0 renumbered Vol. 27 after the pass).
+
+- **FIVE SPEAKER CORRECTIONS** (2 of 168 high, 3 of 10 medium -- 30.0%).
+- **THE NEPHEWS AMONG THE TROOP, 4 -- ALL ON 151, THE THIRD TITLE RUNNING** (Saviors of
+  the Lake 7, Bottled Battlers 2). g5, g7, g8 went from a trooper or `the Junior
+  Woodchucks` to `nephews` ("the bear-cub trooper beside a nephew", "the saluting row");
+  g0 went the other way, `nephews` -> `other:a Junior Woodchuck` ("the wailing duck
+  trooper"). In a Junior Woodchucks story, settle which uniformed figures are the nephews
+  in each panel before reading any tail -- a line to "the row" is usually theirs.
+- **156 g17:** `other:Auntie Chickadee` -> `other:Donald, Scrooge and Auntie Chickadee`.
+  The tail ran to the middle figure of three, but the line was all three speaking.
+- **MISSED TEXT:** none added. The six `$` on Scrooge's 147 money bags were left ungrouped
+  and are ignore-listed with the stale name-plate readings (baa2e02).
+- **RETEXTS:** the name plates completed -- 153 `ONALD UCK` -> `DONALD DUCK`, 154 `S.
+  DUCK` -> `S. McDUCK`, 156 g10 `D. UCK` -> `D. DUCK`; three line-break hyphens made
+  soft hyphens (147 g11, two on 149); 158's `the End` split onto two lines.
+- **STRAGGLERS:** two, both retexts (147 g11, 156 g10), ticked after a second queue.
+  149's two soft-hyphen retexts were ticked in the first pass, so a retext does not
+  always leave the speaker unticked -- check the editor's order of operations before
+  calling it a bug.
+- No type corrections. 35 easyocr refits, carried to paddleocr by seed sync. The End logo
+  is present on 158. The `other:` census pairs `Auntie Chickadee` with the 156 chorus;
+  both are deliberate.
