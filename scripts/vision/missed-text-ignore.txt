@@ -1387,3 +1387,8 @@ HELP KEEP AMERICA STRONG
 # audit counts that group as one $ against the capture's three and five.
 27 122 $
 27 130 $
+
+# Deep Down Doings (Vol. 28), 2026-12-03: not given a group. The reviewer ruled the lone
+# drawn ! on 028 and the drawn music note on 034 not worth a group.
+28 028 !
+28 034 ♪
