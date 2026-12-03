@@ -1392,3 +1392,7 @@ HELP KEEP AMERICA STRONG
 # drawn ! on 028 and the drawn music note on 034 not worth a group.
 28 028 !
 28 034 ♪
+
+# Brain-Strain (Vol. 28), 2026-12-03: stale capture. The reviewer corrected 144's sign group
+# from the pass's INVENTO to INVENTOR; visible_text keeps the pass's reading.
+28 144 INVENTO
