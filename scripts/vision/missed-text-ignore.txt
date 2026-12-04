@@ -1428,3 +1428,8 @@ HELP KEEP AMERICA STRONG
 # Brain-Strain (Vol. 28), 2026-12-03: stale capture. The reviewer corrected 144's sign group
 # from the pass's INVENTO to INVENTOR; visible_text keeps the pass's reading.
 28 144 INVENTO
+
+# Mighty but Miserable (Vol. 28), 2026-12-04: stale capture. The reviewer extended 133's
+# newspaper group from the pass's GYRO HERO to DAILY BALONEY / GYRO HERO; visible_text keeps
+# the pass's reading.
+28 133 GYRO HERO
