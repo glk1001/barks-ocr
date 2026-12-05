@@ -26,7 +26,6 @@ dependencies = [
     "ebooklib>=0.19",
     "google-genai>=1.32.0",
     "google-generativeai>=0.8.5",
-    "great-tables[extra]>=0.20.0",
     "httpx>=0.28.1",
     "intspan>=1.6.1",
     "kivy>=2.3.1",
@@ -38,7 +37,6 @@ dependencies = [
     "paddleocr==3.3.2",
     "paddlepaddle==3.2.1",
     "pillow>=11.3.0",
-    "polars>=1.35.2",
     "pycountry>=24.6.1",
     "pydantic>=2.11.7",
     "pyenchant>=3.3.0",
@@ -86,7 +84,6 @@ barks-ocr-retrieval-score      = "barks_ocr.tools.retrieval_score:app"
 barks-ocr-speech-script        = "barks_ocr.tools.speech_script:app"
 barks-ocr-florence-check       = "barks_ocr.tools.florence_check:app"
 barks-ocr-string-replacer      = "barks_ocr.tools.string_replacer:app"
-barks-ocr-censorship-table     = "barks_ocr.tools.censorship_table:main"
 barks-ocr-list-models          = "barks_ocr.tools.list_models:main"
 barks-ocr-nano-test            = "barks_ocr.nano.nano_banana_test:main"
 barks-ocr-nano-panels          = "barks_ocr.nano.nano_banana_panels:main"
