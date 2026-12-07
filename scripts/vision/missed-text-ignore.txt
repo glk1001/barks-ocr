@@ -1444,3 +1444,8 @@ HELP KEEP AMERICA STRONG
 # sweater group from the pass's BEAGLE BOYS INC. to 176-671 / BEAGLE BOYS INC.;
 # visible_text keeps the pass's reading.
 28 041 BEAGLE BOYS INC.
+
+# Finny Fun (Vol. 28), 2026-12-07: stale capture. The reviewer corrected 158's shop-sign group
+# from the pass's S / ION / PE to GYRO'S / INVENTION / SHOPPE; visible_text keeps the pass's
+# reading.
+28 158 S ION PE
