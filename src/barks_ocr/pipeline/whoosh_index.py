@@ -103,6 +103,11 @@ def check_all_titles_included(
         for t in comics_database.get_all_titles_in_fantagraphics_volumes(volumes)
         if t[1].comic_book_info.title not in NON_COMIC_TITLES
     }
+    # And the one-pagers no story carries, which are indexed under their own titles.
+    all_volume_titles.update(
+        title_str
+        for title_str, _title in SpeechGroups(comics_database).get_titles_with_speech(volumes)
+    )
 
     not_indexed = all_volume_titles - all_indexed_titles
     if not_indexed:
@@ -344,11 +349,9 @@ def _tag_volumes(
         print(f"Tagging volume {vol}...")
         volume_entities: dict = {}
 
-        titles = comics_database.get_configured_titles_in_fantagraphics_volumes(
-            [vol], exclude_non_comics=True
-        )
-        for title_str, fanta_info in titles:
-            title = fanta_info.comic_book_info.title
+        # The titles the index build walks: the stories, and the one-pagers no story
+        # carries, each tagged in its home volume's file under its own title.
+        for title_str, title in all_speech_groups.get_titles_with_speech([vol]):
             speech_page_groups = all_speech_groups.get_speech_page_groups(
                 title, skip_missing=skip_missing_pages
             )
@@ -439,13 +442,10 @@ def _report_missing_prelim_pages(comics_database: ComicsDatabase, volumes: list[
     missing looks exactly like a complete one.
     """
     all_speech_groups = SpeechGroups(comics_database)
-    titles = comics_database.get_configured_titles_in_fantagraphics_volumes(
-        volumes, exclude_non_comics=True
-    )
     total = 0
     print("Pages with no prelim OCR file (skipped):")
-    for title_str, fanta_info in titles:
-        missing = all_speech_groups.get_missing_prelim_pages(fanta_info.comic_book_info.title)
+    for title_str, title in all_speech_groups.get_titles_with_speech(volumes):
+        missing = all_speech_groups.get_missing_prelim_pages(title)
         if not missing:
             continue
         pages = sorted({m.fanta_page for m in missing})
@@ -473,11 +473,7 @@ def _discover_entities(
     )
     max_examples = 3
 
-    titles = comics_database.get_configured_titles_in_fantagraphics_volumes(
-        volumes, exclude_non_comics=True
-    )
-    for title_str, fanta_info in titles:
-        title = fanta_info.comic_book_info.title
+    for title_str, title in all_speech_groups.get_titles_with_speech(volumes):
         speech_page_groups = all_speech_groups.get_speech_page_groups(title)
         for speech_page in speech_page_groups:
             if speech_page.ocr_index != ocr_index_to_use:
