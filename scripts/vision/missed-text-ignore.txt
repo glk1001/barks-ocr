@@ -1433,3 +1433,14 @@ HELP KEEP AMERICA STRONG
 # newspaper group from the pass's GYRO HERO to DAILY BALONEY / GYRO HERO; visible_text keeps
 # the pass's reading.
 28 133 GYRO HERO
+
+# The Unsafe Safe (Vol. 28), 2026-12-07: not given a group. The reviewer left the drawn
+# music notes on 044, 045 and 046 ungrouped, as in Cave of Ali Baba and Deep Down Doings.
+28 044 ♪
+28 045 ♪
+28 046 ♪
+
+# The Unsafe Safe (Vol. 28), 2026-12-07: stale capture. The reviewer extended 041 g9's
+# sweater group from the pass's BEAGLE BOYS INC. to 176-671 / BEAGLE BOYS INC.;
+# visible_text keeps the pass's reading.
+28 041 BEAGLE BOYS INC.
