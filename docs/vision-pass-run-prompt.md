@@ -18278,3 +18278,19 @@ Gyro story that visits Grandma Duck's farm.
 - No missed text, no adds or deletes, no type corrections, a clean `other:` census. 14
   easyocr refits, carried to paddleocr by seed sync. No End logo on 128, as already
   recorded for the Vol. 28 Gyro stories.
+
+### Findings to paste into the next run (2026-12-07, Buffaloed by Buffaloes, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 146-149, 59 groups, none in the nephew domain. Pass commit 28b00473d, review and sync
+829984a93. Group ids are the current ones (c2c85850b reordered Vol. 28 after the pass). A
+four-page Gyro story.
+
+- **1 SPEAKER CORRECTION (1.7%): 0 of 44 high, 1 of 15 medium.** 149 g9
+  `other:Mr. Quacksoap` -> `other:a farmer`: a long shot where the tail "drops to the two
+  small figures by the plant". A tail that ends on unidentifiable small figures does not
+  name a named character; write the anonymous role.
+- **RETEXT:** 146 g0's title banner -- `Walt Disney's` and `Gyro Gearloose` on one line, as
+  printed, not two.
+- No missed text, no adds or deletes, no type corrections, a clean `other:` census. 3
+  easyocr refits, carried to paddleocr by seed sync. No End logo on 149, as already recorded
+  for the Vol. 28 Gyro stories.
