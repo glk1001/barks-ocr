@@ -1449,3 +1449,11 @@ HELP KEEP AMERICA STRONG
 # from the pass's S / ION / PE to GYRO'S / INVENTION / SHOPPE; visible_text keeps the pass's
 # reading.
 28 158 S ION PE
+
+# Posthasty Postman (Vol. 28), 2026-12-07: stale captures. The reviewer retexted the stacked
+# snores from the pass's Z / Z / Z / Z to ZZZZZ (163 g13, 164 g3) and ZZZZ (164 g11), and
+# deleted 164's lone mailbox H, of which the pass had written "only H is readable";
+# visible_text keeps the pass's readings.
+28 163 Z Z Z Z
+28 164 Z Z Z Z
+28 164 H
