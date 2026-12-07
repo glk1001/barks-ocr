@@ -18258,3 +18258,23 @@ current ones (c2c85850b reordered Vol. 28 after the pass). A four-page Gyro stor
   `H`, all stale against the review's edits.
 - No type corrections, a clean `other:` census. 28 easyocr refits, carried to paddleocr by
   seed sync. The End is present on 165.
+
+### Findings to paste into the next run (2026-12-07, The Cube, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 124-128, 75 groups, none in the nephew domain. Pass commit a674dcb3e, review and sync
+c6200997e. Group ids are the current ones (c2c85850b reordered Vol. 28 after the pass). A
+Gyro story that visits Grandma Duck's farm.
+
+- **7 SPEAKER CORRECTIONS (9.3%), ALL HIGHS: 7 of 68 high, 0 of 7 medium.**
+- **GUS GOOSE WAS READ AS DONALD SEVEN TIMES RUNNING.** 125 g16 and 126 g0, g2-g6, `Donald`
+  -> `other:Gus Goose`: the farmhand running from the bull, butted by the goat, carrying the
+  pail, slapped by the cow's tail, gathering eggs, attacked by the rooster, lying in the
+  eggs. Every tail was traced correctly ("tail down to Donald ..."); the figure at its end
+  was misidentified, at high, page after page. On Grandma Duck's farm the hired hand is
+  Gus -- check the figure before writing Donald, and once one panel is Gus, the run of
+  farm-chore panels after it is too. Write him `other:Gus Goose`, the corpus form (121
+  uses).
+- **RETEXT:** 125 g3 `'STICK-UP'` -> `"STICK-UP"`, double quotes as printed.
+- No missed text, no adds or deletes, no type corrections, a clean `other:` census. 14
+  easyocr refits, carried to paddleocr by seed sync. No End logo on 128, as already
+  recorded for the Vol. 28 Gyro stories.
