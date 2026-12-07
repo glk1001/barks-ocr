@@ -18208,3 +18208,14 @@ few nephew lines, and the cleanest review in Vol. 28 so far.
 - No type corrections. `other:` census: `the chief` (the village chief, 046-048) and
   `Chief O'Teal` are different people, as are `a clerk` (044) and `the airline clerk`
   (043). 75 easyocr refits, carried to paddleocr by seed sync. The End is present on 054.
+
+### Findings to paste into the next run (2026-12-07, Madcap Inventors, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 154-157, 48 groups, none in the nephew domain. Pass commit 8a4924dc1, review and sync
+1bf827f03. A four-page Gyro story.
+
+- **NO CORRECTIONS OF ANY KIND: 0 of 48 speakers (all 48 called high), no retexts, adds,
+  deletes or type changes.** The first Vol. 28 title to come back untouched.
+- No missed text, a clean `other:` census, nothing outstanding in corrections. 14 easyocr
+  refits (157 g3 refit on both engines, paddleocr's box inside easyocr's, so no union),
+  carried to paddleocr by seed sync. The End is present on 157.
