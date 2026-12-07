@@ -18219,3 +18219,23 @@ Pages 154-157, 48 groups, none in the nephew domain. Pass commit 8a4924dc1, revi
 - No missed text, a clean `other:` census, nothing outstanding in corrections. 14 easyocr
   refits (157 g3 refit on both engines, paddleocr's box inside easyocr's, so no union),
   carried to paddleocr by seed sync. The End is present on 157.
+
+### Findings to paste into the next run (2026-12-07, Finny Fun, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 158-161, 57 groups after the review's add, none in the nephew domain. Pass commit
+b9ecae383, review and sync 4f3d0461f. A four-page Gyro story.
+
+- **NO SPEAKER CORRECTIONS: 0 of 32 high, 0 of 24 medium.** The review raised 25 mediums
+  to high unchanged.
+- **RETEXT:** 158 g4's shop sign `S / ION / PE` -> `GYRO'S / INVENTION / SHOPPE`; the pass
+  wrote only the fragments the engine had boxed.
+- **ONE ADD, AND IT CAME IN WEARING ITS NEIGHBOUR'S TEXT.** 159 g12 is the drawn `?` over
+  the puzzled seagull in panel 8 (`other:a seagull`, `thought`). The editor seeded it from
+  g11, so it arrived with Gyro's whole thought balloon as its `ai_text` and g11's
+  `identified_by: ['dialogue']`. The missed-text audit still listed the `?` as ungrouped,
+  which is what gave it away. Fixed at close-out to `?` and `['sole-figure']`. Check every
+  add's `ai_text` against its own box before seed sync copies it.
+- **MISSED TEXT:** 159's `?` grouped as above; 158's bare `S ION PE` ignore-listed as a
+  stale capture of g4 before the retext.
+- No type corrections, a clean `other:` census. 9 easyocr refits, carried to paddleocr by
+  seed sync. The End is present on 161.
