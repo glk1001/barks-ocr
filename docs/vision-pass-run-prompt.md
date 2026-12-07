@@ -18179,3 +18179,32 @@ pass). The first Vol. 28 title reviewed.
   surprise strokes and sweat drops as one.
 - No retexts, adds or deletes; no type corrections; a clean `other:` census. 38 easyocr
   refits, carried to paddleocr by seed sync. The End is present on 023.
+
+### Findings to paste into the next run (2026-12-07, The Unsafe Safe, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 036-054, 271 groups, 11 in the nephew domain. Pass commit 5e0ef2daf, review and sync
+eb63bfec2 (e97e33fdf spaced the ellipses in between). A Magica and Beagle Boys story with
+few nephew lines, and the cleanest review in Vol. 28 so far.
+
+- **2 SPEAKER CORRECTIONS (0.7%): 0 of 246 high, 2 of 24 medium.** Both were `nephews`
+  calls, so 2 of the 11 nephew-domain groups (18.2%).
+- **A TAIL THAT STOPS SHORT OF EVERY HEAD IS NOT THE NEPHEWS' BY DEFAULT.** 039 g8 `nephews`
+  -> Donald: a long shot where "the tail ends over the three small boys ... without
+  reaching any one head". Ending over a group is not ending on it; look at who else is in
+  the panel before falling back to the collective.
+- **UNDER-NAMING AGAIN, ON A CAP WITH NO INK.** 053 g3 `nephews` -> Dewey, blue: the tail
+  ended on the left boy of a pair whose cap "shows no ink", the only ink being a green
+  patch on the right boy. The same rule as Cave of Ali Baba: a clean tail to one boy names
+  him; missing ink is a reason to note the colour as doubtful, not to decline.
+- **RETEXTS:** 037 g10's sign `MONEY TO LOAN` -> `MONEY to LOAN` (lower case as printed);
+  038 g5 and g8 `Fzzz` -> `FZZZ`; 041 g9 gained the sweater number, `176-671`, which the
+  pass had called hidden by the hand.
+- **ONE ADD:** 037 g12, a `$` on panel 7, `none` / `background`. Its two engine boxes
+  differed by a few pixels; the union was written before seed sync.
+- **STRAGGLER:** one, 041 g9 (the retexted plate), ticked at close-out as `none`.
+- **MISSED TEXT: NONE ADDED, ALL FOUR IGNORE-LISTED** (barks-ocr 34b8643). The drawn `♪`
+  on 044, 045 and 046 left ungrouped, as in Cave of Ali Baba and Deep Down Doings; 041's
+  bare `BEAGLE BOYS INC.` is a stale capture of g9 before the retext.
+- No type corrections. `other:` census: `the chief` (the village chief, 046-048) and
+  `Chief O'Teal` are different people, as are `a clerk` (044) and `the airline clerk`
+  (043). 75 easyocr refits, carried to paddleocr by seed sync. The End is present on 054.
