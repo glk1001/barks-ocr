@@ -18239,3 +18239,22 @@ b9ecae383, review and sync 4f3d0461f. A four-page Gyro story.
   stale capture of g4 before the retext.
 - No type corrections, a clean `other:` census. 9 easyocr refits, carried to paddleocr by
   seed sync. The End is present on 161.
+
+### Findings to paste into the next run (2026-12-07, Posthasty Postman, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 162-165, 61 groups after the review's delete, none in the nephew domain. Pass commit
+a47757050, review and sync be9b1b418. Group ids are the
+current ones (c2c85850b reordered Vol. 28 after the pass). A four-page Gyro story.
+
+- **NO SPEAKER CORRECTIONS: 0 of 61, all called high.**
+- **STACKED SNORES ARE WRITTEN ON ONE LINE, COUNTED.** The pass wrote each vertical stack of
+  Z's as `Z / Z / Z / Z`, one letter per line; the review made them `ZZZZZ` (163 g13, 164
+  g3) and `ZZZZ` (164 g11) -- one word, as many Z's as are drawn. Count the letters; the
+  stack is not four by default.
+- **ONE DELETE: A LONE LETTER IS NOT A GROUP.** 164's mailbox `H` (`background`, "only H is
+  readable") was removed. A single illegible-but-one letter of a sign is not searchable
+  text.
+- **MISSED TEXT: NONE ADDED, ALL THREE IGNORE-LISTED** -- the two `Z Z Z Z` captures and the
+  `H`, all stale against the review's edits.
+- No type corrections, a clean `other:` census. 28 easyocr refits, carried to paddleocr by
+  seed sync. The End is present on 165.
