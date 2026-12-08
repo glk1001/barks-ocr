@@ -18353,3 +18353,35 @@ ba9be8a7e.
   labels the pass wrote whole as `MOSQUITOES` and the review kept.
 - No adds or deletes, no type corrections, a clean `other:` census. 40 easyocr refits,
   carried to paddleocr by seed sync. The End is present on 062.
+
+### Findings to paste into the next run (2026-12-08, Monsterville, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 114-123, 168 groups, 12 in the nephew domain. Pass commit 0097f39be, review and sync
+3e5c67f27.
+
+- **6 SPEAKER CORRECTIONS (3.6%): 0 of 135 high, 6 of 31 medium (19.4%).** None among the
+  nephews; every one is a role or a cast name put on the wrong figure.
+- **A "COMMENTARY" STORY OVERRULED THREE TAILS.** 120 g16-g18, the bottom tier at the bank,
+  -> `a bank customer`, `a teller`, `the policeman`. The pass gave all three to Gyro as
+  "commentary as he watches the bank", writing "Gyro is the only onlooker in frame" (the
+  customer and teller are in frame) and, of g18's `(YAWN!) ALL A POLICEMAN AMOUNTS TO THESE
+  DAYS IS A BORED SCOREKEEPER!`, "the policeman does not speak of himself in this way" -- he
+  is the one yawning. A narrator Gyro is a story about the page, not evidence on it: name the
+  figure each tail reaches, and do not read register against a tail that is there.
+- **TOWNSFOLK ARE NOT THE CAST.** 121 g15 Donald and 121 g16 Huey -> `a Duckburgian`: "Donald
+  sitting on the slideway in a hat and coat", "the boy ... dressed in red, cap and all". A
+  generic Barks duck in street clothes is a Duckburgian unless the story has put the cast
+  there; a red cap on an unplaced boy does not make him Huey.
+- **ONE NEIGHBOUR CHOSEN OVER THE OTHER.** 115 g9 `DUCKBURG WILL BE THE MOST!` the weatherman
+  -> the mayor: "tail down-left to the man in the propeller beanie behind the WEATHER plate,
+  not the mayor beside him". The pass saw both and picked the wrong one at medium.
+- **RETEXTS:** 118 g2 `MONO-` -> soft hyphen (the corpus convention); 118 g5 `ZZZZ` on one
+  line; 120 g13 `NAT BAN` -> `NATIONAL BANK` (border-cut) and 120 g19 `RECEIVIN` ->
+  `RECEIVING` (cut by the clerk's head), both written whole with the box widened.
+- **MISSED TEXT: ONE ADDED, THREE IGNORE-LISTED.** 119 `$` on the McDuck Building added by
+  the review; 120 `NAT BAN` and `RECEIVIN` ignore-listed as stale captures of the whole-word
+  retexts, 120 `$` on the clerk's money bag as a prop mark.
+- One straggler (119 g14, Gyro's thought cloud, one id below the `$` add) ticked at close;
+  120 g18 respelt `other:a policeman` -> `other:the policeman` to match the title's other six.
+  No deletes, no type corrections. 39 easyocr refits, carried to paddleocr by seed sync. The
+  End is absent on 123, as already recorded.
