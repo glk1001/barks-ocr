@@ -1481,3 +1481,10 @@ HELP KEEP AMERICA STRONG
 28 120 RECEIVIN
 28 120 NAT BAN
 28 120 $
+
+# Pied Piper of Duckburg (Vol. 28), 2026-12-08: the $ marks on the money bin, coins and bags
+# of 166-169 are prop marks, not worth a group (the review grouped only 174's bin $).
+28 166 $
+28 167 $
+28 168 $
+28 169 $
