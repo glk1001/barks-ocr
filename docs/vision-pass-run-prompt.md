@@ -18324,3 +18324,32 @@ Pages 084-091, 132 groups after the review's add, 9 in the nephew domain. Pass c
   stale against the retexts.
 - No type corrections, a clean `other:` census. 35 easyocr refits, carried to paddleocr by
   seed sync. The End is present on 091.
+
+### Findings to paste into the next run (2026-12-08, Much Luck McDuck, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 056-062, 127 groups, 29 in the nephew domain. Pass commit 1f66b94d4, review and sync
+ba9be8a7e.
+
+- **9 SPEAKER CORRECTIONS (7.1%): 2 of 101 high, 7 of 26 medium (26.9%).** Eight are among
+  the nephews, the ninth is Donald against Scrooge.
+- **UNDER-NAMING ON A CAP WITH NO ROSTER INK, FOUR TIMES -- THE FOURTH VOL. 28 TITLE RUNNING.**
+  056 g14 -> Dewey, 061 g2 -> Huey, 061 g7 -> Louie, each "tail ends on <one boy>, whose cap
+  shows no roster ink"; and 058 g17 `YIPPEE!` -> Dewey, the middle boy at the drum, with the
+  review note "Colorist error: should be blue cap". The tail named the boy every time. These
+  passes were read on 2026-10-03, before Cave of Ali Baba wrote the rule down; it holds: a
+  clean tail to one boy names him, and a missing ink is a note on the colour, not a decline.
+- **THREE NAMES FROM A MEASURED CAP WERE THE WRONG BOY.** 056 g10 and 058 g13 Huey -> Louie,
+  061 g4 Dewey -> Huey. Each pass note measured a cap ("tail ends on the left boy's red cap",
+  "above the red-capped boy", "over the left boy, blue band") and the review changed the
+  colour with the name, so the tail reached the boy beside the one measured. Measure the
+  cap of the head the TIP is on, after tracing it, not the nearest capped head.
+- **A GAP TIP, TAKEN LEFT, WAS THE OTHER BOY.** 056 g6 Louie -> Huey: "tail tip ends between
+  the two boys at the right, no clear aim, so the left one". The gap rule is not a default;
+  with no aim, say medium and look at the art again.
+- **DONALD -> SCROOGE ONCE.** 061 g12: "tail down to Donald at the air pump".
+- **RETEXTS:** 056 g0's title banner rejoined, `Walt Disney's UNCLE SCROOGE` on one line;
+  058 g8 `Bzzz Bzz` -> `BZZZ BZZ`; 058 g18 `SHOOT 'EM UP, COWBOY!` made bold.
+- **MISSED TEXT: NONE ADDED, TWO IGNORE-LISTED.** 059 `MOSQ` and 060 `MOS` are border-cut can
+  labels the pass wrote whole as `MOSQUITOES` and the review kept.
+- No adds or deletes, no type corrections, a clean `other:` census. 40 easyocr refits,
+  carried to paddleocr by seed sync. The End is present on 062.
