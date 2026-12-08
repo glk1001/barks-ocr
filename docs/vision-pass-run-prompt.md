@@ -18408,3 +18408,34 @@ c2c85850b), review and sync 861ffb672.
 - Four stragglers, each the group one id after an add (167 g10, 169 g8, 169 g9, 174 g6),
   ticked at close. No deletes, no type corrections. 23 easyocr refits, carried to paddleocr by
   seed sync. The End is absent on 174, as already recorded.
+
+### Findings to paste into the next run (2026-12-08, A Spicy Tale, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 064-081, 243 groups, 44 in the nephew domain. Pass commit 9ebd43819 (074's ids
+re-sorted by c2c85850b), review and sync ed32d6a4f.
+
+- **16 SPEAKER CORRECTIONS (6.6%): 2 of 186 high, 13 of 54 medium (24.1%), 1 of 2 low.**
+  10 among the nephews (22.7% of that domain), 6 among the Indians, 2 on the raft.
+- **UNDER-NAMING ON A CAP WITH NO ROSTER INK, FOUR TIMES -- THE FIFTH VOL. 28 TITLE RUNNING.**
+  067 g6 and g8 -> Dewey, 068 g2 and 074 g12 -> Huey, each a tail to one boy ("his cap shows
+  no ink", "caps too small to tell apart", "the tail does not single him out"). The review
+  named the boy and recorded his cap every time.
+- **THREE MEASURED CAPS ON THE WRONG BOY.** 071 g5 and 073 g7 Huey -> Dewey, 075 g1 Dewey ->
+  Huey, the colour changing with the name -- the same shape as Much Luck McDuck's three.
+- **BRAVES ARE NOT THE CHIEF, NOR A CHORUS.** 072 g3 and g4 (the chief, "the chief's voice,
+  as on 071"), 072 g2 (Scrooge, "where Scrooge stood"), 073 g13 (the Indians, "several tails
+  ... a chorus") and 071 g9/g10 (`an Indian`) are all `other:a brave`. A tail into a ring of
+  spearmen names one of them; carrying the chief over from the last page is momentum.
+- **ON THE RAFT, BOTH CALLS WERE SWAPPED.** 080 g8 Scrooge -> Donald ("tip between them, no
+  aim; the left figure"), 080 g9 Donald -> Scrooge (a long shot settled on register). With no
+  aim, the gap rule is not a default; say medium and look again.
+- **070 g8 Donald -> Dewey:** "tail runs down to Donald, past the boys; it continues his
+  plan" -- the tail passed the boy who said it.
+- **DIALOGUE NAMED, INK RECORDED.** 071 g1 kept Dewey -- Donald answers "COULDN'T BE BETTER,
+  DEWEY!" -- with his green cap recorded and the note "Colorist error: cap should be blue".
+  The review's one cap-only correction.
+- **ONE ADD.** 064 g2, Scrooge's `$` thought balloon.
+- **MISSED TEXT: FOUR IGNORE-LISTED.** 064's five-`$` capture count (one group holds the
+  balloon) and the music notes of 073, 074 and 076, which ride on drumbeats already grouped.
+- Two stragglers (064 g9, 075 g2) ticked at close. No deletes, no type corrections. 27
+  easyocr refits, carried to paddleocr by seed sync. The End is present on 081.
