@@ -18294,3 +18294,33 @@ four-page Gyro story.
 - No missed text, no adds or deletes, no type corrections, a clean `other:` census. 3
   easyocr refits, carried to paddleocr by seed sync. No End logo on 149, as already recorded
   for the Vol. 28 Gyro stories.
+
+### Findings to paste into the next run (2026-12-08, Tricky Experiment, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 084-091, 132 groups after the review's add, 9 in the nephew domain. Pass commit
+89791b985, review and sync 281c7c4a8 (86f8aec0c padded the boxes in between).
+
+- **5 SPEAKER CORRECTIONS (3.8%), ALL MEDIUMS: 0 of 102 high, 5 of 29 medium (17.2%).** All
+  five in the nephew domain or beside it -- 5 of its 9 groups.
+- **UNDER-NAMING TWICE, BOTH ON A TAIL THAT REACHED ONE BOY.** 084 g2 `nephews` -> Dewey,
+  blue: the tail ended on the middle boy, "whose cap shows no ink", a green patch on the
+  third -- the same shape as The Unsafe Safe 053 g3. 088 g2 `nephews` -> Huey, red: "only a
+  33px red fleck on his cap ... too small to name him". A fleck of roster ink on the boy the
+  tail reaches is enough; a small cap is a reason to say so, not to decline.
+- **OVER-NAMING ONCE: TWO TAILS ARE TWO SPEAKERS.** 087 g10 Dewey -> `nephews`. The pass saw
+  a first tail to the middle boy and a second toward the right boy, and wrote "one group,
+  two tails: the first is taken". It is not: a balloon with a tail to each of two boys is
+  spoken by both, so it is the collective.
+- **A LONG SHOT OF THE BOYS WAS LEFT `unknown`.** 084 g6 -> `nephews`: "silhouettes on the
+  platform, none distinguishable", asking Scrooge whether he will call the cops.
+- **ADULT AGAINST ADULT, MOMENTUM LOST AGAIN.** 088 g6 Scrooge -> Donald: the tail "runs back
+  toward Scrooge at the left, past Donald; it completes his answer". The tail went past
+  Donald; "completes his answer" is the momentum reasoning the roster already warns about.
+- **RETEXTS:** 091's six Beagle sweaters completed -- five gained `BOYS / INC.`, and g14's
+  `176-6` became `176-671`.
+- **ONE ADD:** 086 g19, a sweater `176-716 BEAGLE BOYS INC.`, `none` / `background`.
+- **STRAGGLER:** 084 g7, the Bin's depth scale, ticked at close-out as `none`.
+- **MISSED TEXT: NONE ADDED, SIX IGNORE-LISTED** -- 091's sweater captures (one a near miss),
+  stale against the retexts.
+- No type corrections, a clean `other:` census. 35 easyocr refits, carried to paddleocr by
+  seed sync. The End is present on 091.
