@@ -18385,3 +18385,26 @@ Pages 114-123, 168 groups, 12 in the nephew domain. Pass commit 0097f39be, revie
   120 g18 respelt `other:a policeman` -> `other:the policeman` to match the title's other six.
   No deletes, no type corrections. 39 easyocr refits, carried to paddleocr by seed sync. The
   End is absent on 123, as already recorded.
+
+### Findings to paste into the next run (2026-12-08, Pied Piper of Duckburg, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 166-174, 100 groups, none in the nephew domain. Pass commit 9f400ab8e (ids re-sorted by
+c2c85850b), review and sync 861ffb672.
+
+- **1 SPEAKER CORRECTION (1.0%): 1 of 75 high, 0 of 21 medium.** 170 `WATER UNDER THE BRIDGE,
+  I'M AFRAID!` the bridge tender -> Gyro, though the pass wrote "tail down to the bridge tender
+  leaning out of his box" at high.
+- **NAME THE ROLE AS THE STORY DOES.** The pass called him `other:the bridge tender`, an
+  editor add called him `the bridge keeper`; the review ruled `other:the bridge-master` and
+  all 10 groups (both engines) now carry it. When a one-story role recurs, check what the
+  title already calls him before coining a spelling.
+- **RETEXT:** 168 Gyro's song lost its `♪` notes, `OH, THE CHEESY PIED PIPER OF RATS AM I!
+  HI LE, HI LE, HI LO!`.
+- **FOUR ADDS.** 167 g9 `! ! ! ! !`, a thought, Scrooge; 169 g6 `!` Little Helper and 169 g7
+  `?` the bridge-master's thought (seeded `the policeman`, kept as `speaker_was`); 174 g3 the
+  `$` on the money bin.
+- **MISSED TEXT: FOUR IGNORE-LISTED.** The `$` marks on the money bin, coins and bags of
+  166-169 are prop marks, not worth a group.
+- Four stragglers, each the group one id after an add (167 g10, 169 g8, 169 g9, 174 g6),
+  ticked at close. No deletes, no type corrections. 23 easyocr refits, carried to paddleocr by
+  seed sync. The End is absent on 174, as already recorded.
