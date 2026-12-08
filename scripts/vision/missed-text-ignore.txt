@@ -1473,3 +1473,11 @@ HELP KEEP AMERICA STRONG
 # the printed fragment.
 28 059 MOSQ
 28 060 MOS
+
+# Monsterville (Vol. 28), 2026-12-08: 120 g19's teller sign is cut by the clerk's head and the
+# review wrote it whole (RECEIVING); the capture keeps the printed fragment. The $ on the
+# clerk's money bag in the bottom tier is a prop mark, not worth a group. 120 g13's bank sign,
+# cut by the panel border, was likewise written whole (NATIONAL BANK).
+28 120 RECEIVIN
+28 120 NAT BAN
+28 120 $
