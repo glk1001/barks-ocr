@@ -1457,3 +1457,13 @@ HELP KEEP AMERICA STRONG
 28 163 Z Z Z Z
 28 164 Z Z Z Z
 28 164 H
+
+# Tricky Experiment (Vol. 28), 2026-12-08: stale captures. The reviewer completed 091's
+# Beagle Boy sweater groups -- five to `176-NNN / BEAGLE / BOYS / INC.`, and g14 from the
+# pass's 176-6 to 176-671; visible_text keeps the pass's readings. The last is a near miss.
+28 091 176-671 BEAGLE
+28 091 176-716 BEAGLE
+28 091 176-617 BEAGLE
+28 091 176-167
+28 091 176-761
+28 091 176-6 BEAGLE BOYS INC
