@@ -1467,3 +1467,9 @@ HELP KEEP AMERICA STRONG
 28 091 176-167
 28 091 176-761
 28 091 176-6 BEAGLE BOYS INC
+
+# Much Luck McDuck (Vol. 28), 2026-12-08: border-cut can labels the pass wrote whole and the
+# review kept (059 g9, 060 g3 MOSQUITOES, as on the uncut cans of 058); the capture keeps
+# the printed fragment.
+28 059 MOSQ
+28 060 MOS
