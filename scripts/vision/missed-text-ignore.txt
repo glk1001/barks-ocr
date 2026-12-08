@@ -1488,3 +1488,12 @@ HELP KEEP AMERICA STRONG
 28 167 $
 28 168 $
 28 169 $
+
+# A Spicy Tale (Vol. 28), 2026-12-08: 064's capture lists five $ where the review grouped
+# Scrooge's whole $ thought balloon as one group (g2), so the count can never match. The
+# music notes of 073, 074 and 076 ride on bongo drumbeats already grouped beside them (073
+# g10, 074 g0 and g5, 076 g4 and g10) -- the same case as the Vol. 20 and 22 notes above.
+28 064 $
+28 073 ♪
+28 074 ♪
+28 076 ♪
