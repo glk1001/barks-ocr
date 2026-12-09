@@ -18542,3 +18542,34 @@ Pages 038-047, 149 groups, 22 in the nephew domain. Pass commit d77c66bfc (038, 
   with his cane, with nothing in the corner. Expect the close-out WARN.
 - No deletes or type corrections. 35 easyocr refits, carried to paddleocr by seed sync; no
   paddleocr refit of its own, so no box union.
+
+### Findings to paste into the next run (2026-12-10, Northeaster on Cape Quack, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 008-017, 141 groups, 30 in the nephew domain. Pass commit 0153d0e6b (012 and 013
+re-sorted by 3c3a5c13d), review and sync 5b265be80.
+
+- **11 SPEAKER CORRECTIONS (7.8%): 2 of 112 high, 9 of 29 medium (31.0%) -- all 11 in the
+  nephew domain (36.7% of its 30 groups).**
+- **UNDER-NAMING, SIX TIMES:** 013 g2 -> Dewey (blue), 013 g9 -> Huey (red), 015 g14 -> Dewey
+  (blue), 015 g16 -> Huey (red), 016 g2 -> Dewey (blue), 016 g4 -> Huey (red). Each pass note
+  traced the tail to one boy (or, 013 g9, "the three boys in the gallery doorway") and then
+  declined: "no cap quarter separable from the lanterns and sky", "no cap ink on either at this
+  size". A tail to one boy names him; the red lanterns of 016 are not a reason to decline.
+- **NEPHEWS -> DONALD, TWICE ON 010:** g3 `YOU MEAN A STORM IS ON ITS WAY ...`, "long shot ...
+  too small to tell Donald from the boys" -- the long-shot default is Donald. g12 `WE'RE
+  FLATTERED TO PIECES!`, "joined to the balloon below, whose single tail runs down to the three
+  small boys" -- a joined balloon's shared tail assigns nothing.
+- **ONE NEPHEW -> ANOTHER, TWICE:** 012 g0 Dewey -> Huey (blue -> red), "ends just above the
+  middle boy, whose cap carries the blue quarter". 017 g9 `YOU'RE GOING TO BE A SORT OF GUEST
+  OF HONOR` Huey -> Dewey (red -> blue), "ends just above the right edge of the red cap ...
+  rather than in the gap to the blue boy" -- a tip at a cap's right EDGE went one head RIGHT.
+- **014 g2 `THAT'LL KEEP YOU PEACEFUL WHILE WE SEE ...` Donald -> Louie (green), written at
+  high:** "tail down to Donald hauling on the harpoon". The `WE` is the boys'.
+- **RETEXT:** 008's title banner rejoined to `Walt Disney's Donald Duck` / `NORTHEASTER ON
+  CAPE QUACK`.
+- **MISSED TEXT: CLEAN,** nothing ignore-listed. No adds, deletes, stragglers or type
+  corrections.
+- **NO END LOGO ON 017, BY DESIGN:** the last panel is the Christmas tree lit like a
+  lighthouse, with nothing in the corner. Expect the close-out WARN.
+- 29 easyocr refits, carried to paddleocr by seed sync; no paddleocr refit of its own, so no
+  box union.
