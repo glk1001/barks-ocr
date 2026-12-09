@@ -18573,3 +18573,25 @@ re-sorted by 3c3a5c13d), review and sync 5b265be80.
   lighthouse, with nothing in the corner. Expect the close-out WARN.
 - 29 easyocr refits, carried to paddleocr by seed sync; no paddleocr refit of its own, so no
   box union.
+
+### Findings to paste into the next run (2026-12-10, Movie Mad, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 048-057, 123 groups, 54 in the nephew domain. Pass commit 5f021d0a4 (050, 053, 054 and
+057 re-sorted by 3c3a5c13d), review and sync 0d1eecc6e.
+
+- **1 SPEAKER CORRECTION (0.8%): 1 of 122 high, 0 of 1 medium.** The cleanest title of the
+  volume so far. Its 54 nephew-domain groups are mostly identical green winter caps outdoors
+  and bare heads indoors, and the review let every collective `nephews` stand.
+- **057 g9 `NOPE!` Donald -> nephews:** "tail runs right to Donald in the kitchen". The tail
+  runs DOWN-LEFT to the three boys on the floor; Donald's reply, g8, is the big balloon to the
+  right. The pass took the next balloon's tail for this one's.
+- **ONE STRAGGLER, 057 g8** `I'VE FIGURED OUT A BETTER USE FOR THIS TROUBLE MAKING CAMERA ...`,
+  ticked as Donald -- the group one id BEFORE the correction this time, its tail plainly on
+  Donald with the camera.
+- **RETEXTS:** 048's title banner rejoined; 053 `CLOTHES-` / `LINE` takes the soft hyphen
+  (`CLOTHES­`), and `CLOTHES LINE` -> `CLOTHESLINE` in Donald's line below it.
+- **MISSED TEXT: CLEAN,** nothing ignore-listed. No adds, deletes or type corrections. The End
+  logo is present on 057.
+- 40 easyocr refits, carried to paddleocr by seed sync. paddleocr's four box changes (050,
+  052 and 057 `WHIRRR`, 054 `ZOW`) are corner reorders inside easyocr's refit, so no box
+  union.
