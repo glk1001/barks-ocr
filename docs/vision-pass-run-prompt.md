@@ -18509,3 +18509,36 @@ Pages 028-037, 152 groups, 14 in the nephew domain. Pass commit 67b5b1222 (028, 
   nephew at the curtain, with nothing in the corner. Expect the close-out WARN.
 - No stragglers, deletes or type corrections. 33 easyocr refits, carried to paddleocr by seed
   sync.
+
+### Findings to paste into the next run (2026-12-10, Boat Buster, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 038-047, 149 groups, 22 in the nephew domain. Pass commit d77c66bfc (038, 040, 044 and
+046 re-sorted by 3c3a5c13d), review and sync 3dff728dd.
+
+- **6 SPEAKER CORRECTIONS (4.0%): 1 of 131 high, 5 of 16 medium (31.2%) -- every one
+  `nephews` -> a name, 6 of the 22 nephew-domain groups (27.3%).** Each pass note traced the
+  tail to ONE boy, then declined to name him: under-naming, the error class, six times in one
+  title. A tail to one boy names him.
+- **039 g15 -> Louie (green):** "tail ... ends between heads and the caps here are not
+  separated enough to name one".
+- **040 g10 -> Huey (red):** "tail down to the boy sitting on the car; no roster ink on his
+  cap in the scan (the red blobs are the car)".
+- **041 g12 -> Dewey (blue):** "tail down to a boy in a diving mask under the boat; all three
+  wear masks" -- a mask is not a reason to decline.
+- **042 g0 -> Dewey (blue):** "tail down to the boy handing over the map; his cap shows no
+  readable quarter at this size".
+- **044 g3 -> Huey (red):** "tail down to the boy righting the boat; cap quarter too small to
+  read".
+- **045 g6 -> Huey (red), the one HIGH:** "tail up to the boy riding in the aircraft with
+  Scrooge; no cap quarter readable" -- written at high, still declined.
+- **TWO ADDS, both background numbers:** 045 `12` (the race number again, panel 2) and 047
+  `33` (the outboard motor, panel 6). The pass grouped the first sighting of each number and
+  missed the repeat.
+- **RETEXT:** 038's title banner rejoined to `Walt Disney's Donald Duck` / `BOAT BUSTER`.
+- **MISSED TEXT: CLEAN,** nothing ignore-listed.
+- **ONE STRAGGLER, 047 g13** `THAT'S MY NUMBER! THE WINNER IS ROCKERDUCK'S ...`, ticked as
+  `other:John D. Rockerduck` -- the line names him; his 12 other groups were already ticked.
+- **NO END LOGO ON 047, BY DESIGN:** the last panel is Scrooge chasing Donald along the beach
+  with his cane, with nothing in the corner. Expect the close-out WARN.
+- No deletes or type corrections. 35 easyocr refits, carried to paddleocr by seed sync; no
+  paddleocr refit of its own, so no box union.
