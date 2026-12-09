@@ -1497,3 +1497,11 @@ HELP KEEP AMERICA STRONG
 28 073 ♪
 28 074 ♪
 28 076 ♪
+
+# Oddball Odyssey (Vol. 28), 2026-12-09: the captures count each $ and ? drawn round a dreamer
+# separately, where the review grouped each cluster as one thought balloon (092 g5, 093 g4,
+# g14 and g15, 097 g13), so the counts can never match -- as A Spicy Tale's 064 above.
+28 092 $
+28 093 $
+28 093 ?
+28 097 $
