@@ -18439,3 +18439,26 @@ re-sorted by c2c85850b), review and sync ed32d6a4f.
   balloon) and the music notes of 073, 074 and 076, which ride on drumbeats already grouped.
 - Two stragglers (064 g9, 075 g2) ticked at close. No deletes, no type corrections. 27
   easyocr refits, carried to paddleocr by seed sync. The End is present on 081.
+
+### Findings to paste into the next run (2026-12-09, Oddball Odyssey, Vol. 28, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 092-110, 212 groups, 53 in the nephew domain. Pass commit 32ed85c0b (095, 102 and 109
+re-sorted by c2c85850b), review and sync c81d1fdf3.
+
+- **2 SPEAKER CORRECTIONS (0.9%): 1 of 174 high, 1 of 33 medium.** The cleanest Vol. 28 title;
+  both among the nephews.
+- **A MEASURED SLIVER ON THE WRONG BOY.** 094 g6 Dewey -> Huey, blue -> red: "the tip stops
+  over the right-hand of the two boys; a 40px #00a4d8 sliver on his cap". The fourth Vol. 28
+  title where a measured cap named the boy beside the speaker; a 40px sliver is below the
+  area that names reliably.
+- **UNDER-NAMING IN A LONG SHOT.** 102 g7 `nephews` -> Huey (red): "the tail drops to the
+  small boy in the boat by the mast, too small for any cap". The sixth Vol. 28 title running;
+  a tail to one boy names him even when the cap must be read off the crop.
+- **FIVE ADDS, ALL DRAWN SYMBOL CLUSTERS AS THOUGHT BALLOONS.** 092 g5, 093 g4 and 097 g13
+  Scrooge's `$`, 093 g14 Donald's `$`, 093 g15 the nephews' `? ? ?`. The pass listed them in
+  the capture but grouped none -- group a dreamer's symbol cluster as his thought.
+- **MISSED TEXT: FOUR IGNORE-LISTED.** 092 `$`, 093 `$` and `?`, 097 `$` -- the captures
+  count each symbol where one group holds the cluster.
+- The speaker queues were rebuilt after the adds shifted 092 and 093's ids (and `queue-lowmed`
+  predated the c2c85850b re-sort). No stragglers, deletes, retexts or type corrections. 43
+  easyocr refits, carried to paddleocr by seed sync. The End is present on 110.
