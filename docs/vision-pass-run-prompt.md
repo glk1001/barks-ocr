@@ -18462,3 +18462,24 @@ re-sorted by c2c85850b), review and sync c81d1fdf3.
 - The speaker queues were rebuilt after the adds shifted 092 and 093's ids (and `queue-lowmed`
   predated the c2c85850b re-sort). No stragglers, deletes, retexts or type corrections. 43
   easyocr refits, carried to paddleocr by seed sync. The End is present on 110.
+
+### Findings to paste into the next run (2026-12-09, Hound Hounder, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 018-027, 141 groups, 20 in the nephew domain. Pass commit ff0fbaef3 (019, 020 and 025
+re-sorted by 3c3a5c13d), review and sync dcb47516b. The first Vol. 29 title reviewed.
+
+- **3 SPEAKER CORRECTIONS (2.1%): 1 of 134 high, 2 of 7 medium (28.6%).** All three are the
+  nephews against the other Junior Woodchucks; no boy was named.
+- **COONSKIN CAPS HIDE THE NEPHEWS AMONG THE TROOP.** 022 g1 `a Junior Woodchuck` -> `nephews`
+  and 022 g2 `nephews` -> `a Junior Woodchuck` (the pass had the pair swapped: "tail runs
+  down-left into the cheering troopers", "the duck boy beside the pig-faced trooper"); 026 g7
+  `nephews` -> `a Junior Woodchuck` ("the small duck boy on the rock; identical coonskin
+  caps"). Under identical uniform headgear a duck boy is not necessarily a nephew: other
+  troop members are duck boys too, so the role and the scene decide, not the species.
+  022 g3 (a duck boy at the back, identical caps) stayed `nephews`, ticked at close.
+- **RETEXTS:** 025 `? ?` on one line; 026 g14's cuddle-call `TOOO WOOOOOO WOOOOO`; 027
+  `the END`.
+- **MISSED TEXT: TWO IGNORE-LISTED.** 026's stale `TOOO WOOOOOO WOOO` capture, and its `♪`
+  notes riding on the grouped calls.
+- No adds, deletes or type corrections. 45 easyocr refits, carried to paddleocr by seed sync.
+  The End is present on 027.
