@@ -18483,3 +18483,29 @@ re-sorted by 3c3a5c13d), review and sync dcb47516b. The first Vol. 29 title revi
   notes riding on the grouped calls.
 - No adds, deletes or type corrections. 45 easyocr refits, carried to paddleocr by seed sync.
   The End is present on 027.
+
+### Findings to paste into the next run (2026-12-09, Jet Witch, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 028-037, 152 groups, 14 in the nephew domain. Pass commit 67b5b1222 (028, 034, 035 and
+037 re-sorted by 3c3a5c13d), review and sync 65a5ef8f0.
+
+- **3 SPEAKER CORRECTIONS (2.0%): 1 of 141 high, 2 of 10 medium (20.0%).**
+- **029 g1 Louie -> Dewey, green -> blue:** "tail drops onto the green-capped boy at the right
+  of the row" -- the measured cap on the wrong boy again, as in Vol. 28.
+- **029 g10 `nephews` -> Huey (red):** "tail down to the bare-headed boy holding the paper".
+  Under-naming: a tail to one boy names him.
+- **035 g11 `STOP THAT RUNAWAY HORSE!` `a Duckburger` -> `a trick-or-treater`:** "tail down to
+  the running woman in yellow" -- on Halloween night, a costumed runner is a trick-or-treater.
+- **RETEXTS:** `'TRICK OR TREAT'` -> `"TRICK OR TREAT"` on 028 and 029 (Barks letters double
+  quotes); 028's title banner rejoined; 031 `? ?` and 037 `ZZZZ` on one line; 034
+  `JUKEJOINT` -> `JUKE JOINT`.
+- **ONE ADD.** 030 `DRIVEL TALES`, a background sign.
+- **MISSED TEXT: ONE IGNORE-LISTED.** 029's `♪` round Donald's grouped song.
+- **The `other:` census warns twice, both deliberate:** `a trick-or-treater` (035, several
+  children) and `the little trick-or-treater` (031, the lisping one) are different children;
+  035 g4 `a policeman` (on foot, panel 3) and g9 `a mounted policeman` (thrown from his
+  horse, panel 4) are different officers.
+- **NO END LOGO ON 037, BY DESIGN:** the last panel is Donald slumped in his chair and a
+  nephew at the curtain, with nothing in the corner. Expect the close-out WARN.
+- No stragglers, deletes or type corrections. 33 easyocr refits, carried to paddleocr by seed
+  sync.
