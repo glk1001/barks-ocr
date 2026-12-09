@@ -1511,3 +1511,7 @@ HELP KEEP AMERICA STRONG
 # already grouped beside them (g13, g14), as the Vol. 20, 22 and 28 notes above.
 29 026 TOOO WOOOOOO WOOO
 29 026 ♪
+
+# Jet Witch (Vol. 29), 2026-12-09: the music notes round Donald singing at the sink ride on
+# his song, already grouped beside them (029 g13), as the notes above.
+29 029 ♪
