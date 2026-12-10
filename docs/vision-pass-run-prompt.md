@@ -18595,3 +18595,28 @@ Pages 048-057, 123 groups, 54 in the nephew domain. Pass commit 5f021d0a4 (050, 
 - 40 easyocr refits, carried to paddleocr by seed sync. paddleocr's four box changes (050,
   052 and 057 `WHIRRR`, 054 `ZOW`) are corner reorders inside easyocr's refit, so no box
   union.
+
+### Findings to paste into the next run (2026-12-10, Ten-Cent Valentine, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 058-067, 139 groups, 24 in the nephew domain. Pass commit d45a30ec3 (059 and 065
+re-sorted by 3c3a5c13d), review and sync b52ec8dba.
+
+- **4 SPEAKER CORRECTIONS (2.9%): 3 of 135 high, 1 of 4 medium (25.0%) -- all in the nephew
+  domain (16.7% of its 24 groups).**
+- **UNDER-NAMING, THREE TIMES ON 063, ALL WRITTEN AT HIGH:** g7 -> Huey (red), "tail down to the
+  row of boys; no cap ink in the scan (panel-05 red 1 blob total ...)"; g8 -> Louie (green),
+  "tail down to the boy at the right of the row; no cap ink on heads"; g9 -> Huey (red), "tail
+  down to the left boy of the three; caps too small to read". High confidence in `nephews` is
+  still a decline: a tail to one boy names him.
+- **060 g16 `BE CAREFUL WHAT YOU SAY, UNCA DONALD!` Louie -> Huey, green -> red:** "tail ends
+  just above-left of the right-hand boy's cap, which carries a green quarter ... the two boys
+  beside him are bare-headed". A tip above-LEFT of a cap went to the boy on the left -- the
+  measured cap on the wrong boy again.
+- **RETEXTS:** 058's title banner rejoined; 059 `'VALENTINE'` -> `"VALENTINE"` (Barks letters
+  double quotes, as in Jet Witch). 065 g11 `WHIRRR` moved from panel 6 to panel 8.
+- **MISSED TEXT: FOUR IGNORE-LISTED.** A lone `$` on each of 058-061 is the dollar-sign pattern
+  printed down Scrooge's green office curtains (cropped on 061 panel 5) -- a prop pattern, not
+  lettering. Expect it on any page set in Scrooge's office in this title.
+- No adds, deletes, stragglers or type corrections. The End logo is present on 067.
+- 43 easyocr refits, carried to paddleocr by seed sync; no paddleocr refit of its own, so no
+  box union.
