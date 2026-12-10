@@ -18804,3 +18804,27 @@ re-sorted by 3c3a5c13d), review and sync 240ba0a97.
 - No adds or type corrections. The End logo is present on 127.
 - 43 easyocr refits, carried to paddleocr by seed sync. paddleocr's one box change (118
   `CHOMP`) is a corner reorder, so no box union.
+
+### Findings to paste into the next run (2026-12-10, Raven Mad, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 128-137, 151 groups, 32 in the nephew domain. Pass commit 9eb2dd280 (129, 133, 135 and
+137 re-sorted by 3c3a5c13d), review and sync fc190fa5b.
+
+- **8 SPEAKER CORRECTIONS (5.3%): 2 of 120 high, 6 of 31 medium (19.4%) -- 7 in the nephew
+  domain (21.9% of its 32 groups).**
+- **UNDER-NAMING, FIVE TIMES:** 132 g10, 136 g0 -> Dewey (blue); 133 g7, 136 g1 -> Louie
+  (green); 136 g8 -> Huey (red). "Tail ends between the middle and right boys; not separated",
+  "cap not readable" -- the tail names him.
+- **134 g4 `SHE'S GOING TO SEND YOUR DIME INTO THE FIRES OF THE SUN ...` Donald -> Huey
+  (red):** "tail down to Donald in the foreground". A boy explaining Magica's plan to Donald;
+  the foreground figure was not the speaker.
+- **135 g16 `RANDOLPH, OUR RAVEN!` Dewey -> Huey (red):** "tail down to the middle boy, whose
+  cap carries the blue quarter (#06a3d3)". The reviewer confirms the tail reaches a red-capped
+  boy, not the blue one -- the measured cap on the wrong boy.
+- **135 g6 `COUNT FIVE!` `the launch announcer` -> `a launch officer`:** the bald officer
+  calling the count is one of the launch officers, not the announcer heard elsewhere. Both
+  names stay in the title (4 and 6 groups).
+- **MISSED TEXT: CLEAN,** nothing ignore-listed. No adds, deletes, retexts, stragglers or type
+  corrections. The End logo is present on 137.
+- 39 easyocr refits, carried to paddleocr by seed sync; no paddleocr edit of its own, so no
+  box union.
