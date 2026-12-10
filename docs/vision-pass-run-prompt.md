@@ -18620,3 +18620,36 @@ re-sorted by 3c3a5c13d), review and sync b52ec8dba.
 - No adds, deletes, stragglers or type corrections. The End logo is present on 067.
 - 43 easyocr refits, carried to paddleocr by seed sync; no paddleocr refit of its own, so no
   box union.
+
+### Findings to paste into the next run (2026-12-10, Jungle Bungle, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 068-077, 134 groups, 38 in the nephew domain. Pass commit 74dc9adbc (070, 072, 073 and
+077 re-sorted by 3c3a5c13d), review and sync 546f1d8c4.
+
+- **12 SPEAKER CORRECTIONS (9.0%): 2 of 106 high, 10 of 28 medium (35.7%) -- 11 in the nephew
+  domain (28.9% of its 38 groups).**
+- **UNDER-NAMING, NINE TIMES:** 069 g1, 070 g1, 071 g7, 072 g5 -> Dewey; 071 g5, 074 g5, 074 g8,
+  075 g3 -> Huey; 074 g7 -> Louie. The pass notes keep explaining the colour away ("the
+  panel-04 blue is the quiver", "the panel-03 red is ...", "only a tiny green fleck") and then
+  decline the boy the tail reached. A tail to one boy names him; a quiver's colour is not his
+  cap, but neither is its presence a reason to leave him unnamed.
+- **ONE NEPHEW -> ANOTHER, TWICE, BOTH ON A MEASURED CAP:** 068 g5 `CAN YOU HIT THINGS THAT
+  ARE FAR AWAY` Louie -> Dewey ("tail ends over the right-hand boy, whose cap shows a green
+  quarter (panel-03 #069647 at x655-693)"); 071 g13 `A FLOCK OF MONKEYS, UNCA DONALD!` Huey ->
+  Louie ("the boy behind the tree, whose cap shows a red quarter"). The measured cap on the
+  wrong boy, again.
+- **077 g14 `other:the master of ceremonies` -> `other:Dr. Livingstump`:** the man in the top
+  hat is the explorer the dialogue names on 070, 071 and 075. A named character takes his name,
+  not his role on the platform.
+- **074 g8 `NO! I'M GOING TO POP UNCA DONALD!` -> Huey, a COLOURIST ERROR:** the archer on the
+  rock is printed with no cap ink. `cap_colour` is null (the printed ink, by the Vol. 28 A
+  Spicy Tale precedent) and `speaker_review_note` reads "Colorist error: should be red cap".
+- **RETEXTS -- THE Z SNORES:** 072 g7 the rhino's `ZZZZ` -> `ZZZZZ`, 072 g12 the monkeys'
+  `Z-Z` -> `Z-Z-`; 073 g4, 075 g5 and 077 g9/g12 rewritten from one Z per line to the lettered
+  runs (`ZZZZZZ` / `Z-Z` / `ZZZ` / `ZZZ` on 073). Read a snore as its runs, not letter by letter.
+- **072 `SPLOK` moved from panel 2 to panel 1**, which re-sorted 072's ids on both engines.
+- **MISSED TEXT: FOUR IGNORE-LISTED,** the pass-time spellings of the retexted snores on 072,
+  073, 075 and 077.
+- No adds, deletes, stragglers or type corrections. The End logo is present on 077.
+- 50 easyocr refits, carried to paddleocr by seed sync. paddleocr's one box change (070
+  `ZZZZ`) is a corner reorder, so no box union.
