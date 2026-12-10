@@ -18747,3 +18747,33 @@ re-sorted by 3c3a5c13d), review and sync d280ad622.
 - No adds, stragglers or type corrections. The End logo is present on 107.
 - 46 easyocr refits, carried to paddleocr by seed sync. paddleocr's one box change (103
   `RRARR`) is a corner reorder, so no box union.
+
+### Findings to paste into the next run (2026-12-10, The Candy Kid, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 108-117, 132 groups, 19 in the nephew domain. Pass commit ffd241243 (108, 111, 114 and
+116 re-sorted by 3c3a5c13d), review and sync 41f31eca2.
+
+- **8 SPEAKER CORRECTIONS (6.1%): 0 of 112 high, 8 of 20 medium (40.0%) -- 7 in the nephew
+  domain (36.8% of its 19 groups).** Every correction was at medium.
+- **UNDER-NAMING, SIX TIMES:** 109 g5 -> Huey (red); 109 g6, 110 g0, 110 g2, 113 g3 -> Dewey
+  (blue); 115 g3 -> Huey (red). "No cap visible", "no roster ink on his cap at this size",
+  "the tip does not separate them" -- a tail to one boy names him.
+- **109 g6's cap was entered as green in review and set to blue at close-out:** g4 in the
+  same panel is already Louie (green), so two greens in one panel was a slip, not a
+  colourist error.
+- **114 g4 `YOU KNOW ANYTHING ABOUT POPPING CORN, UNCA DONALD?` Louie -> nephews,
+  OVER-NAMING, confirmed by the reviewer:** "tail down to the boy at the right of the pair,
+  whose cap shows the green quarter". The one correction in the other direction.
+- **112 g5 `NOT A BIT!` `the Brazzhyat of Monsoon` -> `the mayor`:** "tail down to the turbaned
+  silhouette" -- the tail is the mayor's; the visiting V.I.P. beside him is not the speaker.
+- **ONE STRAGGLER, 114 g5** `PLENTY! ALL IT TAKES IS HEAT, OIL, AND SALT!`, ticked as Donald
+  -- deleting 114 g1 `GILL` shifted the later ids down by one.
+- **FIVE DELETES, ALL ILLEGIBLE BACKGROUND:** 114 `GILL` (a mostly hidden sign), 116 `GLOBE`,
+  `SPACE NEEDLE` ("too small to read; written as the guard names it") and `ISSUE`. Don't write
+  a sign from the dialogue when the art can't be read. **RETEXT:** 111 the price card `CONES` /
+  `15¢` -> `CONES`.
+- **MISSED TEXT: SIX IGNORE-LISTED.** 113 and 114 `♪` beside the grouped orchestra and
+  timpani sounds; 111 `CONES 15¢` (retexted); 116 `GLOBE`, `SPACE NEEDLE`, `ISSUE` (deleted).
+- No adds or type corrections. The End logo is present on 117.
+- 36 easyocr refits, carried to paddleocr by seed sync; no paddleocr refit of its own, so no
+  box union.
