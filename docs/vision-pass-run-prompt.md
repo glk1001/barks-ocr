@@ -18721,3 +18721,29 @@ by 3c3a5c13d), review and sync 3b97a15c8.
 - No deletes, stragglers or type corrections. The End logo is present on 097.
 - 49 easyocr refits, carried to paddleocr by seed sync. paddleocr's three box changes (088 and
   090 `SNIFF SNIFF`, 096 `THE HUNT IS ON!`) are corner reorders, so no box union.
+
+### Findings to paste into the next run (2026-12-10, Way Out Yonder, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 098-107, 144 groups, 42 in the nephew domain. Pass commit ecc79c7a4 (101 and 107
+re-sorted by 3c3a5c13d), review and sync d280ad622.
+
+- **13 SPEAKER CORRECTIONS (9.0%): 4 of 118 high, 9 of 25 medium (36.0%), 0 of 1 low -- all
+  13 in the nephew domain (31.0% of its 42 groups).**
+- **UNDER-NAMING, TWELVE TIMES:** 098 g5, 099 g9, 101 g17, 103 g10 -> Dewey; 103 g9, 103 g12,
+  104 g4, 104 g6 -> Huey; 100 g0, 103 g13, 104 g5, 107 g2 -> Louie. "Tail ends between the
+  left and middle boys; caps too small to separate", "the scan's reds are the ROAR lettering,
+  so his cap is not read". Ruling out a false red is not the same as ruling out the boy: the
+  tail still names him.
+- **105 g8 `NO BIKE RIDER, AT ALL!` `nephews` -> Donald, written at high:** "tail down to the
+  tiny boys at the log". A long-shot line goes to Donald unless the tail clearly lands on a
+  boy.
+- **RETEXTS:** 098 g4 `3-14` -> `313`; 100 g11 the cut stand sign `KS` / `ADE` written whole
+  as `DRINKS` / `LEMONADE`; 101 g20 `Teeny-Bike` sign completed to `BEST IN THE WEST`; 103
+  g3 `ZOOM` -> `ZOW`.
+- **ONE DELETE:** 100 `OLA`, a drink-sign fragment cut by the panel edge.
+- **MISSED TEXT: FIVE IGNORE-LISTED.** 099 `♪` beside the bugler's grouped `TARA` calls, and
+  the pass-time readings of the four retexted or deleted signs and sounds (100 `KS ADE` and
+  `OLA`, 101, 103 `ZOOM`).
+- No adds, stragglers or type corrections. The End logo is present on 107.
+- 46 easyocr refits, carried to paddleocr by seed sync. paddleocr's one box change (103
+  `RRARR`) is a corner reorder, so no box union.
