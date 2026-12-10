@@ -1539,3 +1539,11 @@ HELP KEEP AMERICA STRONG
 29 082 LC
 29 083 ♪
 29 084 FISH
+
+# Medaling Around (Vol. 29), 2026-12-10: General Snozzie's howls and the bear's snores were
+# retexted in review (089 g0 OW-OOOOOOO, 090 ZZZ and ZZZZ, 094 OWOOOOO, 095 OWOO / OWOO), so
+# the captures keep the pass's spellings.
+29 089 OW-OOOOO
+29 090 Z Z Z
+29 094 OWOOO-OWOK OWOOOO
+29 095 OWOOOWOOO
