@@ -1577,3 +1577,13 @@ HELP KEEP AMERICA STRONG
 29 121 ♪
 29 125 768 PLUSH AVENUE
 29 126 ETRUSCAN
+
+# Eagle Savers (Vol. 29), 2026-12-10: the 1111 marks on the drilling machine were deleted in
+# review (139, 141, 148); 144's SQUEECH doubles and singles are grouped one for one (g3, g4,
+# g6, g7, g11) -- a count artefact; 149's music notes ride on the Littlest Chickadees' song,
+# already grouped (g3, g4).
+29 139 1111
+29 141 1111
+29 148 1111
+29 144 SQUEECH SQUEECH
+29 149 ♪
