@@ -18850,3 +18850,35 @@ and 149 re-sorted by 3c3a5c13d), review and sync a386a8967.
 - No adds, retexts, stragglers or type corrections. The End logo is present on 149.
 - 46 easyocr refits, carried to paddleocr by seed sync; no paddleocr edit of its own, so no
   box union.
+
+### Findings to paste into the next run (2026-12-10, Storm Dancers, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 150-161, 160 groups, 75 in the nephew domain. Pass commit 7ed3c8a9d (150-154, 156,
+158 and 161 re-sorted by 3c3a5c13d), review and sync 1ff9de70c.
+
+- **7 SPEAKER CORRECTIONS (4.4%): 6 of 143 high, 1 of 17 medium -- 1 in the nephew domain
+  (1.3%).** The fur-hat collective cuts both ways: four `nephews` became a lone trooper, and
+  two lines went the other way, to `nephews`.
+- **150 g2 `nephews` -> `other:a Junior Woodchuck`:** "tail down to the boys on the bench;
+  identical fur hats".
+- **153 g8 `nephews` -> `other:a Junior Woodchuck`** and **153 g4 `nephews` -> `Huey`:** the
+  pass wrote the same note on both, "tail down to the boy with the book; identical fur hats",
+  and the review split them: g4 (the Guidebook's chapter eight) is Huey, and g8 a trooper. The
+  one under-naming of the title.
+- **153 g15 `other:a Junior Woodchuck` -> `nephews`:** "tail down to the bear-faced trooper".
+- **154 g9 `nephews` -> `other:a Junior Woodchuck`:** "tail down to the duck boy pointing; he
+  speaks of Huey, so it is Dewey or Louie". Naming Huey ruled Huey out, but it did not
+  make the speaker a nephew.
+- **157 g10 `nephews` -> `other:a Junior Woodchuck`** (the medium): "tail down to the
+  silhouetted figure among the troopers".
+- **161 g9 `other:Miss Chalkdust` -> `nephews`:** "tail down to the teacher's silhouette"; the
+  review gave "CANVASBACK SCHOOLHOUSE NUMBER 1!" to the boys.
+- **FOUR RETEXTS:** 150 g13 `BREATH-` and 152 g8 `SCHOOL-` became a soft hyphen (a
+  line-break hyphen, not a compound); 151 g10 `ZIP ZIP ZIP` went onto one line; 152 g2 split
+  `CLAP! CLAP!` onto two lines.
+- **156 g3 moved from panel 3 to panel 4.**
+- **MISSED TEXT: ONE IGNORE-LISTED.** 151 `♪` beside the bugle's grouped `TARA TARA TARA`
+  (g9).
+- No adds, deletes, stragglers or type corrections. The End logo is present on 161.
+- 51 easyocr refits, carried to paddleocr by seed sync; no paddleocr edit of its own, so no
+  box union.
