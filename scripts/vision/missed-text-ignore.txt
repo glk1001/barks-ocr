@@ -1515,3 +1515,10 @@ HELP KEEP AMERICA STRONG
 # Jet Witch (Vol. 29), 2026-12-09: the music notes round Donald singing at the sink ride on
 # his song, already grouped beside them (029 g13), as the notes above.
 29 029 ♪
+
+# Ten-Cent Valentine (Vol. 29), 2026-12-10: the dollar signs printed down Scrooge's green
+# office curtains -- a prop pattern, not lettering -- on all four office pages.
+29 058 $
+29 059 $
+29 060 $
+29 061 $
