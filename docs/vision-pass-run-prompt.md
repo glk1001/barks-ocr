@@ -18692,3 +18692,32 @@ re-sorted by 3c3a5c13d), review and sync b386ef8a4.
 - No type corrections. The End logo is present on 087.
 - 50 easyocr refits, carried to paddleocr by seed sync; no paddleocr refit of its own, so no
   box union.
+
+### Findings to paste into the next run (2026-12-10, Medaling Around, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 088-097, 141 groups, 21 in the nephew domain. Pass commit 7ef9ca331 (094-097 re-sorted
+by 3c3a5c13d), review and sync 3b97a15c8.
+
+- **2 SPEAKER CORRECTIONS (1.4%): 2 of 136 high, 0 of 3 medium -- none in the nephew domain.**
+  Both to `other:the Junior Woodchucks`:
+- **095 g7 `YES, SIR! YES, SIR! COME ALONG, YOUR EXCELLENCY` `nephews` -> the Junior
+  Woodchucks:** "two tails from the joined balloon to two of the boys hauling the hound's
+  leash". The boys here are in uniform among the troop; a joined balloon hauling with the
+  troop is the troop's.
+- **097 g11 `THIS SHOULD MAKE EVERYBODY HAPPY!` `a Junior Woodchuck general` -> the Junior
+  Woodchucks:** "second balloon, its tail down to the general". The general's own line is
+  g10; this second balloon is the troop's.
+- **RETEXTS -- HOWLS AND SNORES WRITTEN AS LETTERED:** 089 g0 `OW-OOOOO` -> `OW-OOOOOOO`;
+  090 the bear's `Z` / `Z` / `Z` -> `ZZZ` (g7) and `ZZZZ` (g10); 094 g5 `OWOOOO` ->
+  `OWOOOOO`; 095 g4 `OWOOOWOOO` -> `OWOO` / `OWOO`; 097 g1 `OWOO,` -> `OWOO-`. Count the
+  letters off the art; the pass shortened or stacked them.
+- **ONE ADD:** 096 g17 `1`, at the end of the page (no ids shifted). 096 g8 `THE HUNT IS ON!`
+  moved from panel 3 to panel 4.
+- **MISSED TEXT: FOUR IGNORE-LISTED,** the pass-time spellings of the retexted howls and
+  snores on 089, 090, 094 and 095 (095's as a near miss).
+- **The `other:` census warns once, deliberately:** `a Junior Woodchuck` (the troopers, 091 g0
+  and 094 g8's mouse trooper) and `a Junior Woodchuck general` (the bald general with the
+  medals, 097 g10) are different people. Expect the close-out WARN.
+- No deletes, stragglers or type corrections. The End logo is present on 097.
+- 49 easyocr refits, carried to paddleocr by seed sync. paddleocr's three box changes (088 and
+  090 `SNIFF SNIFF`, 096 `THE HUNT IS ON!`) are corner reorders, so no box union.
