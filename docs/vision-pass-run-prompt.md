@@ -18653,3 +18653,42 @@ Pages 068-077, 134 groups, 38 in the nephew domain. Pass commit 74dc9adbc (070, 
 - No adds, deletes, stragglers or type corrections. The End logo is present on 077.
 - 50 easyocr refits, carried to paddleocr by seed sync. paddleocr's one box change (070
   `ZZZZ`) is a corner reorder, so no box union.
+
+### Findings to paste into the next run (2026-12-10, Merry Ferry, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 078-087, 146 groups, 56 in the nephew domain. Pass commit 7f9b774a9 (080 and 083-086
+re-sorted by 3c3a5c13d), review and sync b386ef8a4.
+
+- **22 SPEAKER CORRECTIONS (15.1%), THE MOST IN VOL. 29 SO FAR: 10 of 110 high (9.1%), 12 of
+  35 medium (34.3%) -- 21 in the nephew domain (37.5% of its 56 groups).**
+- **UNDER-NAMING, FIFTEEN TIMES:** 079 g1, 081 g2, 081 g18, 082 g3, 082 g7, 082 g9, 082 g10, 084
+  g5, g6, g11, g13, g14, g17, g18 and 087 g4. The notes say it outright: "tail down to the
+  middle boy of three; no cap quarter readable", "tail ends between the middle and right boys;
+  not traced further", "his green fleck (77px) is too small". Each is a tail to one boy, or an
+  untraced one -- trace it, then name him.
+- **ONE NEPHEW -> ANOTHER, THREE TIMES, ALL ON A MEASURED CAP:** 081 g16 `HIS FERRYBOAT NEEDS
+  PEOPLE PASSENGERS` Louie -> Huey ("ends over the middle boy, whose cap shows a small green
+  quarter"); 083 g11 `THEY MARCHED RIGHT OFF THE FERRY` Huey -> Dewey ("tail down to the middle
+  boy, whose cap carries the red quarter"); 086 g5 `THE TIDE COULD GUIDE US` Louie -> Huey
+  ("ends over the boy behind, whose cap shows the green quarter"). The measured cap on the
+  wrong boy.
+- **080 g5 `SO, BOSSY!` Huey -> Donald:** "tail down to the boy patting the cow's nose, whose
+  cap carries the red quarter". It is Donald patting the cow.
+- **079 g8 `MOTORBOATS! LIKE AUTOMOBILES PUT STREETCARS ...` `a motorboat driver` -> Donald:**
+  "read as his crowing, not Donald's, by the tail". The tail is Donald's; the line is his
+  lament as the motorboat passes.
+- **086 g14 and g15 `unknown` -> nephews:** "tiny ferry at the dock; nobody aboard can be made
+  out". A far-off balloon on the boys' ferry is the boys'; `unknown` is not a default.
+- **ONE ADD:** 081 g7 `SURE BAIT CO.`, a box label in panel 3. Inserted mid-page, so it
+  pushed 081's later ids up by one, and the last one, g19 `NOW YOU'RE TALKING BIG BUSINESS`
+  (Huey, red), was the one straggler, ticked at close-out.
+- **TWO DELETES:** 082 `LC` (a prop mark) and 085 `☎`.
+- **ONE MERGE:** 083 `HUP! HUP!` joined Mrs. Ramrodd's `TEE, HEE, GIRLS! ...` -- it is lettered
+  inside her balloon, not a balloon of its own.
+- **RETEXTS:** 084 the shed sign `FISH` -> `FISH Co`; 087 `the` / `End` on one line.
+- **MISSED TEXT: FOUR IGNORE-LISTED.** 082 `♪` beside the Chickadees' grouped RICK-A-CHICK
+  chant, 083 `♪` beside the boys' grouped TEE WHEE piping, 082 `LC` (deleted), 084 `FISH`
+  (retexted).
+- No type corrections. The End logo is present on 087.
+- 50 easyocr refits, carried to paddleocr by seed sync; no paddleocr refit of its own, so no
+  box union.
