@@ -18882,3 +18882,27 @@ Pages 150-161, 160 groups, 75 in the nephew domain. Pass commit 7ed3c8a9d (150-1
 - No adds, deletes, stragglers or type corrections. The End logo is present on 161.
 - 51 easyocr refits, carried to paddleocr by seed sync; no paddleocr edit of its own, so no
   box union.
+
+### Findings to paste into the next run (2026-12-10, Hound of the Moaning Hills, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 162-174, 161 groups, 71 in the nephew domain. Pass commit b7d4983c5 (163, 167, 172 and
+173 re-sorted by 3c3a5c13d), review and sync bcd2a2e46.
+
+- **5 SPEAKER CORRECTIONS (3.1%): 4 of 149 high, 1 of 12 medium -- 1 in the nephew domain
+  (1.4%).** As in Storm Dancers, the fur-hat collective went both ways.
+- **164 g10 `nephews` -> `Huey`:** "tail down to the boy; identical fur hats". "NOPE!
+  NOTHING EVER DAUNTS OUR OFFICIAL HOUND!" The one under-naming of the title.
+- **165 g10 `nephews` -> `other:a Junior Woodchuck`:** "tail down to the boy between the pig
+  trooper and the other boy; identical fur hats".
+- **169 g6 `nephews` -> `other:a Junior Woodchuck`** (the medium): "tail down to the
+  silhouetted boys".
+- **170 g1 and 174 g6 `other:the troop leader` -> `nephews`:** "tail down to the troop leader"
+  on both; the review gave "WE'RE IN TOO MUCH DANGER TO AWAIT AN INVITATION!" and "AND THE
+  GOLDEN BONE OF EXTREME MERITORIOUSNESS!" to the boys.
+- **ONE RETEXT:** 173 g2 `THUNK` -> `ZUNK`.
+- **163 g6 and g7 moved from panel 3 to panel 5.**
+- **MISSED TEXT: ONE IGNORE-LISTED.** 173 `THUNK`, the capture's stale copy of the ZUNK
+  retext.
+- No adds, deletes, stragglers or type corrections. The End logo is present on 174.
+- 33 easyocr refits, carried to paddleocr by seed sync; no paddleocr edit of its own, so no
+  box union.
