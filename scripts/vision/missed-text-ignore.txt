@@ -1522,3 +1522,11 @@ HELP KEEP AMERICA STRONG
 29 059 $
 29 060 $
 29 061 $
+
+# Jungle Bungle (Vol. 29), 2026-12-10: the Z snores were retexted in review to their
+# lettered runs (072 g7 ZZZZZ, 073 g4, 075 g5, 077 g9), so the captures keep the pass's
+# spellings.
+29 072 ZZZZ
+29 073 Z Z Z Z Z Z-Z Z Z
+29 075 Z Z Z Z Z Z
+29 077 Z Z Z Z Z
