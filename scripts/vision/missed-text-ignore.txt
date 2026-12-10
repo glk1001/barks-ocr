@@ -1557,3 +1557,14 @@ HELP KEEP AMERICA STRONG
 29 100 OLA
 29 101 Teeny- Bike THE WEST
 29 103 ZOOM
+
+# The Candy Kid (Vol. 29), 2026-12-10: the music notes ride on the orchestra's and the
+# timpanist's sounds already grouped beside them (113 g7-g11, 114 g0); 111's price card was
+# retexted to CONES, and 116's GLOBE, SPACE NEEDLE and ISSUE were too small to read and
+# deleted in review, so the captures keep the pass's readings.
+29 111 CONES 15¢
+29 113 ♪
+29 114 ♪
+29 116 GLOBE
+29 116 SPACE NEEDLE
+29 116 ISSUE
