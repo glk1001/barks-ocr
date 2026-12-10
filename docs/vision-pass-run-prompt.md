@@ -18777,3 +18777,30 @@ Pages 108-117, 132 groups, 19 in the nephew domain. Pass commit ffd241243 (108, 
 - No adds or type corrections. The End logo is present on 117.
 - 36 easyocr refits, carried to paddleocr by seed sync; no paddleocr refit of its own, so no
   box union.
+
+### Findings to paste into the next run (2026-12-10, Master Wrecker, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 118-127, 145 groups, 23 in the nephew domain. Pass commit ffacf9a40 (118-120 and 124-127
+re-sorted by 3c3a5c13d), review and sync 240ba0a97.
+
+- **5 SPEAKER CORRECTIONS (3.4%): 2 of 132 high, 3 of 12 medium (25.0%) -- all nephews -> a
+  name (21.7% of the 23 nephew-domain groups).** 121 g0 and 125 g6 -> Dewey (blue); 122 g0,
+  122 g12 and 125 g10 -> Huey (red). "Bare-headed, no key", "tail ends over the middle boy,
+  whose cap shows no roster ink", "tail down to the two boys; no cap ink" -- under-naming
+  again; the tail names him.
+- **ONE STRAGGLER, 127 g8**, the orange caption `SO, THE MIGHTIEST CITIZEN OF DUCKBURG IS
+  HUMBLED ...`, ticked as narrator.
+- **RETEXTS:** 118 `SAIL` / `CLOTH` on one line; the applause runs (120 g11, 124 g12) and 127
+  g12 `CHOP CHOP` / `CHOP` written in their lettered lines rather than one word per line;
+  125 the slip in panel 5 `768` -> `168 PLUSH AVENUE` (the gnat's speck turns the 1 into a 7
+  only later). 127 g5 moved from panel 3 to panel 4.
+- **ONE DELETE:** 126 `ETRUSCAN`, a shelf label "too small to read; written as the balloon
+  names the collection". As in The Candy Kid: a sign the art can't show is not written from
+  the dialogue.
+- **MISSED TEXT: FOUR IGNORE-LISTED.** 120 `THUMP THUMP` (a count artefact: the capture's three
+  thumps are g3, g5, g7 one for one); 121 `♪` (a drawn music staff over the "concertina"
+  building, art and no sound word); 125 `768 PLUSH AVENUE` (retexted); 126 `ETRUSCAN`
+  (deleted).
+- No adds or type corrections. The End logo is present on 127.
+- 43 easyocr refits, carried to paddleocr by seed sync. paddleocr's one box change (118
+  `CHOMP`) is a corner reorder, so no box union.
