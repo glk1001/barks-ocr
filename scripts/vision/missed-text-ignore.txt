@@ -1530,3 +1530,12 @@ HELP KEEP AMERICA STRONG
 29 073 Z Z Z Z Z Z-Z Z Z
 29 075 Z Z Z Z Z Z
 29 077 Z Z Z Z Z
+
+# Merry Ferry (Vol. 29), 2026-12-10: the music notes ride on sounds already grouped beside
+# them (082 the Chickadees' RICK-A-CHICK chant, 083 the boys' TEE WHEE piping); 082's LC was
+# a prop mark deleted in review; 084's shed sign was retexted to FISH Co, so the capture keeps
+# the shorter reading.
+29 082 ♪
+29 082 LC
+29 083 ♪
+29 084 FISH
