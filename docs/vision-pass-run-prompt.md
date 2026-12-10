@@ -18828,3 +18828,25 @@ Pages 128-137, 151 groups, 32 in the nephew domain. Pass commit 9eb2dd280 (129, 
   corrections. The End logo is present on 137.
 - 39 easyocr refits, carried to paddleocr by seed sync; no paddleocr edit of its own, so no
   box union.
+
+### Findings to paste into the next run (2026-12-10, Eagle Savers, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 138-149, 148 groups, 41 in the nephew domain. Pass commit 9e1f7ecff (139, 141-144, 148
+and 149 re-sorted by 3c3a5c13d), review and sync a386a8967.
+
+- **2 SPEAKER CORRECTIONS (1.4%): 2 of 147 high, 0 of 1 medium -- none in the nephew domain.**
+  Both to `other:the Junior Woodchucks`, both on a silhouette:
+- **138 g8 `other:Senator Birdfriend` -> the Junior Woodchucks:** "tail down to the
+  silhouette". A silhouetted line is not the named guest's by default.
+- **141 g5 `nephews` -> the Junior Woodchucks:** "tail down to the silhouetted boys;
+  identical fur hats". In uniform among the troop, a group of silhouetted boys is the troop.
+- The 41 nephew-domain groups are nearly all collective `nephews` under identical fur hats,
+  and the review let them all stand.
+- **THREE DELETES:** `1111` on 139, 141 and 148, the "number on the drilling machine" --
+  marks, not lettering.
+- **MISSED TEXT: FIVE IGNORE-LISTED.** The three deleted `1111`; 144 `SQUEECH SQUEECH` (a
+  count artefact: the capture's two doubles and three singles are g3, g4, g6, g7, g11 one for
+  one); 149 `♪` beside the Littlest Chickadees' grouped song.
+- No adds, retexts, stragglers or type corrections. The End logo is present on 149.
+- 46 easyocr refits, carried to paddleocr by seed sync; no paddleocr edit of its own, so no
+  box union.
