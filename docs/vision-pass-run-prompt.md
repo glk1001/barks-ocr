@@ -18768,7 +18768,7 @@ Pages 108-117, 132 groups, 19 in the nephew domain. Pass commit ffd241243 (108, 
   silhouette" -- the tail is the mayor's; the visiting V.I.P. beside him is not the speaker.
 - **ONE STRAGGLER, 114 g5** `PLENTY! ALL IT TAKES IS HEAT, OIL, AND SALT!`, ticked as Donald
   -- deleting 114 g1 `GILL` shifted the later ids down by one.
-- **FIVE DELETES, ALL ILLEGIBLE BACKGROUND:** 114 `GILL` (a mostly hidden sign), 116 `GLOBE`,
+- **FOUR DELETES, ALL ILLEGIBLE BACKGROUND:** 114 `GILL` (a mostly hidden sign), 116 `GLOBE`,
   `SPACE NEEDLE` ("too small to read; written as the guard names it") and `ISSUE`. Don't write
   a sign from the dialogue when the art can't be read. **RETEXT:** 111 the price card `CONES` /
   `15¢` -> `CONES`.
