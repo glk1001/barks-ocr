@@ -1568,3 +1568,12 @@ HELP KEEP AMERICA STRONG
 29 116 GLOBE
 29 116 SPACE NEEDLE
 29 116 ISSUE
+
+# Master Wrecker (Vol. 29), 2026-12-10: 120's THUMP, THUMP and THUMP THUMP are grouped one for
+# one (g3, g5, g7) -- a count artefact; 121's notes are a drawn staff over the "concertina"
+# building, art and no sound word; 125's slip was retexted to 168 PLUSH AVENUE and 126's
+# ETRUSCAN shelf label, too small to read, deleted -- the captures keep the pass's readings.
+29 120 THUMP THUMP
+29 121 ♪
+29 125 768 PLUSH AVENUE
+29 126 ETRUSCAN
