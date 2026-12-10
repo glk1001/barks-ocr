@@ -18906,3 +18906,37 @@ Pages 162-174, 161 groups, 71 in the nephew domain. Pass commit b7d4983c5 (163, 
 - No adds, deletes, stragglers or type corrections. The End logo is present on 174.
 - 33 easyocr refits, carried to paddleocr by seed sync; no paddleocr edit of its own, so no
   box union.
+
+### Findings to paste into the next run (2026-12-10, The Day the Mountain Shook, Vol. 29, seed flow, REVIEWED AND SYNCED -- title closed)
+
+Pages 175-187, 169 groups, 86 in the nephew domain. Pass commit 42227196f (176, 180 and 185
+re-sorted by 3c3a5c13d), review and sync 839e8f0d3.
+
+- **7 SPEAKER CORRECTIONS (4.1%): 5 of 139 high, 2 of 29 medium -- 4 in the nephew domain
+  (4.7%).**
+- **176 g0 `nephews` -> `Louie`:** "tail down to the boy with the book; identical fur hats".
+  "HERE'S A PANCAKE RECIPE ON PAGE 18!" An under-naming.
+- **179 g10 `Louie` -> `nephews`:** "tail down to the glum boy at the right, just addressed as
+  Louie". The review did not let being addressed name the speaker: "AND, ANYWAY, WHATEVER
+  BEFALLS NOW WILL ONLY BEFALL ON US!" went to the boys.
+- **178 g2 `nephews` -> `Dewey`, split (medium):** the pass grouped `? ?? ??` once, noting
+  "question marks over Dewey and Pluto at the pot", and named the whole of it `nephews`. The
+  review split it: g2 `? ??` is Dewey's, and an ADDED g16 `? ??` is `other:Pluto`'s. The add
+  went at the page's end, so no id shifted.
+- **178 g8 and g12 `nephews` -> `other:a Junior Woodchuck`:** "tail down to the duck boy
+  running" / "the running boy"; identical fur hats.
+- **175 g7 `other:the troop leader` -> `other:a Junior Woodchuck`:** "second joined balloon to
+  the troop leader" -- the second balloon of a joined pair is a different speaker.
+- **187 g5 `nephews` -> `Scrooge` (medium):** "tail down the balloon's left side toward the
+  boys, a jibe at Scrooge". "AND SO IS YOUR PRECIOUS MOUNTAIN, WHICH I RENAME SCROOGE'S TOTAL
+  DISASTER" is Scrooge's own line; a jibe AT Scrooge, read off its content, cost the name.
+- **TWO RETEXTS** besides the 178 split: 179 g7 `BEAN-` and 181 g2 `BLACK-` became a soft
+  hyphen.
+- **MISSED TEXT: FOUR IGNORE-LISTED,** each a `♪` beside a song already grouped: 175 the
+  troop's "OH, BEAUTIFUL MOUNT GREENGLORY" (g8), 177 the waiting troop (g0, g1), 182 Scrooge's
+  "OH COAL, COAL, COAL!" (g6), 183 his "TEN THOUSAND DYNAMOS" verse (g2).
+- **The End logo is absent on 187 by design** -- the last panel (the boys leading Louie off)
+  has none.
+- No deletes, stragglers or type corrections.
+- 48 easyocr refits, carried to paddleocr by seed sync; paddleocr's own edits (178, 179, 181)
+  were text only, so no box union.
