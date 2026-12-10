@@ -1595,3 +1595,11 @@ HELP KEEP AMERICA STRONG
 # Hound of the Moaning Hills (Vol. 29), 2026-12-10: 173 g2 was retexted THUNK -> ZUNK in
 # review, so the capture's THUNK is stale.
 29 173 THUNK
+
+# The Day the Mountain Shook (Vol. 29), 2026-12-10: each music note rides on a song already
+# grouped -- 175 the troop's OH, BEAUTIFUL MOUNT GREENGLORY (g8), 177 the waiting troop (g0, g1),
+# 182 Scrooge's OH COAL, COAL, COAL! (g6), 183 his TEN THOUSAND DYNAMOS verse (g2).
+29 175 ♪
+29 177 ♪
+29 182 ♪
+29 183 ♪
