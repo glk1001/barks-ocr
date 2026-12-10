@@ -1547,3 +1547,13 @@ HELP KEEP AMERICA STRONG
 29 090 Z Z Z
 29 094 OWOOO-OWOK OWOOOO
 29 095 OWOOOWOOO
+
+# Way Out Yonder (Vol. 29), 2026-12-10: 099's music notes ride on the bugle calls already
+# grouped beside them (g7, g11); 100's cut stand sign was written whole in review as DRINKS
+# LEMONADE and its OLA fragment deleted; 101's sign was completed to BEST IN THE WEST and
+# 103's ZOOM retexted to ZOW, so the captures keep the pass's readings.
+29 099 ♪
+29 100 KS ADE
+29 100 OLA
+29 101 Teeny- Bike THE WEST
+29 103 ZOOM
