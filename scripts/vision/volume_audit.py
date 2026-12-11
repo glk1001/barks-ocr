@@ -202,6 +202,7 @@ SELF_NAMES: dict[str, tuple[str, ...]] = {
 
 WORD = re.compile(r"[A-Za-z][A-Za-z']*[A-Za-z]|[A-Za-z]")
 ENTITY = re.compile(r"&[a-z]+;")
+SOFT_HYPHEN_BREAK = re.compile("\u00ad\\s*")  # as `name_grep` joins it
 TRIPLE_LETTER = re.compile(r"(.)\1\1")
 RARE_MAX_COUNT = 2  # a word used this many times or fewer across the corpus is rare
 TYPO_MIN_ENGLISH_FREQ = (
@@ -282,7 +283,11 @@ class Page:
 
 
 def _plain(group: dict) -> str:
-    return ENTITY.sub(" ", strip_markup(group.get("ai_text") or ""))
+    # A soft hyphen is the corpus's mark for one word broken across lines, so join it
+    # before anything splits into words: left in, each half of a broken word reads as
+    # its own rare non-word and the split-word check reports correct lettering.
+    text = SOFT_HYPHEN_BREAK.sub("", strip_markup(group.get("ai_text") or ""))
+    return ENTITY.sub(" ", text)
 
 
 # ── Loading ───────────────────────────────────────────────────────────────────
