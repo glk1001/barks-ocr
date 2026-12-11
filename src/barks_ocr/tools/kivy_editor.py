@@ -231,6 +231,10 @@ class QueueEntry:
     group_id: int
     issue_type: str
     other_group_id: int | None = None
+    # Whatever follows the kind on a queue line: free text for the reviewer, shown
+    # in the info line. An `audit-missed` entry has no group to point at, so this
+    # is the only place the editor can say WHICH lettering is missing.
+    note: str = ""
 
 
 class PageNotInVolumeError(ValueError):
@@ -281,7 +285,10 @@ class EnginePane:
 
 
 def load_queue_file(queue_file: Path) -> list[QueueEntry]:
-    """Parse a queue file; each line: volume page engine group_id.
+    """Parse a queue file; each line: volume page engine group_id issue_type [note].
+
+    Anything after the fifth field is kept as the entry's ``note`` and shown in
+    the editor's info line; it takes no part in locating the group.
 
     A MISSING FILE IS NOT AN ERROR HERE. The queue tools write no file at all
     when nothing is outstanding, so absence is the ordinary signal for "nothing
@@ -306,6 +313,7 @@ def load_queue_file(queue_file: Path) -> list[QueueEntry]:
                     engine=parts[2].lower(),
                     group_id=int(parts[3]),
                     issue_type=parts[4],
+                    note=" ".join(parts[5:]),
                 )
             )
         except ValueError:
@@ -1375,6 +1383,8 @@ class EditorApp(App):
             engine = self._queue[self._queue_index].engine
             issue_type = self._queue[self._queue_index].issue_type
             info += f"  |  {engine} - {issue_type}"
+            if note := self._queue[self._queue_index].note:
+                info += f"  |  {note}"
         return info
 
     # ── text encode/decode ────────────────────────────────────────────────────
@@ -1467,6 +1477,10 @@ class EditorApp(App):
             halign="center",
             valign="middle",
             color=(1, 1, 0, 1),
+            # One row only: a long queue note is cut with an ellipsis, not wrapped
+            # out of the 38px the row has.
+            shorten=True,
+            shorten_from="right",
         )
         self._info_label.bind(size=self._info_label.setter("text_size"))
 

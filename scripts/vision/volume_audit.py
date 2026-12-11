@@ -16,7 +16,8 @@ process, over whole volumes, and READS ONLY: it writes nothing but the queue fil
 
 It prints one row per check per volume and a verdict per volume, then up to
 ``--details`` findings per check, and with ``-o`` writes every finding as a kivy-editor
-queue (``volume page engine group kind``). A finding about a page rather than a group
+queue (``volume page engine group kind [detail]``; the editor shows the detail in its
+info line). A finding about a page rather than a group
 is parked on the page's first group, as the missed-text queues are.
 
 SILENCING A WARN THAT IS RIGHT. Rare words go in ``rare-word-allow.txt`` and near
@@ -653,13 +654,17 @@ def check_missed(
     ignores = missed.load_ignores()
     out = []
     for finding in findings:
-        _, volume, page, item, _, engines = finding
+        _, volume, page, item, line, engines = finding
         if page not in own or missed.ignored(ignores, finding):
             continue
         who = "neither engine" if not engines else "only " + ", ".join(e.value for e in engines)
-        out.append(
-            Finding("missed", volume, page, None, own[page].first_group(), f"{item[:50]!r} ({who})")
-        )
+        # `line` is the lettering plus the audit's reason for raising it -- `[quoted
+        # aloud, not boxed]`, `[2 in the art, 1 grouped]` -- or the lettering alone
+        # when nothing covers it. Keep the reason outside the 50-character cut: it
+        # is what tells a reviewer whether there is a group to add at all.
+        why = line[len(item) :].strip() if line.startswith(item) else ""
+        detail = f"{item[:50]!r}{' ' + why if why else ''} ({who})"
+        out.append(Finding("missed", volume, page, None, own[page].first_group(), detail))
     for near_miss in near:
         _, volume, page, item, close = near_miss
         if page in own and not missed.ignored(ignores, near_miss):
@@ -906,18 +911,27 @@ ACKNOWLEDGE_AS = {"self_named": SELF_NAMED_OK_ISSUE, "glyphs": GLYPHS_OK_ISSUE}
 
 def write_queue(findings: list[Finding], dest: Path) -> int:
     """Write every finding with a group as a kivy-editor queue line; return the line count."""
-    lines = set()
+    # One line per (page, group, engine, kind), carrying every finding's detail
+    # after the kind. The editor shows that tail in its info line, and for a
+    # missed-text entry -- parked on the page's first group, with no box to point
+    # at -- it is the only way the reviewer learns which lettering to look for.
+    lines: dict[tuple[int, str, int, str, str], list[str]] = {}
     for f in findings:
         if f.group_id is None:
             continue
         for engine in [f.engine] if f.engine else [EASY, PADDLE]:
             kind = ACKNOWLEDGE_AS.get(f.check, f"audit-{f.check}")
-            lines.add((f.volume, f.page, int(f.group_id), engine, kind))
+            details = lines.setdefault((f.volume, f.page, int(f.group_id), engine, kind), [])
+            detail = " ".join(f.detail.split())  # a queue entry is one line
+            if detail and detail not in details:
+                details.append(detail)
     ordered = sorted(lines, key=lambda r: (r[0], r[1], r[2], r[3]))
     with dest.open("w") as queue:
         queue.write(f"# volume_audit: {len(ordered)} entries\n")
-        for volume, page, gid, engine, kind in ordered:
-            queue.write(f"{volume} {page} {engine} {gid} {kind}\n")
+        for key in ordered:
+            volume, page, gid, engine, kind = key
+            note = "; ".join(lines[key])
+            queue.write(f"{volume} {page} {engine} {gid} {kind}{' ' + note if note else ''}\n")
     return len(ordered)
 
 
