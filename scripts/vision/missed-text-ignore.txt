@@ -1603,3 +1603,156 @@ HELP KEEP AMERICA STRONG
 29 177 ♪
 29 182 ♪
 29 183 ♪
+
+# Vols. 6-27, 2026-12-13: GLK's rulings on the volume_audit FAIL queue for Vols. 1-31, taken from
+# the comments GLK wrote in the queue's notes file while working it and adding the lettering that
+# was really missing. Each entry is page-scoped and carries its reason. Three kinds are mixed here:
+# drawn devices under the standing rules (music notes, $ on money), lettering too cut off or too
+# faint to transcribe, and capture strings that are only PART of a group's text -- one GONG! of
+# four in a box, POST of POST OFFICE, a title's lines listed one by one. The last kind is the
+# matcher reporting grouped lettering, which this file's header calls a bug; the entries stand
+# until the audit reports that class as its own, and can be dropped then.
+
+# 6 085: not missed, in a group -- the drum beats are boxed (g0, g1, g3, g6; g3 holds two) and
+# the sign is read out in g11
+6 085 WELCOME TO AFRICA! PROF. McFIENDY!
+6 085 BOM BOM! BOMITY! BOM BOM! BOM BOM BOMITY BOM BOM!
+
+# 6 091: not clearly exclamation marks
+6 091 a vertical row of three exclamation marks drawn beside the ducks in panel 4
+
+# 7 042: stale capture: the line reads DEAH DEY BLOWS! and is grouped as g6
+7 042 DERE DEY BLOWS!
+
+# 7 069: the sign's $ is stored as S in the accepted text (g2)
+7 069 $CROOGE McDUCK VERY PRIVATE
+
+# 7 099: in a group -- the boys' sobbing balloons g11 and g13
+7 099 SNIFF!
+7 099 SNAFF!
+
+# 9 037: correct in a group of four (g4)
+9 037 GONG!
+
+# 9 072: correct in a group of four (g9)
+9 072 CLICK!
+
+# 9 084: correct in a group of two (g4)
+9 084 FUMBLE!
+
+# 9 196: correct in groups -- each box label is grouped three to a box (g0, g1, g4, g5)
+9 196 JIFFY BUILDER
+9 196 DELUXE BUILDER
+9 196 SUPER BUILDER
+
+# 10 155: correct in a group (g6)
+10 155 SPLASH!
+
+# 11 042: cut-off text
+11 042 BEAGLE BOYS
+
+# 12 021: correct in a group (g10)
+12 021 BEAGLE BOY
+
+# 13 008: skip musical notes
+13 008 musical notes
+
+# 13 009: skip musical notes
+13 009 musical notes
+
+# 13 017: skip musical notes
+13 017 musical notes
+
+# 13 018: skip musical notes
+13 018 musical notes
+
+# 13 019: skip musical notes
+13 019 musical notes
+
+# 13 021: skip musical notes
+13 021 musical note
+
+# 13 032: skip musical notes
+13 032 musical notes
+
+# 13 034: correct in a group (g7)
+13 034 BAM!
+
+# 13 035: correct in a group (g15)
+13 035 CHUG!
+
+# 13 062: part of POST OFFICE (g18)
+13 062 POST
+
+# 13 077: part of TAKE HOME A HUNGRY SOUL (g16)
+13 077 TAKE HOME A
+
+# 13 098: part of POSTAL LAW (g2)
+13 098 LAW
+
+# 13 099: too cut off
+13 099 STA
+
+# 13 181: part of GROCERY (g1)
+13 181 GROC
+
+# 14 008: part of a group (g4)
+14 008 COLA
+
+# 14 110: correctly grouped in the title (g0)
+14 110 UNCLE SCROOGE
+14 110 Walt Disney's
+14 110 in "the fabulous philosopher's stone"
+
+# 14 136: correctly grouped in the title (g0)
+14 136 UNCLE SCROOGE
+14 136 Walt Disney's
+14 136 in "heirloom watch"
+
+# 14 147: ignore $ on money bags
+14 147 $
+
+# 16 008: is covered
+16 008 $
+
+# 16 009: ignore $ on money
+16 009 $
+
+# 16 071: in a group (g8)
+16 071 DUCK BLDG.
+16 071 BLDG.
+
+# 16 072: is covered (g7)
+16 072 BOGGIN SALE
+
+# 17 008: ignore money bag
+17 008 $
+
+# 17 058: ignore money bag
+17 058 $
+
+# 17 170: all covered (g4, g8, g10, g12)
+17 170 TICK TICK TICK
+
+# 18 018: not legible enough
+18 018 BY PROF. BLAB
+
+# 18 055: ignore money bag
+18 055 $
+
+# 22 017: included in a group
+22 017 176-16
+22 017 BEA
+
+# 22 018: not legible enough
+22 018 176-671
+22 018 BEAGLE BOYS INC.
+
+# 27 040: ignore musical notes
+27 040 ♪ ♪ ♪ ♪
+
+# 27 042: ignore musical notes
+27 042 ♪
+
+# 27 043: ignore musical notes
+27 043 ♪
