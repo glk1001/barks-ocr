@@ -17,8 +17,8 @@ signal.
 
 **`other:` speakers that differ only by an article or case.** Free-text speakers
 get no closed-set check, so `other:crowd` and `other:the crowd` are two
-characters as far as every tool is concerned, and a mirror copies the drift to
-the second engine. Nine pairs, and they read like exactly what they are:
+characters as far as every tool is concerned. Nine pairs, and they read like
+exactly what they are:
 crowd/the crowd, shopkeeper/the shopkeeper, a bear/the bear, radio/the radio.
 
 Not flagged: an `other:` used only once. There are 172 of those and they are
@@ -32,88 +32,37 @@ Vols. 6, 10, 7 and 1, which is the shape of a cohort read before the field
 existed rather than of a live fault. `barks-ocr-speaker-queue --missing-evidence`
 is the queue path for working through them.
 
-**Hand-added groups, checked two ways.** A group seeded from a neighbour in the
-editor is born carrying that neighbour's `ai_text`, `vision_note`, `type` and
-`identified_by`, and Copy In deep-copies `speaker_reviewed` so it arrives
-already signed off.
+**Hand-added groups that duplicate a neighbour.** A group seeded from a
+neighbour in the editor is born carrying that neighbour's `ai_text`,
+`vision_note`, `type` and `identified_by`.
 
-The plan proposed finding these by duplicated `ai_text`. That does not work:
-2,468 pages carry a repeated string, dropping overlapping boxes reaches 2,336,
-and requiring an identical `vision_note` too still leaves 100 -- every visible
-one of which is real repeated lettering (`SEEDS` on a seed packet, `D. DUCK` on
-a mailbox, `CASTOR OIL`, `$100,000`). Duplicated text is not the signal.
+The plan proposed finding these by duplicated `ai_text` over every group. That
+does not work: 2,468 pages carry a repeated string, dropping overlapping boxes
+reaches 2,336, and requiring an identical `vision_note` too still leaves 100 --
+every visible one of which is real repeated lettering (`SEEDS` on a seed packet,
+`D. DUCK` on a mailbox, `CASTOR OIL`, `$100,000`). Duplicated text is not the
+signal. The population to look at is the groups actually carrying
+`vision_added` (133 when measured): 25 of them duplicated another group's text
+on the same page -- the residue shape, on a list short enough to read.
 
-The population to look at is the 133 groups actually carrying `vision_added`.
-Against those, two checks earn their place:
-
-  * **25** duplicate another group's text on the same page -- the residue shape,
-    on a list short enough to read.
-  * **11 pages carry a different NUMBER of added groups on each engine**, one of
-    them three against zero. That is the one-engine add: the pass, the mirror
-    and `speaker-queue` all read easyocr, so a group added only to paddleocr
-    reaches no queue and is never reviewed. This is the unambiguous one.
-
-**2026-09-19: THE SECOND CHECK COUNTED, AND COUNTING IS NOT THE QUESTION.**
-Comparing how many `vision_added` groups each engine carries reported 87 pages
-over the 5,358 page-pairs then stored, and the seventieth batch's review showed
-what most of them are. *The Money Well* 082 came back `easyocr=4 paddleocr=3`
-with nothing wrong: both engines carry the `SOON!` caption and both have it
-reviewed, but paddleocr's copy was FOUND by the engine while easyocr's was added
-by hand, so only one of them carries the flag. A provenance asymmetry, not a
-missing group -- and neither side can be "corrected" without falsifying it,
-since `vision_added` records who put the group there.
-
-What actually costs a group is having no COUNTERPART: `vision_mirror` pairs the
-two engines on `_match_key`, the markup-stripped whitespace-insensitive text, and
-a group it cannot pair is one it silently skips -- the review state never
-crosses and the group stays unreviewed on one side. That is the fault the
-paragraph above was reaching for, so the check now asks it directly, using the
-mirror's own key so the two agree by construction.
-
-Measured the day it changed, over 5,358 page-pairs: **87 pages under the count
-comparison, 0 under the counterpart test.** Zero is the true answer today --
-every hand-added group in the corpus does have a counterpart -- and it is worth
-saying out loud that a check reporting nothing is not the same as a broken one.
-This one fires the moment a group is added to one engine whose text matches
-nothing on the other, which is exactly when the mirror will leave it behind.
-
-Note what it does NOT cover: a PRE-EXISTING group whose two texts drift apart is
-skipped by the mirror for the same reason and is invisible here, because the
-population is `vision_added` only. The seventieth batch hit one (*The Money Well*
-085 g16, easyocr truncated to `176-617 BEAGLE`) and the mirror's own WARNING is
-what catches that -- read it.
+A fourth sweep, for a hand-added group with no counterpart on the other OCR
+engine, went when the corpus became one engine (2026-12-14): it existed because
+the mirror could not copy a review onto a group it could not pair.
 """
 
 import re
 import sys
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
 from typing import Any
 
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.speech_groupers import SpeechGroups
-from barks_fantagraphics.speech_markup import strip_markup
 from barks_fantagraphics.speech_speakers import OTHER_PREFIX
 
 from barks_ocr.utils.title_selection import resolve_titles
 
 ARTICLE_RE = re.compile(r"^(?:the|a|an)\s+")
-
-
-@dataclass
-class PageTexts:
-    """One engine's view of a page, reduced to what the counterpart test needs.
-
-    Attributes:
-        all_keys: `match_key` for every group on the page, for the other engine
-            to look its own added groups up in.
-        added: group id -> `match_key`, for the `vision_added` groups only.
-
-    """
-
-    all_keys: set[str] = field(default_factory=set)
-    added: dict[str, str] = field(default_factory=dict)
 
 
 MIN_DUPLICATE_LEN = 2  # a one-character duplicate says nothing either way
@@ -141,23 +90,6 @@ def _overlaps(a: tuple[float, ...], b: tuple[float, ...]) -> bool:
 def added_groups(groups: dict[str, dict]) -> dict[str, dict]:
     """Return only the groups carrying `vision_added`, by id."""
     return {gid: g for gid, g in groups.items() if g.get("vision_added")}
-
-
-def match_key(ai_text: str | None) -> str:
-    """Return the key `vision_mirror` pairs two engines' groups on.
-
-    Deliberately the same rule as `vision_mirror._match_key` -- markup stripped
-    and whitespace collapsed -- so that "the audit says this group has a
-    counterpart" and "the mirror can pair this group" cannot drift apart.
-
-    Args:
-        ai_text: a group's stored text, or None.
-
-    Returns:
-        The pairing key, empty for a group with no text.
-
-    """
-    return " ".join(strip_markup(ai_text or "").split())
 
 
 def residue_on_page(groups: dict[str, dict]) -> list[tuple[str, str]]:
@@ -195,7 +127,6 @@ def main() -> None:  # noqa: C901 -- three independent reports, printed in order
     others: Counter[str] = Counter()
     no_evidence: Counter[str] = Counter()
     residue: list[str] = []
-    page_texts: dict[tuple[str, str], dict[str, PageTexts]] = defaultdict(dict)
     skipped: list[str] = []
     pages = 0
 
@@ -224,12 +155,6 @@ def main() -> None:  # noqa: C901 -- three independent reports, printed in order
                 if speaker != "none" and "identified_by" not in group:
                     no_evidence[title_str] += 1
 
-            texts = PageTexts(
-                all_keys={match_key(g.get("ai_text")) for g in groups.values()},
-                added={gid: match_key(g.get("ai_text")) for gid, g in added_groups(groups).items()},
-            )
-            page_texts[(title_str, page)][str(engine)] = texts
-
             for gid, text in residue_on_page(groups):
                 snippet = text[:40].replace("\n", "\\n")
                 residue.append(f"{title_str} {page} {engine} g{gid}  {snippet!r}")
@@ -237,64 +162,15 @@ def main() -> None:  # noqa: C901 -- three independent reports, printed in order
     _report_drift(others)
     _report_evidence(no_evidence)
     _report_residue(residue)
-    orphan_adds = _report_orphan_adds(page_texts)
 
     if skipped:
         print(f"\n!! {len(skipped)} title(s) NOT checked -- stale panel-segments mtime:")
         for line in skipped[:MAX_LISTED]:
             print(f"     {line}")
 
-    print(f"\nSwept {pages} page-engine(s) across {len(titles)} title(s).")
-    if strict and (others or no_evidence or residue or orphan_adds):
+    print(f"\nSwept {pages} page(s) across {len(titles)} title(s).")
+    if strict and (others or no_evidence or residue):
         raise SystemExit(1)
-
-
-def _report_orphan_adds(page_texts: dict[tuple[str, str], dict[str, PageTexts]]) -> int:
-    """Print hand-added groups the mirror could not pair with the other engine.
-
-    A `vision_added` group whose `match_key` appears nowhere in the other
-    engine's groups is one `vision_mirror` will skip: nothing is copied across,
-    so the group keeps whatever review state it happens to have on its own side.
-    Counting added groups per engine does NOT detect this -- the counts differ
-    whenever the two engines merely disagree about WHO added a group they both
-    carry, which is provenance rather than a fault.
-
-    A page seen on only one engine is reported too: an added group there has no
-    counterpart because there is nothing to pair against.
-
-    Args:
-        page_texts: (title, page) -> engine -> that engine's keys for the page.
-
-    Returns:
-        How many pages were reported.
-
-    """
-    orphans: dict[tuple[str, str], list[str]] = {}
-    for where, engines in page_texts.items():
-        found: list[str] = []
-        for engine, texts in sorted(engines.items()):
-            others = {k for e, t in engines.items() if e != engine for k in t.all_keys}
-            found += [
-                f"{engine} g{gid} {key!r}"
-                for gid, key in sorted(texts.added.items())
-                if key not in others
-            ]
-        if found:
-            orphans[where] = found
-
-    print(
-        "\n=== hand-added groups with no counterpart on the other engine: "
-        f"{len(orphans)} page(s) ==="
-    )
-    for (title_str, page), found in sorted(orphans.items())[:MAX_LISTED]:
-        for line in found:
-            print(f"     {title_str} {page}  {line}")
-    if len(orphans) > MAX_LISTED:
-        print(f"     ... and {len(orphans) - MAX_LISTED} more")
-    if orphans:
-        print("  vision_mirror pairs the engines on the group text, so it cannot copy")
-        print("  onto these -- the review state never crosses and one side stays stale.")
-    return len(orphans)
 
 
 def _report_drift(others: Counter[str]) -> None:
@@ -309,7 +185,7 @@ def _report_drift(others: Counter[str]) -> None:
         counts = ", ".join(f"{n} ({others[n]})" for n in names)
         print(f"     {counts}")
     if drift:
-        print("  Pick one spelling and retire the other before the next mirror.")
+        print("  Pick one spelling and retire the other.")
 
 
 def _report_evidence(no_evidence: Counter[str]) -> None:

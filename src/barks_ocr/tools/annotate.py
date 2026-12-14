@@ -694,9 +694,6 @@ def main(  # noqa: PLR0913
         "-v",
         help="Fanta volume; use with --page to look up the title. Mutually exclusive with --title.",
     ),
-    engine: OcrTypes = typer.Option(  # noqa: B008
-        ..., "--engine", "-e", help="OCR engine to display."
-    ),
     page: int = typer.Option(1, "--page", "-p", help="Page number to start on (1-based)."),
     save: bool = typer.Option(default=False, help="Also save prelim + boxes annotated PNGs."),
     last_page: bool = typer.Option(
@@ -738,7 +735,7 @@ def main(  # noqa: PLR0913
     show_ocr_annotations(
         comics_database,
         title_str,
-        engine,
+        OcrTypes.EASYOCR,
         page,
         save,
     )

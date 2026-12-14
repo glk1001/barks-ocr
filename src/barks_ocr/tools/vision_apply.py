@@ -1015,12 +1015,8 @@ def _apply_type(group: dict, entry: dict, *, pre_pass: bool = False) -> tuple[in
     ``type_reviewed`` asserting that somebody approved a value they never saw.
 
     ``type_adjudicated`` is set for any supplied value, including one that
-    agrees with the stored type. The pass is told to supply ``type`` on any
-    group whose stub carried ``type_other_engine``, and there the agreeing case
-    is the whole point -- this engine is right and the other is wrong, so the
-    label still has to travel. ``type_was`` is absent by definition in that
-    case, and it is what the mirror gates on, so without this marker the
-    adjudication would be made and then dropped.
+    agrees with the stored type: ``type_was`` is absent by definition in that
+    case, so this marker is the only record that the pass looked at the type.
 
     EXCEPT ON A PAGE THE PASS IS READING FOR THE FIRST TIME. There a
     ``type_reviewed`` predates the pass -- set while cleaning a volume in the

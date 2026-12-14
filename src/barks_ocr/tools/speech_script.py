@@ -141,9 +141,7 @@ def _title_lines(
 ) -> tuple[list[Line], list[str]]:
     """Return one title's lines in page order, plus the pages that had no OCR.
 
-    Only one engine is read.  The two engines' group ids do not correspond, so
-    interleaving them would produce a script in which the same line appears
-    twice under two different numbers.
+    One engine is read: the easyocr file is the only copy of a page.
 
     Args:
         speech_groups: The corpus accessor.
@@ -300,9 +298,6 @@ def _print_summary(totals: Totals, engine: OcrTypes, out_dir: Path | None) -> No
 def main(
     volumes_str: VolumesArg = "",
     title_str: TitleArg = "",
-    engine: Annotated[
-        OcrTypes, typer.Option("--engine", "-e", help="Which OCR pass to read.")
-    ] = OcrTypes.EASYOCR,
     out_dir: Annotated[
         Path | None,
         typer.Option("--out-dir", "-o", help="Write one file per title here (default: stdout)."),
@@ -321,6 +316,7 @@ def main(
     if out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
 
+    engine = OcrTypes.EASYOCR
     totals = _export(comics_database, speech_groups, title_list, engine, out_dir, out_format)
     _print_summary(totals, engine, out_dir)
 

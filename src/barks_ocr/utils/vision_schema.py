@@ -285,33 +285,13 @@ TYPE_WAS_KEY = "type_was"
 TYPE_REVIEWED_KEY = "type_reviewed"
 TYPE_REVIEWED_DATE_KEY = "type_reviewed_date"
 
-# Written into the prep stub only, never onto a stored group: the OTHER engine's
-# label for the same lettering, and present only when the two disagree.
-#
-# `vision_prep` builds its queue from one engine, so until now the pass only ever
-# saw that engine's `type`. A label wrong only on the other side was proposed by
-# nothing, queued by nothing and reviewed by nobody -- `vision_corrections`
-# reports proposals, and no proposal exists for a group the pass never flagged.
-#
-# Measured 2026-08-07 over all 5560 pages, pairing groups on whitespace-normalized `ai_text`
-# because the ids do not correspond between engines: 2725 disagreements, 3.92% of
-# the 69472 groups that could be paired, two thirds of them dialogue-versus-
-# thought, spread evenly across all 30 volumes. On the 43 where a pass had
-# recorded `identified_by: balloon-tail` -- a thought balloon has no tail, so the
-# side saying `thought` is provably wrong -- paddleocr was wrong 36 times and
-# easyocr 7. Both graders are wrong often enough that neither can simply be
-# declared canonical; the only cheap adjudicator is a pass with the art open.
-OTHER_ENGINE_TYPE_KEY = "type_other_engine"
-
 # Written by `vision_apply` whenever the pass supplied a `type` at all, including
 # one that agrees with the stored value.
 #
 # `type_was` cannot carry this: it records a value that was *overruled*, so it is
-# absent exactly when the pass confirms the engine it read and the other engine
-# is the wrong one. Without a separate marker that case is unfixable -- the pass
-# would have adjudicated the disagreement and had no way to say so, and the
-# mirror, which only moves a type carrying `type_was`, would leave the other
-# engine's wrong label standing.
+# absent exactly when the pass confirms the stored type. While the corpus held
+# two engines' copies of a page this marker was how a confirmed label reached
+# the other copy; it stays as the record that the pass looked at the type at all.
 TYPE_ADJUDICATED_KEY = "type_adjudicated"
 
 # Written by the editor only, and only needed for the outcome the text side
@@ -367,7 +347,7 @@ RESULT_TEXT_OK_KEY = "text_ok"
 RESULT_CORRECTED_TEXT_KEY = "corrected_text"
 RESULT_NOTE_KEY = "note"
 
-# Lettering neither OCR engine grouped, which the pass can add as a new group.
+# Lettering the OCR never grouped, which the pass can add as a new group.
 # Separate from `groups` because that key validates its ids against the page's
 # existing groups and these have none yet.
 #
@@ -487,7 +467,7 @@ CAPTURE_RULES_KEY = "capture_rules"
 # different rule set, which is the single ambiguity the number exists to prevent.
 # A version costs nothing; a version that means two things costs the whole
 # scheme. An empty cohort simply never appears in the status report.
-CAPTURE_PROMPT_VERSION = 6
+CAPTURE_PROMPT_VERSION = 7
 
 # The rules in force that change what the pass does, newest last.  Add an entry and bump the version
 # above in the same commit.
@@ -497,9 +477,6 @@ CAPTURE_RULES: tuple[str, ...] = (
     "collective-nephew",
     # Emphasis is inline `[b]`/`[i]` markup inside ai_text, not stored offsets.
     "inline-emphasis",
-    # Annotations are copied onto the other engine's groups, so a pass does not
-    # widen the gap the two-engine reconciliation is closing.
-    "mirror-engines",
     # An individual nephew named on a cap colour with no sibling nephew in the
     # panel is queued for review whatever confidence the pass gave it.  Added
     # after the 50-call audit found that configuration 24% wrong.
@@ -528,6 +505,13 @@ CAPTURE_RULES: tuple[str, ...] = (
     # the only check on the convention -- which is why 30 later-named collective
     # calls can no longer be told from cap readings written in after the fact.
     "observed-cap-colour",
+    # The easyocr prelim file is the only copy of a page. `mirror-engines`, which
+    # stood third in this list through version 6, is gone with the second copy:
+    # nothing is copied to another engine, the stub carries no other engine's
+    # type, and an added group is written once. The one page applied after the
+    # mirror stopped and before this bump -- Vol. 20 035, 2026-12-14 -- is
+    # stamped version 6 with `mirror-engines` and was not mirrored.
+    "one-engine",
 )
 
 
@@ -1194,17 +1178,6 @@ def roster_text(story_characters: Iterable[str] = (), story_things: Iterable[str
         "  pass would fill the type queue with hundreds of entries nobody asked for.",
         "  The speaker field still names who makes it either way; the type says",
         "  whether it functions as speech or as noise.",
-        "  ONE EXCEPTION, and it reverses the rule: when a group carries",
-        f"  `{OTHER_ENGINE_TYPE_KEY}` the two OCR passes labelled the same lettering",
-        "  differently, so one of",
-        f"  them is wrong. ALWAYS supply `{TYPE_KEY}` on such a group -- the label the",
-        "  art actually supports -- even when that is the value already stored.",
-        "  Confirming is not noise here: it is the only way the correct label",
-        "  reaches the other engine, and nothing else in the pipeline looks at",
-        "  this. A stub carrying it should not come back silent.",
-        "  Measured over the whole corpus: 3.92% of groups disagree this way, two",
-        "  thirds of them dialogue against thought, and neither engine is reliably",
-        "  the right one -- so read the balloon, do not prefer a side.",
         (
             f"{EMPHASIS_MARKUP_KEY} — the group's ai_text with emphasis marked inline"
             " as [b]WORD[/b]."
@@ -1254,7 +1227,7 @@ def roster_text(story_characters: Iterable[str] = (), story_things: Iterable[str
         "  conclusion: 'tail ends 40px above the red cap' beats 'clearly Huey'.",
         "",
         f"{RESULT_ADDED_GROUPS_KEY} — a LIST, for lettering on the page that no group covers.",
-        "  Neither engine found it, so it is not searchable, has no box, and reaches",
+        "  The OCR never found it, so it is not searchable, has no box, and reaches",
         "  no review queue. Adding it here is the only way it becomes a group.",
         "  Omit the key when there is none; an empty list is fine but says nothing.",
         "",
@@ -1276,7 +1249,7 @@ def roster_text(story_characters: Iterable[str] = (), story_things: Iterable[str
         "                   lettering, which is why it was missed in the first place.",
         f"    {added_extras}   as for a normal group.",
         "",
-        "  The group is written to BOTH engines, appended, and the page renumbered",
+        "  The group is appended to the page's groups, and the page renumbered",
         "  once so ids stay in reading order. It is never marked reviewed: it reaches",
         "  the reviewer through the ordinary unreviewed queue, like anything else.",
         "",

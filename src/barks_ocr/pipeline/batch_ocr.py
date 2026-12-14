@@ -29,8 +29,8 @@ APP_LOGGING_NAME = "bocr"
 
 EASYOCR_BATCH_SIZE = 16
 
-# A title read by the vision seed flow is OCRed on easyocr alone: its paddleocr
-# prelim is a marked copy of the easyocr one, so a PaddleOCR run would be wasted.
+# EasyOCR is the default: the prelim files are built from its boxes alone, by
+# the vision seed flow. PaddleOCR stays runnable for a comparison.
 ALL_ENGINES = frozenset({"easyocr", "paddleocr"})
 
 REJECTED_WORDS = ["F", "H", "M", "W", "OO", "VV", "|", "L", "\\", "IY"]
@@ -293,14 +293,14 @@ def get_box_str(box: list[int]) -> str:
 app = typer.Typer()
 
 
-@app.command(help="Run easyocr and paddleocr on restored titles")
+@app.command(help="Run OCR on restored titles: easyocr unless --engine says otherwise")
 def main(
     volumes_str: VolumesArg = "",
     title_str: TitleArg = "",
     engine: Annotated[
         str,
         typer.Option("--engine", help="Which engine to run: easyocr, paddleocr or both."),
-    ] = "both",
+    ] = "easyocr",
     log_level_str: LogLevelArg = "DEBUG",
 ) -> None:
     engines = ALL_ENGINES if engine == "both" else frozenset({engine})

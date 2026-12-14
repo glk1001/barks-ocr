@@ -50,7 +50,8 @@ from barks_fantagraphics.ocr_file_paths import OCR_PRELIM_DIR
 # It was hardcoded to the main checkout until 2026-09-26, so a lane session parked its
 # entries against main's groups -- harmless only while no lane added a group.
 PRELIM = Path(OCR_PRELIM_DIR)
-ENGINES = ("easyocr", "paddleocr")
+# One engine: the easyocr file is the only copy of a page (since 2026-12-14).
+ENGINES = ("easyocr",)
 ANNOTATION = re.compile(r"\s\s\[(?:quoted aloud, not boxed|\d+ in the art, \d+ grouped)\]$")
 COUNTED = re.compile(r"\[(\d+) in the art, (\d+) grouped\]$")
 
@@ -164,12 +165,12 @@ def write_queue(dest: Path, header: str, entries: list[tuple], *, with_class: bo
         with_class: whether each entry carries its class as its first element.
 
     Returns:
-        The number of findings, which is one per engine pair.
+        The number of findings.
 
     """
     entries.sort(key=lambda e: e[1:5] if with_class else e[:4])
     found = len(entries) // len(ENGINES)
-    summary = f"# {len(entries)} line(s), {found} finding(s), one line per engine.\n#\n"
+    summary = f"# {len(entries)} line(s), {found} finding(s), one line per finding.\n#\n"
     lines = [header, PREAMBLE, summary]
     for entry in entries:
         cls = entry[0] if with_class else ""

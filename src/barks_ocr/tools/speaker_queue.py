@@ -314,9 +314,6 @@ def main(  # noqa: PLR0913
     out: Annotated[Path, typer.Option("--out", "-o", help="Queue file to write.")] = Path(
         "speaker-queue.txt"
     ),
-    engine_str: Annotated[
-        str, typer.Option("--engine", help="Which engine's calls to queue.")
-    ] = OcrTypes.EASYOCR.value,
     other: Annotated[bool, typer.Option("--other", help=f'Only "{OTHER_PREFIX}" names.')] = False,
     collective: Annotated[
         bool, typer.Option("--collective", help='Only the "nephews" collective.')
@@ -369,7 +366,7 @@ def main(  # noqa: PLR0913
     comics_database = ComicsDatabase()
     speech_groups = SpeechGroups(comics_database)
     titles = resolve_titles(comics_database, volumes_str, title_str)
-    engine = OcrTypes(engine_str)
+    engine = OcrTypes.EASYOCR
 
     calls = _collect(comics_database, speech_groups, titles, engine)
     annotated = len(calls)

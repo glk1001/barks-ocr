@@ -855,9 +855,6 @@ def main(
         str,
         typer.Option("--title", "-t", help="The story title to score."),
     ] = TRIAL_1_TITLE,
-    engine: Annotated[
-        str, typer.Option("--engine", help="Which OCR engine's pages to score.")
-    ] = OcrTypes.EASYOCR.value,
     matcher_name: Annotated[
         str,
         typer.Option(
@@ -885,7 +882,7 @@ def main(
         msg = f'No query set for "{title_str}". Known: {known}.'
         raise typer.BadParameter(msg)
 
-    index = _index_title(title_str, OcrTypes(engine), matcher)
+    index = _index_title(title_str, OcrTypes.EASYOCR, matcher)
     if not index:
         msg = f'No "{CAPTURE_FILE_SUFFIX}" files found for "{title_str}"; run vision_apply first.'
         raise typer.BadParameter(msg)

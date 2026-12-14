@@ -24,7 +24,7 @@ neighbour. This reports every id whose `ai_text` changed between the two states
 -- which is the renumber, seen from the side that matters.
 
 **A `vision_added` flag that disappeared.** It marks a hand-add, predates the
-pass, and sits on different ids per engine, so it is easy to drop in a rewrite
+pass, and its id moves with every renumber, so it is easy to drop in a rewrite
 and impossible to reconstruct. Groups are matched between the two states by
 **(text, occurrence)** -- never by id, which is the thing under suspicion, and
 never by text alone, which collides whenever a page letters the same word twice.
@@ -195,8 +195,7 @@ def main() -> None:
         if old is None or new is None:
             continue
         page = Path(path).name.split("-")[0]
-        engine = "easyocr" if "easyocr" in path else "paddleocr"
-        where = f"{Path(path).parent.name[:28]} {page} {engine}"
+        where = f"{Path(path).parent.name[:28]} {page}"
         page_renumbered, page_lost = compare(old, new, where)
         renumbered += page_renumbered
         lost += page_lost

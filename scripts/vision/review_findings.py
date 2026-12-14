@@ -182,7 +182,7 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915 -- one report, printed in se
     """Print a title's corrections, grouped by direction, with both sides' notes."""
     argv = sys.argv[1:]
     since = argv[argv.index("--since") + 1] if "--since" in argv else ""
-    engine = argv[argv.index("--engine") + 1] if "--engine" in argv else "easyocr"
+    engine = "easyocr"
     only_title = next((a for a in argv if not a.startswith("-")), "")
 
     comics_database = ComicsDatabase()

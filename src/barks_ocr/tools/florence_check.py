@@ -771,9 +771,6 @@ def _build_queue_line(
 def main(  # noqa: C901, PLR0913, PLR0915
     volumes_str: VolumesArg = "",
     title_str: TitleArg = "",
-    engine: OcrTypes = typer.Option(  # noqa: B008
-        OcrTypes.EASYOCR, "--engine", "-e", help="Which cleaned OCR pass to validate."
-    ),
     model_id: str = typer.Option(
         DEFAULT_MODEL,
         "--model",
@@ -843,6 +840,7 @@ def main(  # noqa: C901, PLR0913, PLR0915
     ),
 ) -> None:
     """Run Florence-2 validation across one or more titles."""
+    engine = OcrTypes.EASYOCR
     if volumes_str and title_str:
         msg = "Options --volumes and --title are mutually exclusive."
         raise typer.BadParameter(msg)

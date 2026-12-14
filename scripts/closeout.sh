@@ -168,7 +168,7 @@ fi
 for engine in easyocr; do
     echo "-> unreviewed speakers ($engine)"
     capture "stragglers-$engine" uv run barks-ocr-speaker-queue \
-        --title "$TITLE" --engine "$engine" --unreviewed \
+        --title "$TITLE" --unreviewed \
         -o "$LOG_DIR/queue-$engine.txt"
     status=$?
 
@@ -202,9 +202,6 @@ done
 # so this prints and never gates; --fail-on-findings is for once one is cleared.
 echo "-> group audit"
 if capture group-audit uv run python scripts/vision/audit_groups.py "$TITLE"; then
-    # audit_groups.py also prints hand-added groups with no counterpart on the
-    # other engine. That mattered while a mirror had to pair them; with one
-    # engine it is not read here.
     drift=$(num group-audit 's/^=== other: speakers that differ only by case or an article: \([0-9]*\) ===$/\1/p')
     if [[ -z "$drift" ]]; then
         row FAIL "group audit" "could not parse output -- read the log"

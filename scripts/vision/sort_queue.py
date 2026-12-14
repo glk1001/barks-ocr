@@ -6,7 +6,7 @@
 
 The queue tools group their output by speaker category and print a
 `# --- <category> ---` separator between the blocks, which is not the order a
-reviewer works in: they work down a volume, page by page, and want both engines
+reviewer works in: they work down a volume, page by page, and want every entry
 for a group together. This rewrites the body into that order and drops the
 category separators, keeping the summary header line at the top.
 

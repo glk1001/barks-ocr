@@ -190,19 +190,11 @@ def _print_rows(heading: str, rows: list[tuple[str, int, str]], *, by_count: boo
 def main(
     volumes_str: VolumesArg = "",
     title_str: TitleArg = "",
-    engine_str: Annotated[
-        str, typer.Option("--engine", help="Which engine's stored text to scan.")
-    ] = OcrTypes.EASYOCR.value,
     min_pair: Annotated[
         int, typer.Option("--min-pair", help="How often a word pair must recur to be printed.")
     ] = DEFAULT_MIN_PAIR,
 ) -> None:
-    try:
-        engine = OcrTypes(engine_str)
-    except ValueError as exc:
-        choices = ", ".join(e.value for e in OcrTypes)
-        msg = f'Unknown engine "{engine_str}". One of: {choices}.'
-        raise typer.BadParameter(msg) from exc
+    engine = OcrTypes.EASYOCR
 
     words = _load_dictionary()
     if not words:

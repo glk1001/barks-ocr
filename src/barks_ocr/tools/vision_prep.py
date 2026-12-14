@@ -41,7 +41,6 @@ first.  See ``TILE_OVERLAP_FRACTION``.
 """
 
 import json
-from collections import Counter
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -53,7 +52,6 @@ from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_helpers import get_title_from_volume_page
 from barks_fantagraphics.panel_boxes import PagePanelBoxes, TitlePanelBoxes
 from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups
-from barks_fantagraphics.speech_markup import strip_markup
 from loguru import logger
 from PIL import Image
 
@@ -66,11 +64,9 @@ from barks_ocr.utils.vision_schema import (
     CAPTURED_KEY,
     CHARACTERS_KEY,
     OBJECTS_KEY,
-    OTHER_ENGINE_TYPE_KEY,
     PANELS_OF_NOTE_KEY,
     SETTING_KEY,
     TIME_OF_DAY_KEY,
-    TYPE_KEY,
     VISIBLE_TEXT_KEY,
     roster_text,
 )
@@ -254,64 +250,12 @@ def _page_image_file(comics_database: ComicsDatabase, title_str: str, fanta_page
     return comic.get_final_srce_story_file(fanta_page, PageType.BODY)[0]
 
 
-def _match_key(ai_text: str | None) -> str:
-    """Return the whitespace-insensitive key two engines' groups are paired on.
-
-    The same key ``vision_mirror`` pairs on, and for the same reason: group ids
-    do not correspond between the engines, so pairing on id silently compares
-    unrelated balloons.
-    """
-    return " ".join(strip_markup(ai_text or "").split())
-
-
-def _other_engine_types(
-    speech_groups: SpeechGroups, title_str: str, fanta_page: str, engine: OcrTypes
-) -> dict[str, str]:
-    """Return the other engine's ``type`` per group text, for texts unique on that page.
-
-    Args:
-        speech_groups: The loaded speech groups for the title.
-        title_str: The story being prepped.
-        fanta_page: The page being prepped.
-        engine: The engine this run reads; the *other* one is looked up.
-
-    Returns:
-        Text key to type. Empty when the other engine has no groups for the page,
-        which is not an error -- one engine sometimes finds text the other misses.
-
-    """
-    other = next((e for e in OcrTypes if e != engine), None)
-    if other is None:
-        return {}
-    page_group = _find_page_group(speech_groups, title_str, fanta_page, other)
-    if page_group is None:
-        return {}
-
-    groups = page_group.speech_page_json.get("groups", {}).values()
-    counts = Counter(_match_key(group.get("ai_text")) for group in groups)
+def _trimmed_groups(speech_page_json: dict) -> dict:
+    """Reduce the existing groups to just what the vision pass judges against."""
     return {
-        key: group.get(TYPE_KEY)
-        for group in groups
-        if (key := _match_key(group.get("ai_text"))) and counts[key] == 1 and group.get(TYPE_KEY)
+        group_id: {field: group.get(field) for field in GROUP_FIELDS}
+        for group_id, group in speech_page_json.get("groups", {}).items()
     }
-
-
-def _trimmed_groups(speech_page_json: dict, other_types: dict[str, str]) -> dict:
-    """Reduce the existing groups to just what the vision pass judges against.
-
-    Adds ``type_other_engine`` where the two OCR passes labelled the same
-    lettering differently. The pass reads one engine, so without this a label
-    wrong only on the other side is invisible to it -- and to the corrections
-    queue, which reports proposals and so has nothing to report.
-    """
-    trimmed = {}
-    for group_id, group in speech_page_json.get("groups", {}).items():
-        entry = {field: group.get(field) for field in GROUP_FIELDS}
-        other = other_types.get(_match_key(group.get("ai_text")))
-        if other is not None and other != group.get(TYPE_KEY):
-            entry[OTHER_ENGINE_TYPE_KEY] = other
-        trimmed[group_id] = entry
-    return trimmed
 
 
 def _find_page_group(
@@ -378,8 +322,7 @@ def _prep_page(  # noqa: PLR0913
         )
         raise typer.BadParameter(msg)
 
-    other_types = _other_engine_types(speech_groups, title_str, fanta_page, engine)
-    groups = _trimmed_groups(page_group.speech_page_json, other_types)
+    groups = _trimmed_groups(page_group.speech_page_json)
     (page_dir / "groups.json").write_text(json.dumps(groups, indent=2) + "\n")
 
     panel_nums = [box.panel_num for box in page_panel_boxes.panel_boxes]
@@ -484,7 +427,7 @@ def _cast_for(entries: list[dict]) -> tuple[list[str], list[str], list[str]]:
 
 
 @app.command(help="Crop comic pages into per-panel images for a Claude Code vision pass.")
-def main(  # noqa: PLR0913
+def main(
     title_str: Annotated[
         str, typer.Option("--title", "-t", help="Story title. The unit the pass is built around.")
     ] = "",
@@ -503,9 +446,6 @@ def main(  # noqa: PLR0913
             help=f"Where to write the work queue (default: under {DEFAULT_ROOT}).",
         ),
     ] = None,
-    engine: Annotated[
-        OcrTypes, typer.Option("--engine", "-e", help="Which OCR pass to annotate.")
-    ] = OcrTypes.EASYOCR,
     ignore_hold: Annotated[
         bool,
         typer.Option(
@@ -518,6 +458,7 @@ def main(  # noqa: PLR0913
         msg = "Give either --title, or --volume with --pages."
         raise typer.BadParameter(msg)
 
+    engine = OcrTypes.EASYOCR
     comics_database = ComicsDatabase()
     speech_groups = SpeechGroups(comics_database)
     title_panel_boxes = TitlePanelBoxes(comics_database)
