@@ -9,6 +9,12 @@ generated `roster.txt`, and the image budget in `docs/vision-pass-cost.md`.
 **This file is only the part none of those can supply**: which titles, and what
 the last review found.
 
+> **One engine since 2026-12-14.** The easyocr prelim file is the only copy of a
+> page. The dated findings below are the audit trail and are left as written;
+> where one says to diff the engines, mirror a review, `seed sync`, or do
+> anything to paddleocr, that step no longer exists and is simply skipped. The
+> reading rules they state are unaffected.
+
 **The skill now reads this file itself.** `/vision-pass <N>` takes the titles
 from `barks-ocr-vision-status --titles --todo` and the findings from the most
 recent `### Findings to paste into the next run` section below, so the prompt no

@@ -7,6 +7,17 @@ prelim pages across 30 volume dirs).
 Raw scripts and outputs behind every figure here:
 `~/barks-vision/ocr-check-calibration/` (`scripts/`, `outputs/`).
 
+> **One engine since 2026-12-14.** This file is a record of measurements and is
+> left as written, but a good part of what it calibrates has been removed with
+> the second engine: engine agreement and its `only_in_*`, `text_mismatch`,
+> `attrs_mismatch` and `box_mismatch` findings (`BOX_IOU_MIN`, `MIN_MATCH_RATIO`),
+> `--fix-newlines` and its line-break transplant, `--fix-boxes`
+> (`MAX_BOX_GROWTH`), and the width reading of `box_too_big`
+> (`BOX_TOO_WIDE_RATIO`, the fragment gates). Still live: the layout checks and
+> `text-will-never-fit`, the em-dash rule, group order, `panel_nums_not_contiguous`,
+> the line-height outlier bands, the height reading of `box_too_big`, and
+> `--check-padding`. `box_is_wide` survives only as a stored acknowledgement.
+
 ---
 
 ## Engine agreement is the completion metric

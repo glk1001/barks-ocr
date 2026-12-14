@@ -1,6 +1,6 @@
 ---
 name: vision-pass
-description: "Run a Claude Code vision pass over one or more Barks comic titles — prep, read the pages, apply, build review queues, commit; and later mirror a finished review onto the second engine. Use whenever the ask is to read/vision-pass a title, work through --todo or --next, or when the reviewer says a title's review is done. Also runs concurrent lanes (`/vision-pass lanes`, `lane <N>`, `merge-lanes`), each in its own prelim worktree. Covers only the procedure and its hazards; the reading rules live in the generated roster.txt."
+description: "Run a Claude Code vision pass over one or more Barks comic titles — prep, read the pages, apply, build review queues, commit; and later close out a finished review. Use whenever the ask is to read/vision-pass a title, work through --todo or --next, or when the reviewer says a title's review is done. Also runs concurrent lanes (`/vision-pass lanes`, `lane <N>`, `merge-lanes`), each in its own prelim worktree. Covers only the procedure and its hazards; the reading rules live in the generated roster.txt."
 ---
 
 # Vision pass — the run procedure
@@ -150,7 +150,7 @@ lane branch to `main`, so the next `setup` starts clean. Then:
   run `usage_census.py --by-title --write-ledger` and `--trend`; commit barks-ocr once.
 - The lanes' queues stay valid after the merge: the volumes are disjoint, so a lane's
   group ids are `main`'s. **Review only after the merge**, on `main`, as usual.
-- Mirroring and the post-review close-out are unchanged.
+- The post-review close-out is unchanged.
 
 ## The sequence, per title
 
@@ -165,8 +165,7 @@ barks-ocr-vision-apply --out-dir ~/barks-vision/<slug>          --capture-model 
 uv run python scripts/vision/audit_missed_text.py --title "…"   # lettering no group covers
 ```
 
-Then build the queue files, commit, and stop. Mirroring waits until the
-reviewer says the review is done.
+Then build the queue files, commit, and stop.
 
 **Dry-run at page 2 of the first title** to prove the contract before doing all
 the reading, then once per title before applying.
@@ -186,23 +185,23 @@ is safe.
 
 **Run the missed-text audit before handing the title back.** The pass transcribes
 non-speech lettering into each page's `visible_text`, and some of it is lettering
-neither engine grouped — never searchable, never boxed, never in any queue. The
+the OCR never grouped — never searchable, never boxed, never in any queue. The
 audit diffs the two off the corpus and takes seconds. A first sweep found 8 real
 items across 203 already-passed pages, and four in a single ten-page title.
 
-Read what it prints rather than trusting the count. It reports three classes and
-they need different things: **grouped by neither engine** is a group to add;
-**grouped by only one** is a group to copy across; **nearly a grouped text** is
-usually the pass's own transcription off by a letter, but can instead mean the
-group's text is truncated, which is a correction to that group. Findings not
+Read what it prints rather than trusting the count. It reports two classes that
+need different things: **grouped by NEITHER engine** — the heading is from when
+there were two; read it as "no group carries it" — is a group to add; **nearly a
+grouped text** is usually the pass's own transcription off by a letter, but can
+instead mean the group's text is truncated, which is a correction to that group.
+(The **only ONE engine** class is still printed and is always empty now.) Findings not
 worth a group go in `scripts/vision/missed-text-ignore.txt` with a reason — never
 by editing `visible_text`, which is a true record of what is printed.
 
-Adding the groups is the reviewer's job, in the editor, and there are two traps
-worth passing on with the queue: **Copy In deep-copies `speaker_reviewed`**, so a
-group copied inside a finished title is born already signed off wearing the seed
-group's speaker; and a box dragged onto the right lettering does not change the
-text, so check both. Details in `docs/missed-text.md`.
+Adding the groups is the reviewer's job, in the editor, and there is one trap
+worth passing on with the queue: **New Group keeps the seed group's `ai_text` and
+`type`** (the speaker is reset to `unknown`), and a box dragged onto the right
+lettering does not change the text, so check both. Details in `docs/missed-text.md`.
 
 **MISSED TEXT GOES AT THE TOP OF THE HAND-BACK, ITEM BY ITEM, AND IS WORKED
 FIRST.** Write it as a real queue, `<out-dir>/queue-missed.txt`, and open the
@@ -210,13 +209,13 @@ hand-back message with the list itself — page, panel, the lettering, and which
 of the three classes it is — not a count in a table. The audit's printout is
 NOT a queue file: the editor takes five fields per line, `volume page engine
 group kind`, with an integer group id, and a missed item has no group yet. Park
-each entry on a neighbouring group in the same panel, one line per engine, and
-put the lettering and panel after the kind, where the parser ignores them:
+each entry on a neighbouring group in the same panel, and put the lettering and
+panel after the kind, where the parser ignores them. The engine field is always
+`easyocr`:
 
 ```
-# missed text -- grouped by NEITHER engine; add in the editor
+# missed text -- no group carries it; add in the editor
 10 139 easyocr 3 missed-text 313 (licence plate, panel 3)
-10 139 paddleocr 3 missed-text 313 (licence plate, panel 3)
 ```
 
 A file of report text loads as nothing at all — the editor skips every line
@@ -285,7 +284,7 @@ titles with ` | ` on one row only when the images genuinely cannot be split.
 Read the calls and tokens PER PAGE: a title's average context mostly says where
 in the session it was read, not what it cost.
 
-The close-out — prep, apply, audit, engine diff, queues, mirror, commit — is
+The close-out — prep, apply, audit, queues, commit — is
 procedure with tool output as the check. The care belongs in the reading, where
 the failure mode is a confident, plausible, wrong note that costs a reviewer
 pass rather than failing loudly.
@@ -373,17 +372,13 @@ count in that table: it is the first thing in the message, listed in full (see
 *Run the missed-text audit* above).
 
 `vision-corrections` reads the **corpus**, not the out-dir, so it still answers
-for titles whose scratch directory is long gone. It covers **both engines** by
-default: `ai_text` is not mirrored — the two engines legitimately disagree about
-that field — so a text correction applied to one side leaves the other wrong.
+for titles whose scratch directory is long gone.
 
 **Run it with no `--title` from time to time.** Per-title runs only ever answer
 about the title in hand, so a correction a pass proposed and nobody confirmed
 stays invisible until someone asks about *that* title — one corpus sweep found
 34 at once. A corpus run takes about a minute and prints `Nothing outstanding
-across N title(s)` when clean, so there is no reason to skip it. Don't
-generalise an engine bias from one title's stragglers: a sample can look
-one-sided when the full set is mixed.
+across N title(s)` when clean, so there is no reason to skip it.
 
 **Never re-run `vision_apply` to regenerate a queue.** On a title carrying a
 review it is safe now, but the habit is what caused the clobber; `speaker-queue`
@@ -415,30 +410,13 @@ one-string change reformats the whole file.
 
 ## When the reviewer says a title's review is done
 
-**First, is it a seed title?** If its paddleocr file carries a top-level
-`copied_from_engine` (all of Vols. 26-30, and any page built by
-`barks-ocr-vision-seed`), do NOT use `vision-mirror`: it copies no `text_box`, so
-every box refit stays on easyocr. *The Invisible Intruder* was closed that way on
-2026-10-07 and left 21 boxes diverged, and `closeout.sh`'s mirror row still
-passed; its `seed copy` row now fails on that.
-Instead, diff each easyocr group's box against the paddleocr box and against the
-pre-review commit. Where both engines were refit, write the union onto easyocr. Then:
+There is one engine, so there is nothing to mirror and nothing to sync: the
+easyocr file the reviewer edited is the only copy of the page. Run the close-out
+and commit what it leaves clean, with explicit paths:
 
 ```bash
-barks-ocr-vision-seed sync --title "…"          # dry run first
-barks-ocr-vision-seed sync --title "…" --write  # paddleocr = easyocr again
+bash scripts/closeout.sh --stage review "…"
 ```
-
-Otherwise, for an ordinary two-engine title:
-
-```bash
-barks-ocr-vision-mirror --title "…"            # dry run first
-barks-ocr-vision-mirror --title "…" --write
-```
-
-Then verify both engines match on group count, reviewed count, `identified_by`
-count, and the speaker / cap_colour / confidence distributions, and commit with
-explicit paths. Report whether the mirror was clean.
 
 **Run `barks-ocr-vision-corrections --title "…"` as part of the same check.** A
 review can be 125/125 on speakers and still leave every text and type correction
@@ -467,8 +445,7 @@ real pair of different people. Read it; do not merge on the count alone.
 a new group from a neighbour, so it arrives carrying that neighbour's `ai_text`,
 `type`, `vision_note` and `identified_by` — all wrong for the new box, and
 `ai_text` is the searchable text. Check any group the review added against its
-own crop before mirroring, because the mirror will copy those fields onto the
-other engine.
+own crop before closing the review out: nothing downstream will question them.
 
 Check for groups left without `speaker_reviewed` and say so — a "review complete"
 commit that is really 140/141 is bad provenance. `--unreviewed` with no
@@ -476,7 +453,7 @@ commit that is really 140/141 is bad provenance. `--unreviewed` with no
 
 **A review outranks the pass**, and `vision_apply` enforces it: on a group with
 `speaker_reviewed` a re-apply leaves `speaker`, `speaker_confidence`,
-`cap_colour` and `identified_by` alone. After a review use `vision-mirror`, not
+`cap_colour` and `identified_by` alone. After a review, do not re-run
 `vision-apply`.
 
 ## Traps

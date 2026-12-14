@@ -7,6 +7,17 @@ bold**, speaker attribution, and **structured page capture**.
 Written 2026-08-01, after a pilot on Vol. 1 pages 076-085 — which is to say, on
 the story *The Victory Garden*, since that page range is exactly one title.
 
+> **One engine since 2026-12-14.** The corpus used to carry two copies of every
+> page, one grouped from EasyOCR and one from PaddleOCR, reviewed toward each
+> other and kept in step by `barks-ocr-vision-mirror`. The easyocr file is now
+> the only copy: the paddleocr prelim files, the mirror, `vision-seed sync`,
+> the engine comparison in `ocr_check` and every tool's `--engine` option are
+> gone, and the editor shows one pane. The last two-engine state of the prelim
+> repo is tagged `two-engines-final`. This document is mostly a dated record of
+> the trials, and those sections are left as written — where one says "both
+> engines", "the other engine", "paddleocr" or "mirror", it describes a step
+> that no longer exists. The current procedure is the `/vision-pass` skill.
+
 ---
 
 ## It runs in Claude Code, not against an API
@@ -127,8 +138,8 @@ rather than settled:
 
 Known blockers: ~~**155 one-pagers cannot be prepped at all**~~ **Fixed
 2026-09-12** — a located one-pager now preps like any other page, with `--title`
-or with `--volume` and `--pages`; see the entry further down. 24 pages still
-have no prelim OCR.
+or with `--volume` and `--pages`; see the entry further down. ~~24 pages still
+have no prelim OCR~~ — none does since 2026-12-14; see *Missing prelim OCR files*.
 
 ---
 
@@ -484,8 +495,7 @@ would silently lose 140 real lines corpus-wide. Those are kept, sorted to the en
 of their page, and counted, since a page whose groups are mostly unplaced has a
 `panel_num` problem worth seeing.
 
-One engine per run: the two engines' group ids do not correspond, so interleaving
-them would print each line twice under two numbers. With no speaker data the
+With no speaker data the
 column disappears rather than filling with blanks, so it is useful on the corpus
 as it stands today. Output is `VERBATIM` and stamped local-only in both formats.
 
@@ -646,13 +656,11 @@ it does not recognise; it stops at `--` and leaves the rest to Typer. Neither
 tool sets `KIVY_NO_ARGS=1`, which would remove the need for it. Every other
 command in this document takes its flags bare.
 
-Each engine column has a **Speaker** button. It opens the roster, the cap-colour
+The group column has a **Speaker** button. It opens the roster, the cap-colour
 row, and — read-only — what the vision pass itself said and why.
 
-It is deliberately **per-pane**, unlike Set Type and Set Flor. The vision pass
-runs against one engine, and the two engines' group ids do not correspond, so
-writing the other pane's group would invent an attribution for an unrelated text
-box.
+(While the editor had a pane per engine it was deliberately per-pane: the two
+engines' group ids did not correspond.)
 
 Saving records the human's answer, sets `speaker_confidence` to `high` — someone
 has now looked at the art — and sets `speaker_reviewed`, which is what
@@ -2327,6 +2335,10 @@ penalty.
 
 ## Mirroring across engines: the pass must not undo the reconciliation
 
+> **Retired 2026-12-14.** There is one engine, so there is no mirror and nothing
+> to reconcile; `barks-ocr-vision-mirror` has been deleted. What follows is the
+> record of why it existed.
+
 Added 2026-08-03, after four titles had been annotated on one engine only.
 
 The corpus carries **both** engines all the way through on purpose. They are not
@@ -3594,7 +3606,10 @@ Check the **fixes** source, not the restored image: 21 of the 128 have a real
 restored PNG and would slip through. Across all 445 titles the predicate matches
 those 128 pages, none of which has OCR, and no page that does.
 
-**Genuinely missing OCR — skip, loudly, and only where asked.** 24 pages:
+**Genuinely missing OCR — skip, loudly, and only where asked.** There were 24
+pages, and **there are none now**: every one has since been read through the
+seed flow, the last being Vol. 20 035 on 2026-12-14, and `barks-ocr-check
+--volume 1-31` prints no roll-call. The list as it stood:
 
 | Vol | Title | Pages |
 |---|---|---|

@@ -123,8 +123,8 @@ disagree with the art in the opposite direction. Flip them to match:
 
 All nine are `speaker_reviewed`, so `vision_apply` will not touch them and a
 re-read is not needed; it is a nine-value scripted edit against the prelim JSON
-(4-space, `ensure_ascii`, no trailing newline — prove the round trip first),
-then `vision-mirror --write` to carry it to paddleocr. The `LATER FINDING`
+(4-space, `ensure_ascii`, no trailing newline — prove the round trip first).
+The `LATER FINDING`
 paragraphs appended to those groups' `vision_note` should be trimmed at the same
 time, since they describe a disagreement that will no longer exist.
 

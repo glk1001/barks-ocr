@@ -567,8 +567,9 @@ def _never_fires(group: dict) -> bool:
     #                           rendered font and the page context.
     #   lettering-is-large   -- ocr_check's box_too_big, the same page context
     #                           read from the other end.
-    #   box-is-deliberately-wide -- box_too_big's width reading, which needs
-    #                           the other engine's fragments for the pair.
+    #   box-is-deliberately-wide -- box_too_big's width reading, removed
+    #                           with the second engine; a stored acknowledgement
+    #                           only, kept so the files that carry it still load.
     #   box-outside-panel    -- ocr_check's overhang check, which needs the
     #                           page's panel boxes.
     del group

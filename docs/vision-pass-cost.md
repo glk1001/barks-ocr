@@ -623,8 +623,7 @@ written on the same day as the rule against it.
 - A panel where **two or more caps print and a name hangs on which tail is
   whose**. This is the one case where a crop earns its cost.
 - Anything where the **type** is in doubt on the drawing — cloud edge plus
-  bubble trail against a pointed tail. Cheap to check, and a type correction
-  travels to both engines.
+  bubble trail against a pointed tail. Cheap to check.
 
 ## Report the cost
 

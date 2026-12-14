@@ -97,6 +97,4 @@ A prep is ~30s and ~70MB of crops, so plan the disk: 200 titles is well over
   had already reasoned out. 47 balloons stack into eight images at 2x.
 - **CLEARING A TAG NEEDS THE UNTAGGED TEXT SENT EXPLICITLY.** An absent
   `emphasis_markup` means "this run said nothing about emphasis", so it KEEPS
-  what is stored — popping the key does not remove a tag. And `vision_mirror`
-  does not carry a removal to the other engine, so a cleared group needs the
-  paddleocr side done by hand.
+  what is stored — popping the key does not remove a tag.

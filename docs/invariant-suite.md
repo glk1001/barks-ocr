@@ -1,5 +1,13 @@
 # A regression gate for the vision-pass pipeline — scope, not code
 
+> **One engine since 2026-12-14.** The easyocr prelim file is the only copy of a
+> page, so the checks that compared two engines — `engine_diff.py`, the
+> paddleocr straggler row, the `vision-mirror` dry run and the counterpart test
+> for hand-added groups — are gone, and with them the failures they guarded
+> against. The table below is current. The dated sections after it are the
+> record of how each check was arrived at and are left as written, two engines
+> and all.
+
 The 2026-09-02 insights report proposed mining the session history for every past
 correction and turning each into a pytest invariant wired into pre-commit. The
 goal is right: most of the recurring friction is the same handful of shapes, and
@@ -14,7 +22,7 @@ today, so pytest would be a second thing to introduce alongside the checks.
 
 The natural shape is what `scripts/vision/` already is: a corpus checker with a
 CLI, run per title and corpus-wide, reporting rather than asserting. That is how
-`audit_missed_text.py`, `engine_diff.py` and `barks-ocr-vision-corrections`
+`audit_missed_text.py` and `barks-ocr-vision-corrections`
 already work, and `scripts/closeout.sh` already sequences them and exits
 non-zero. **The gate is closeout.sh; the work is adding checks to it.**
 
@@ -28,11 +36,9 @@ knowing which ones provoked a fix at the time.
 |---|---|---|
 | Emphasis markup not round-tripping to stored `ai_text` | `_check_emphasis` — refuses the apply | `vision_apply.py:213` |
 | A review's proposed text correction never handed on | `--queue-out`, idempotent via `_correction_applied` | `vision_apply.py:793` |
-| Lettering neither engine grouped | `audit_missed_text.py` | closeout, stage apply |
-| A second copy of a grouped string; one-engine-only lettering | `engine_diff.py` | closeout, both stages |
+| Lettering the OCR never grouped | `audit_missed_text.py` | closeout, stage apply |
 | Text/type corrections outstanding after a speaker review | `barks-ocr-vision-corrections` | closeout, both stages |
-| A "review complete" title that is really 140/141 | `speaker-queue --unreviewed`, both engines | closeout, stage review |
-| Mirror not actually applied | `vision-mirror` dry run must report 0 | closeout, stage review |
+| A "review complete" title that is really 140/141 | `speaker-queue --unreviewed` | closeout, stage review |
 | A title the pass never read scoring all-clean | swept-page-count guard | closeout |
 | ruff / ty / pyrefly / cspell on Python | pre-commit, `scripts/full-lint.sh` | commit |
 

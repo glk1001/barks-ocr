@@ -1,6 +1,18 @@
 # Missed text — finding it, and a design for catching it during the pass
 
-Some lettering in the art never becomes a group. Neither OCR engine finds it, so
+> **One engine since 2026-12-14.** The easyocr prelim file is the only copy of a
+> page. The audit still prints its old headings — `grouped by NEITHER engine`
+> and `grouped by only ONE engine` — until its matcher is relabelled; read the
+> first as "no group carries it" and expect the second to be empty. The dated
+> sections below are the record of how the audit and `added_groups` were
+> arrived at and are left as written: where they say "both engines", "the
+> other engine", "paddleocr" or "the mirror", that step no longer exists, and
+> an added group is written once. **Copy In is gone from the editor too**, so
+> the residue it left (a new group born reviewed) can no longer be made; a
+> group made with New Group still keeps its seed's `ai_text` and `type`, with
+> the speaker set to `unknown`.
+
+Some lettering in the art never becomes a group. The OCR does not find it, so
 nothing downstream can: it is not searchable, it has no box, and no review queue
 will ever raise it. On *The Mad Chemist* four such pieces turned up by hand in a
 ten-page title — a `WHOOM`, a `THUD`, and the car's `313` plate on two separate
@@ -25,7 +37,7 @@ and the record goes nowhere.
 uv run python scripts/vision/audit_missed_text.py [--title "Some Title"] [--csv out.csv]
 ```
 
-Diffs each page's `visible_text` against both engines' `ai_text`. Reads the
+Diffs each page's `visible_text` against the groups' `ai_text`. Reads the
 corpus rather than an out-dir, so it answers for titles whose scratch directory
 is long gone. Read-only apart from the CSV.
 
@@ -240,11 +252,8 @@ group somebody has to find later:
 - the panel exists on that page, and the box lies inside its bounds
 - the box does not cover more than `ADDED_GROUP_MAX_OVERLAP` of an existing
   group — that is a correction to that group, not a miss
-- both engines have the page, since a group missing on one side is precisely
-  what the mirror cannot repair: it copies fields onto matched groups and never
-  creates one
 
-Then it appends at `max(id) + 1` on both engines, renumbers each once, writes
+Then it appends at `max(id) + 1`, renumbers the page once, writes
 `vision_added: true`, and does **not** set `speaker_reviewed` — the group reaches
 the reviewer through the ordinary unreviewed queue like any other.
 

@@ -56,9 +56,9 @@ absence claim written off a filtered view cost 19 wrong collectives in one
 batch and 17 in another.
 
 **Close-out is scripted.** `bash scripts/closeout.sh [--stage apply|review]
-"<title>"` runs the read-only checks in one go — missed-text audit, engine diff,
-outstanding text/type corrections, unreviewed speakers on *both* engines, mirror
-dry run, `git status` in this repo and the prelim repo, and a session cost
+"<title>"` runs the read-only checks in one go — missed-text audit,
+outstanding text/type corrections, unreviewed speakers, the group audit,
+`git status` in this repo and the prelim repo, and a session cost
 census (`scripts/vision/usage_census.py`: context re-reading is ~91% of token
 consumption, so average context per API call is the figure to record) — and
 exits non-zero if any gating check is dirty. It writes nothing and commits

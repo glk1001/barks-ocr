@@ -1,8 +1,8 @@
 """Measure a balloon's lettering from the page image, and judge its text_box by it.
 
 Every other box check in ``ocr_check`` reads the box against something the
-engines or the grouper wrote down -- the page's line heights, the OCR fragment
-quads, the other engine's box. None of them looks at the ink, so none can see
+engine or the grouper wrote down -- the page's line heights, the OCR fragment
+quads. None of them looks at the ink, so none can see
 the fault reviews have spent the most time on: a box that cuts into its own
 lettering. The fit check only ever gets easier as a box grows, and nothing asks
 whether lettering sits outside it.

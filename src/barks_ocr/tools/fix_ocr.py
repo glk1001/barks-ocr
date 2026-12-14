@@ -141,7 +141,7 @@ def edit_title_for_fixing(
 app = typer.Typer()
 
 
-@app.command(help="Run easyocr and paddleocr on restored titles")
+@app.command(help="Show, edit or replace text in a title's OCR fixes file.")
 def main(  # noqa: PLR0913
     title_str: TitleArg = "",
     page: PagesArg = "",
