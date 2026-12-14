@@ -5,31 +5,31 @@
 #   bash scripts/closeout.sh [--stage apply|review] "Some Title"
 #
 # Folds the close-out sequence from the vision-pass skill into one command:
-# the missed-text audit, the engine diff, outstanding text/type corrections,
-# unreviewed speaker stragglers on BOTH engines, a `the End` logo check, the
-# other: speaker census,
-# the mirror dry run, a seed title's paddleocr-copy check,
-# `git status` in every repo the pass touches, and a census of what the day's
-# reading cost in Claude Code tokens.
+# the missed-text audit, outstanding text/type corrections, unreviewed speaker
+# stragglers, a `the End` logo check, the other: speaker census, `git status`
+# in every repo the pass touches, and a census of what the day's reading cost
+# in Claude Code tokens.
 #
-# It WRITES NOTHING and COMMITS NOTHING. Every command it runs is a report; the
-# mirror is invoked without --write. Safe to run at any point.
+# ONE ENGINE. Since the prelim repo's `two-engines-final` tag (2026-12-14) the
+# easyocr file is the only copy of a page that is edited, so the rows that
+# compared the engines -- the engine diff, the paddleocr stragglers, the mirror
+# dry run and the seed-copy check -- are gone. There is no mirror step any more.
+#
+# It WRITES NOTHING and COMMITS NOTHING. Every command it runs is a report.
+# Safe to run at any point.
 #
 # Two stages, because the same check means different things at each:
 #
 #   --stage apply   (default) after vision-apply, before handing the title to the
-#                   reviewer. Unreviewed speakers and a pending mirror are the
-#                   expected state, so they are reported but do not fail.
-#   --stage review  after the reviewer says the review is done AND after
-#                   `barks-ocr-vision-mirror --write` (`barks-ocr-vision-seed
-#                   sync --write` on a seed title). Now stragglers, a non-empty
-#                   mirror dry run and a diverged seed copy are failures: they
-#                   mean the title is not actually finished.
+#                   reviewer. Unreviewed speakers are the expected state, so
+#                   they are reported but do not fail.
+#   --stage review  after the reviewer says the review is done. Now a straggler
+#                   is a failure: it means the title is not actually finished.
 #
 # Exits 0 only if every gating check for the stage is clean; 1 otherwise, with
 # the per-check log paths printed so the finding can be read in full. Reading
-# the output still matters -- an engine diff or near-miss count is advisory, and
-# the audit's three classes each need a different response (see the skill).
+# the output still matters -- a near-miss count is advisory, and the audit's
+# three classes each need a different response (see the skill).
 #
 # Offline: export UV_OFFLINE=1. Every barks-ocr-* command otherwise dies with no
 # network, because uv revalidates the en-core-web-sm URL dependency.
@@ -142,23 +142,6 @@ else
     row FAIL "missed-text audit" "command failed -- read the log"
 fi
 
-# --- 2. engine diff: text one engine has and the other has nothing like ------
-# Advisory by design: the engines legitimately split and merge balloons
-# differently, so a count is not a defect. Read the strings.
-echo "-> engine diff"
-if capture engine-diff uv run python scripts/vision/engine_diff.py "$TITLE"; then
-    odd=$(num engine-diff 's/^\([0-9]*\) page(s) where the engines carry text.*/\1/p')
-    if [[ -z "$odd" ]]; then
-        row FAIL "engine diff" "could not parse output -- read the log"
-    elif ((odd > 0)); then
-        row WARN "engine diff" "$odd page(s) disagree -- read the strings, not the count"
-    else
-        row OK "engine diff" "engines carry the same text"
-    fi
-else
-    row FAIL "engine diff" "command failed -- read the log"
-fi
-
 # --- 3. outstanding text and type corrections --------------------------------
 # A separate review state from speakers: a title can be 125/125 on speakers and
 # still have every text correction untouched.
@@ -179,10 +162,10 @@ else
     row FAIL "corrections" "command failed -- read the log"
 fi
 
-# --- 4. unreviewed speaker stragglers, on both engines -----------------------
-# Both engines, because a "review complete" commit that is really 140/141 on
-# either side is bad provenance.
-for engine in easyocr paddleocr; do
+# --- 4. unreviewed speaker stragglers ----------------------------------------
+# A "review complete" commit that is really 140/141 is bad provenance. The loop
+# is over the one engine left; it names the log and queue files.
+for engine in easyocr; do
     echo "-> unreviewed speakers ($engine)"
     capture "stragglers-$engine" uv run barks-ocr-speaker-queue \
         --title "$TITLE" --engine "$engine" --unreviewed \
@@ -219,19 +202,16 @@ done
 # so this prints and never gates; --fail-on-findings is for once one is cleared.
 echo "-> group audit"
 if capture group-audit uv run python scripts/vision/audit_groups.py "$TITLE"; then
-    # The heading changed on 2026-09-19 when the check moved from comparing
-    # per-engine COUNTS of added groups to asking whether each one has a
-    # counterpart the mirror can pair with. See audit_groups.py's docstring.
-    orphans=$(num group-audit 's/^=== hand-added groups with no counterpart on the other engine: \([0-9]*\) page(s) ===$/\1/p')
+    # audit_groups.py also prints hand-added groups with no counterpart on the
+    # other engine. That mattered while a mirror had to pair them; with one
+    # engine it is not read here.
     drift=$(num group-audit 's/^=== other: speakers that differ only by case or an article: \([0-9]*\) ===$/\1/p')
-    if [[ -z "$orphans" || -z "$drift" ]]; then
+    if [[ -z "$drift" ]]; then
         row FAIL "group audit" "could not parse output -- read the log"
-    elif ((orphans > 0)); then
-        row WARN "group audit" "$orphans page(s) add a group the mirror cannot pair"
     elif ((drift > 0)); then
         row WARN "group audit" "$drift other: speaker(s) differ only by an article"
     else
-        row OK "group audit" "no speaker drift or unpairable adds"
+        row OK "group audit" "no speaker drift"
     fi
 else
     row FAIL "group audit" "command failed -- read the log"
@@ -273,63 +253,6 @@ if capture speaker-census uv run barks-ocr-speaker-census --title "$TITLE"; then
     fi
 else
     row FAIL "other: census" "command failed -- read the log"
-fi
-
-# --- 5. mirror dry run -------------------------------------------------------
-# At --stage review this runs AFTER `vision-mirror --write`, so a non-zero count
-# means the mirror did not take. Never invoked with --write here. Since
-# 2026-10-26 the mirror also carries a reviewed group's text_box, so a box refit
-# stranded on one engine fails this row too.
-echo "-> mirror dry run"
-if capture mirror uv run barks-ocr-vision-mirror --title "$TITLE"; then
-    pending=$(num mirror 's/.*DRY RUN -- \([0-9]*\) page(s) would be written.*/\1/p')
-    if [[ -z "$pending" ]]; then
-        row FAIL "mirror" "could not parse output -- read the log"
-    elif ((pending > 0)); then
-        if [[ "$STAGE" == "review" ]]; then
-            row FAIL "mirror" "$pending page(s) not yet mirrored -- run --write"
-        else
-            row INFO "mirror" "$pending page(s) would mirror (not due until review is done)"
-        fi
-    else
-        row OK "mirror" "both engines already match"
-    fi
-else
-    row FAIL "mirror" "command failed -- read the log"
-fi
-
-# --- 5b. seed copy: paddleocr must stay an exact copy of easyocr --------------
-# Only on seed pages, whose paddleocr file carries `copied_from_engine`. The
-# mirror row above compares only the fields vision-mirror copies, and until
-# 2026-10-26 it copied no text_box: The Invisible Intruder passed it with 21
-# review refits stranded on easyocr (2026-10-07). It now carries only REVIEWED
-# boxes, and a seed page's copy must match on every field, so this row stays. The cure is a union of any box refit on both engines,
-# then `barks-ocr-vision-seed sync --write`. A FAIL at review; at apply it is a
-# WARN, because a title can be run mid-review.
-echo "-> seed copy"
-if capture seed-copy uv run python scripts/vision/seed_copy_check.py "$TITLE"; then
-    seeds=$(num seed-copy 's/^seed pages: \([0-9]*\)$/\1/p')
-    read -r d_pages d_boxes d_other < <(sed -n \
-        's/^diverged: \([0-9]*\) page(s), \([0-9]*\) box(es), \([0-9]*\) other field(s)$/\1 \2 \3/p' \
-        "$LOG_DIR/seed-copy.log")
-    if [[ -z "$seeds" ]]; then
-        row FAIL "seed copy" "could not parse output -- read the log"
-    elif ((seeds == 0)); then
-        : # Two real OCR runs; their boxes are expected to differ.
-    elif [[ -z "${d_pages:-}" ]]; then
-        row FAIL "seed copy" "could not parse output -- read the log"
-    elif ((d_pages > 0)); then
-        detail="$d_boxes box(es), $d_other other field(s) differ on $d_pages page(s) -- union, then seed sync --write"
-        if [[ "$STAGE" == "review" ]]; then
-            row FAIL "seed copy" "$detail"
-        else
-            row WARN "seed copy" "$detail"
-        fi
-    else
-        row OK "seed copy" "paddleocr matches easyocr on $seeds seed page(s)"
-    fi
-else
-    row FAIL "seed copy" "command failed -- read the log"
 fi
 
 # --- 6. git status, every repo the pass touches ------------------------------

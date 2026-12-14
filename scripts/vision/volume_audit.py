@@ -23,8 +23,12 @@ is parked on the page's first group, as the missed-text queues are.
 SILENCING A WARN THAT IS RIGHT. Rare words go in ``rare-word-allow.txt`` and near
 misses in ``missed-text-ignore.txt``. The glyph and self-named checks have no word to
 list, so they are dismissed on the group instead, with the editor's Mark OK popup
-(``glyphs-are-right``, ``speaker-names-self``), which their queue lines pre-tick. On a
-seed volume, mark easyocr and let ``seed sync --write`` carry it; elsewhere mark both.
+(``glyphs-are-right``, ``speaker-names-self``), which their queue lines pre-tick.
+
+ONE ENGINE. Since the prelim repo's ``two-engines-final`` tag (2026-12-14) the easyocr
+file is the only copy of a page that is edited, so this reads easyocr alone and reports
+each finding once. The checks that compared the engines -- engine speakers, seed copy,
+engine text diff, and ``ocr_check``'s cross-engine issues -- went with the second copy.
 
 THE TWO KINDS OF CHECK.
 
@@ -38,25 +42,21 @@ FAIL
                        vision pass never ran there. Counts one-pagers, which
                        ``vision-status`` deliberately skips (``one_pager_todo.py``).
   corrections          a text or type correction still outstanding (``vision-corrections``).
-  unreviewed speakers  a speaker never ticked reviewed, per engine.
-  engine speakers      the engines disagree on a field ``vision-mirror`` carries, or a
-                       read group has no partner on the other engine.
+  unreviewed speakers  a speaker never ticked reviewed.
   missed text          lettering in the page capture that no group covers, not on
                        ``missed-text-ignore.txt``.
-  seed copy            a seed page whose paddleocr copy differs from its easyocr source.
   structure            ``ocr_check``'s structural faults: a malformed box, an invalid
                        type or markup, empty text, groups out of order, a bad panel_num.
 
 WARN
   near-missed text     capture lettering a group nearly matches -- usually the capture
                        off by a letter, sometimes a truncated group.
-  engine text diff     text one engine has and the other has nothing like.
   end logo             a story whose last page has no ``the End`` group. One-pagers are
                        skipped: a gag page rarely carries the logo, and 18 of Vol. 12's
                        27 hits were one-pagers.
   census               an off-roster speaker, or one written in a non-canonical form.
   layout               ``ocr_check``'s other issues: fit, line packing, box size, panel
-                       overhang, cross-engine boxes and attributes, the dismissable checks.
+                       overhang, the dismissable checks.
   padding              (``--padding`` only) ``box_too_tight``/``box_too_loose`` against
                        the ink. Reads every page image: about a minute a volume.
   split word           a rare word that only makes sense joined to its neighbour --
@@ -88,7 +88,6 @@ and the sibling scripts in ``scripts/vision`` import. The prelim directory is
 """
 
 import argparse
-import copy
 import json
 import re
 from collections import Counter, defaultdict
@@ -97,9 +96,7 @@ from pathlib import Path
 
 import audit_missed_text as missed
 import enchant
-import engine_diff
 import numpy as np
-import seed_copy_check
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM, Titles
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_helpers import get_title_from_volume_page, get_titles
@@ -118,13 +115,6 @@ from barks_ocr.tools.ocr_check import (
     _page_median_line_height,
 )
 from barks_ocr.tools.vision_corrections import _text_correction, _type_correction
-from barks_ocr.tools.vision_mirror import (
-    _build_index,
-    _copy_fields,
-    _distance,
-    _is_annotated,
-    _match_key,
-)
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
 from barks_ocr.utils.story_cast import story_characters
@@ -138,8 +128,7 @@ from barks_ocr.utils.vision_schema import (
 )
 
 GROUPS_SUFFIX = "-gemini-prelim-groups.json"
-EASY, PADDLE = OcrTypes.EASYOCR.value, OcrTypes.PADDLEOCR.value
-SEED_MARKER = "copied_from_engine"
+EASY = OcrTypes.EASYOCR.value  # the one engine whose prelim files are still edited
 ALLOW_FILE = Path(__file__).with_name("rare-word-allow.txt")
 BARKS_WORDS = Path(__file__).parents[2] / "src/barks_ocr/resources/batch-ocr-barks-words.txt"
 
@@ -149,12 +138,9 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("unread", "unread pages", FAIL),
     ("corrections", "corrections", FAIL),
     ("unreviewed", "unreviewed speakers", FAIL),
-    ("engine_speakers", "engine speakers", FAIL),
     ("missed", "missed text", FAIL),
-    ("seed_copy", "seed copy", FAIL),
     ("structure", "structure", FAIL),
     ("near_missed", "near-missed text", WARN),
-    ("engine_text", "engine text diff", WARN),
     ("end_logo", "end logo", WARN),
     ("census", "census", WARN),
     ("layout", "layout", WARN),
@@ -254,14 +240,14 @@ class Finding:
     check: str
     volume: int
     page: str
-    engine: str | None  # None: the finding is about both engines, or neither
+    engine: str | None  # None: the finding is about the page, not one engine's file
     group_id: str | None  # None: the finding is about the page, not a group
     detail: str
 
 
 @dataclass
 class Page:
-    """One page of one volume, both engines' groups files as stored."""
+    """One page of one volume, its groups file as stored."""
 
     volume: int
     page: str
@@ -299,7 +285,7 @@ def _volume_dir(volume: int) -> Path | None:
 
 
 def load_pages(comics_database: ComicsDatabase, volume: int) -> list[Page]:
-    """Load every groups file in the volume's prelim directory, keyed by page.
+    """Load every easyocr groups file in the volume's prelim directory, keyed by page.
 
     The volume's own files rather than its titles' page maps, so one-pagers are
     included and no page is counted under two titles.
@@ -308,7 +294,7 @@ def load_pages(comics_database: ComicsDatabase, volume: int) -> list[Page]:
     if vol_dir is None:
         return []
     pages: dict[str, Page] = {}
-    for path in sorted(vol_dir.glob(f"*{GROUPS_SUFFIX}")):
+    for path in sorted(vol_dir.glob(f"*-{EASY}{GROUPS_SUFFIX}")):
         page, engine = path.name[:3], path.name.split("-")[1]
         if page not in pages:
             title, _ = get_title_from_volume_page(comics_database, volume, page)
@@ -329,7 +315,7 @@ def check_unread(page: Page) -> list[Finding]:
 
 
 def check_corrections(page: Page) -> list[Finding]:
-    """Return every outstanding text or type correction, per engine."""
+    """Return every outstanding text or type correction."""
     out = []
     for engine in page.engines:
         for gid, group in page.groups(engine).items():
@@ -354,99 +340,13 @@ def check_corrections(page: Page) -> list[Finding]:
 
 
 def check_unreviewed(page: Page) -> list[Finding]:
-    """Return every speaker not ticked reviewed, per engine (``speaker-queue --unreviewed``)."""
+    """Return every speaker not ticked reviewed (``speaker-queue --unreviewed``)."""
     return [
         Finding("unreviewed", page.volume, page.page, engine, gid, group[SPEAKER_KEY])
         for engine in page.engines
         for gid, group in page.groups(engine).items()
         if group.get(SPEAKER_KEY) and not group.get(SPEAKER_REVIEWED_KEY)
     ]
-
-
-def check_engine_speakers(page: Page) -> list[Finding]:
-    """Return each read group the mirror would still change, or could not pair.
-
-    The ``vision_mirror.mirror_page`` pairing, run on a copy of paddleocr so
-    nothing stored is touched: a pair whose mirrored fields differ is a finding,
-    and so is a read group with no partner.
-    """
-    src, dst = page.groups(EASY), copy.deepcopy(page.groups(PADDLE))
-    if not src or not dst or page.engines.get(PADDLE, {}).get(SEED_MARKER):
-        return []  # a seed page's copy is check_seed_copy's to judge
-    index, used, out = _build_index(dst), set(), []
-    for gid, group in sorted(src.items(), key=lambda kv: int(kv[0])):
-        if not _is_annotated(group):
-            continue
-        candidates = [
-            (i, g) for i, g in index.get(_match_key(group.get("ai_text")), []) if i not in used
-        ]
-        if not candidates:
-            out.append(
-                Finding(
-                    "engine_speakers", page.volume, page.page, EASY, gid, "no paddleocr partner"
-                )
-            )
-            continue
-        dst_gid, partner = min(
-            candidates, key=lambda c: _distance(group.get("text_box"), c[1].get("text_box"))
-        )
-        used.add(dst_gid)
-        if _copy_fields(group, partner):
-            out.append(
-                Finding(
-                    "engine_speakers",
-                    page.volume,
-                    page.page,
-                    PADDLE,
-                    dst_gid,
-                    f"differs from easyocr g{gid}",
-                )
-            )
-    return out
-
-
-def check_seed_copy(page: Page) -> list[Finding]:
-    """Return each group on a seed page where the paddleocr copy differs from easyocr."""
-    copy_json = page.engines.get(PADDLE, {})
-    if not copy_json.get(SEED_MARKER) or EASY not in page.engines:
-        return []
-    _, _, details = seed_copy_check._compare_page(page.page, page.engines[EASY], copy_json)  # noqa: SLF001
-    out = []
-    for line in details:
-        m = re.match(r"\s*\S+ g(\d+): (.*)", line)
-        gid = m.group(1) if m else page.first_group()
-        out.append(
-            Finding(
-                "seed_copy",
-                page.volume,
-                page.page,
-                PADDLE,
-                gid,
-                (m.group(2) if m else line).strip(),
-            )
-        )
-    return out
-
-
-def check_engine_text(page: Page) -> list[Finding]:
-    """Return text one engine holds that the other has nothing like (``engine_diff``)."""
-    if len(page.engines) != 2:  # noqa: PLR2004
-        return [
-            Finding(
-                "engine_text", page.volume, page.page, None, page.first_group(), "only one engine"
-            )
-        ]
-    texts = {
-        e: {engine_diff.normalize(g.get("ai_text")): gid for gid, g in page.groups(e).items()}
-        for e in (EASY, PADDLE)
-    }
-    out = []
-    for engine, other in ((EASY, PADDLE), (PADDLE, EASY)):
-        others = set(texts[other]) - {""}
-        for text, gid in texts[engine].items():
-            if text and not engine_diff.covered(text, others):
-                out.append(Finding("engine_text", page.volume, page.page, engine, gid, text[:50]))
-    return out
 
 
 def check_speaker_type(page: Page) -> list[Finding]:
@@ -500,7 +400,7 @@ def check_self_named(page: Page) -> list[Finding]:
 
 
 def check_glyphs(page: Page) -> list[Finding]:
-    """Return groups with an implausible glyph sequence, on easyocr and paddleocr alike."""
+    """Return groups with an implausible glyph sequence."""
     out = []
     for engine in page.engines:
         for gid, group in page.groups(engine).items():
@@ -662,13 +562,13 @@ def check_missed(
         _, volume, page, item, line, engines = finding
         if page not in own or missed.ignored(ignores, finding):
             continue
-        who = "neither engine" if not engines else "only " + ", ".join(e.value for e in engines)
+        who = " (only " + ", ".join(e.value for e in engines) + ")" if engines else ""
         # `line` is the lettering plus the audit's reason for raising it -- `[quoted
         # aloud, not boxed]`, `[2 in the art, 1 grouped]` -- or the lettering alone
         # when nothing covers it. Keep the reason outside the 50-character cut: it
         # is what tells a reviewer whether there is a group to add at all.
         why = line[len(item) :].strip() if line.startswith(item) else ""
-        detail = f"{item[:50]!r}{' ' + why if why else ''} ({who})"
+        detail = f"{item[:50]!r}{' ' + why if why else ''}{who}"
         out.append(Finding("missed", volume, page, None, own[page].first_group(), detail))
     for near_miss in near:
         _, volume, page, item, close = near_miss
@@ -761,7 +661,8 @@ class OcrChecks:
         enum = STR_TITLE_TO_ENUM[title]
         pages: dict[str, dict[OcrTypes, SpeechPageGroup]] = defaultdict(dict)
         for page_group in self._speech_groups.get_speech_page_groups(enum, skip_missing=True):
-            if page_group.fanta_page in own_pages:
+            # One engine in hand, so `_check_engine_agreement` has nothing to compare.
+            if page_group.fanta_page in own_pages and page_group.ocr_index == OcrTypes.EASYOCR:
                 pages[page_group.fanta_page][page_group.ocr_index] = page_group
         if not pages:
             return []
@@ -822,9 +723,6 @@ PAGE_CHECKS = (
     check_unread,
     check_corrections,
     check_unreviewed,
-    check_engine_speakers,
-    check_seed_copy,
-    check_engine_text,
     check_speaker_type,
     check_self_named,
     check_glyphs,
@@ -924,12 +822,11 @@ def write_queue(findings: list[Finding], dest: Path) -> int:
     for f in findings:
         if f.group_id is None:
             continue
-        for engine in [f.engine] if f.engine else [EASY, PADDLE]:
-            kind = ACKNOWLEDGE_AS.get(f.check, f"audit-{f.check}")
-            details = lines.setdefault((f.volume, f.page, int(f.group_id), engine, kind), [])
-            detail = " ".join(f.detail.split())  # a queue entry is one line
-            if detail and detail not in details:
-                details.append(detail)
+        kind = ACKNOWLEDGE_AS.get(f.check, f"audit-{f.check}")
+        details = lines.setdefault((f.volume, f.page, int(f.group_id), f.engine or EASY, kind), [])
+        detail = " ".join(f.detail.split())  # a queue entry is one line
+        if detail and detail not in details:
+            details.append(detail)
     ordered = sorted(lines, key=lambda r: (r[0], r[1], r[2], r[3]))
     with dest.open("w") as queue:
         queue.write(f"# volume_audit: {len(ordered)} entries\n")
