@@ -33,14 +33,13 @@ TEXT_NEVER_FITS_ISSUE = "text-will-never-fit"
 # as the others are.
 LETTERING_IS_LARGE_ISSUE = "lettering-is-large"
 
-# Acknowledging this silences the other route into `ocr_check`'s `box_too_big`:
-# the box measured against the lettering the two OCR engines boxed inside it,
-# which is how a box of the right height with blank space beside its lettering
-# is caught. The judgement is again that the box is RIGHT -- the fragments stop
-# short of a drop capital or a trailing dash that is plainly lettering, or the
-# box was drawn round a sound-effect burst on purpose -- and it is kept apart
-# from LETTERING_IS_LARGE_ISSUE because the two readings fail independently: a
-# group can carry either or both.
+# A stored acknowledgement with no check behind it any more. It silenced the
+# width route into `ocr_check`'s `box_too_big`: the box measured against the
+# lettering the two OCR engines boxed inside it. That reading needed both
+# engines' fragments, so it went when the corpus became one engine (2026-12-14).
+# The name stays in the vocabulary because groups in the corpus carry it -- the
+# reviewer's judgement that a box drawn wide round a drop capital, a trailing
+# dash or a sound-effect burst is RIGHT -- and a stored value must stay valid.
 BOX_IS_WIDE_ISSUE = "box-is-deliberately-wide"
 
 # Acknowledging this silences `ocr_check`'s `panel_nums_not_contiguous` for the
@@ -71,16 +70,6 @@ PANEL_HAS_NO_TEXT_ISSUE = "panel-has-no-text"
 # and a sound effect the art deliberately bursts through a panel border. Both
 # are correct as drawn and would otherwise re-fire on every run.
 BOX_OUTSIDE_PANEL_ISSUE = "box-outside-panel"
-
-# Acknowledging this on either engine's group silences `ocr_check`'s
-# `box_mismatch` for the pair and, more to the point, stops `--fix-boxes`
-# merging it. It is the only way a reviewer can keep a box they tightened by
-# hand on one engine: the fixer would otherwise re-inflate it to the other
-# engine's box on the next run, with no report, because a tightened box still
-# overlaps its counterpart well above the reporting threshold. It used to be
-# honoured by the fixer without being offered by the editor's Mark OK popup,
-# so no group in the corpus carried it.
-BOX_MISMATCH_ISSUE = "box_mismatch"
 
 # Acknowledging this silences `ocr_check`'s three padding verdicts on the group --
 # `box_too_tight`, `box_too_tight_deep` and `box_too_loose` -- and stops
@@ -164,7 +153,6 @@ DISMISSABLE_ISSUE_TYPES: tuple[str, ...] = (
     BOX_IS_WIDE_ISSUE,
     PANEL_HAS_NO_TEXT_ISSUE,
     BOX_OUTSIDE_PANEL_ISSUE,
-    BOX_MISMATCH_ISSUE,
     BOX_PADDING_OK_ISSUE,
     SELF_NAMED_OK_ISSUE,
     GLYPHS_OK_ISSUE,
@@ -610,9 +598,6 @@ DISMISSABLE_PREDICATES: dict[str, Callable[[dict], bool]] = {
     # Same again: the group carries its text_box, but not the panel box it has
     # to be measured against.
     BOX_OUTSIDE_PANEL_ISSUE: _never_fires,
-    # And again: it is a verdict on a pair of groups, one per engine, which
-    # `ocr_check` alone has in hand.
-    BOX_MISMATCH_ISSUE: _never_fires,
     # And again: the verdict is read off the page image, which no group holds.
     BOX_PADDING_OK_ISSUE: _never_fires,
     # And these two belong to volume_audit, a script outside the package, which

@@ -1,15 +1,11 @@
 # ruff: noqa: T201
 import json
 import math
-import re
 import subprocess
-from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from difflib import SequenceMatcher
 from enum import Enum, auto
-from itertools import zip_longest
 from pathlib import Path
 from statistics import mean, median
 
@@ -27,7 +23,6 @@ from barks_fantagraphics.panel_boxes import (
     TitlePanelBoxes,
 )
 from barks_fantagraphics.speech_groupers import (
-    OcrTypes,
     SpeechGroups,
     SpeechPageGroup,
     # Private, and imported anyway: it *is* the order `renumber_groups()`
@@ -35,7 +30,7 @@ from barks_fantagraphics.speech_groupers import (
     # which is the whole fault `_out_of_order_group` exists to catch.
     _group_sort_key,
 )
-from barks_fantagraphics.speech_markup import escape_markup, has_markup, strip_markup
+from barks_fantagraphics.speech_markup import has_markup, strip_markup
 from comic_utils.common_typer_options import LogLevelArg, TitleArg, VolumesArg
 from comic_utils.pil_image_utils import load_pil_image_for_reading
 from intspan import intspan
@@ -50,17 +45,8 @@ from barks_ocr.utils.box_padding import (
     judge_padding,
     page_image_file,
 )
-from barks_ocr.utils.engine_compare import (
-    BOX_IOU_MIN,
-    box_growth,
-    box_iou,
-    differing_attrs,
-    union_box,
-)
 from barks_ocr.utils.geometry import Rect
 from barks_ocr.utils.group_checks import (
-    BOX_IS_WIDE_ISSUE,
-    BOX_MISMATCH_ISSUE,
     BOX_OUTSIDE_PANEL_ISSUE,
     BOX_PADDING_OK_ISSUE,
     ELLIPSIS_SPACING_ISSUE,
@@ -85,25 +71,7 @@ FIT_WIDTH_TOLERANCE = 1.5  # allow 50% overflow (Verdana is not the comic's font
 FIT_WIDTH_TOLERANCE_SFX = 4.0  # allow 300% overflow: sound-effect lettering is stylized
 FIT_HEIGHT_FRACTION = 0.75  # derived font size ≈ box line height * this
 FIT_MIN_FONT_SIZE = 8
-MIN_MATCH_RATIO = 0.7  # SequenceMatcher threshold for cross-engine pairing
 MAX_FIX_PASSES = 5  # one fix can enable another; cap the re-check loop
-# Ceiling on what --fix-boxes will merge, as a multiple of the larger source box.
-#
-# The fix exists because the engines almost never box the same lettering in quite
-# the same place, and reconciling that by hand in the editor is pure overhead.
-# But the two of them reading the same text in two far-apart places is the
-# signature of a pair matched up wrongly, and merging those would replace a
-# reportable disagreement with one large wrong box on both sides. This is the
-# only thing standing between the two, which is why --fix-boxes does not also
-# gate on BOX_IOU_MIN: see _merge_pair_boxes.
-#
-# Measured over all 65,989 cross-engine pairs that read identically: median
-# growth 1.01, p90 1.04, p99 1.09, max 11.48. The tail is almost entirely inside
-# the 312 pairs that fall below BOX_IOU_MIN, where the union costs nothing at all
-# on 184 of them (one box already contains the other) but the spread runs median
-# 1.00, p90 2.42, p99 9.12. At 2.0 the fix takes 65,948 pairs and refuses 41, all
-# 41 from that flagged subset; they stay reported as box_mismatch for a human.
-MAX_BOX_GROWTH = 2.0
 # Lettering that is deliberately unlike the surrounding dialogue, so neither its
 # width nor its line height says anything about the page. "title" is the
 # splash-page logo: hand-drawn, one huge word per line, and nothing Verdana can
@@ -149,40 +117,6 @@ LINE_HEIGHT_BIMODAL_RATIO = 1.2
 # 3.0 always reported, 2.0-3.0 only on request. See docs/ocr-check-calibration.md.
 BOX_TOO_BIG_RATIO = 3.0  # above this * page reference line height => box_too_big
 BOX_TOO_BIG_MARGINAL_RATIO = 2.0  # ...and above this => marginal, opt-in
-# The same fault read across the page. The ratio above is a HEIGHT measurement,
-# so a box that is the right height but far too wide passes it -- vol 11 page
-# 008 group 10, `KNOCK! / KNOCK!`, is 324px of box round 179px of lettering with
-# 140px of blank burst to the left, at a line height only 1.6x the page's -- and
-# on a stylized group it is never computed at all. Nothing else reads width from
-# above either: the fit check only asks whether the lettering is too wide for
-# the box, never the reverse.
-#
-# The lettering's own width comes from the engines' fragment quads in
-# `cleaned_box_texts`, which hug the ink. Not one engine's: a fragment box often
-# covers part of its own word (easyocr boxed the `INK!` of `BOINK!` and the `DO`
-# of `Y' DO?`, each with the full word as its text), so the union of BOTH
-# engines' fragments on the paired group is taken, and a group is judged only
-# when both contribute. Measured over the 112,114 groups that pass the gates
-# below: median 1.00, p99 1.08, p99.9 1.28; the stylized subset p99 1.21. Above
-# 1.5 there are 38, of which 19 are a box drawn round an adjacent balloon or
-# the whole panel, 14 are a punctuation tail or a drop capital the fragments
-# never box (`SO --`, `GEE!!!`), and 5 are a roomy sign box. Hence the same
-# two-band shape. See docs/ocr-check-calibration.md.
-BOX_TOO_WIDE_RATIO = 1.5  # box width over lettering width => box_too_big
-BOX_TOO_WIDE_MARGINAL_RATIO = 1.3  # ...and above this => marginal, opt-in
-# What makes a fragment quad usable as evidence of where the lettering is.
-FRAG_MIN_WIDTH_PX = 20  # smaller than this is a stray mark, not a word
-FRAG_MIN_HEIGHT_PX = 15
-# A fragment box narrower than this many pixels per letter per pixel of height
-# does not span its own text (`OUR BOOK SAYS MAN HASN'T MASTERED EVEN` in 83px)
-# and puts the whole group beyond judging. Real lettering sits at 0.46-0.92 for
-# 90% of the corpus's 578K fragments; 2.3% fall under 0.35.
-FRAG_MIN_CHAR_DENSITY = 0.35
-# The fragments must account for this share of the group's glyphs on at least
-# one engine, or their union is a lower bound on the lettering, not its extent.
-FRAG_COVERAGE_MIN = 0.8
-# ...and lie inside the group's text_box, else they describe some other box.
-FRAG_INSIDE_TOLERANCE_PX = 10
 _MODE_SMALLEST_SAMPLE = 2  # half-sample recursion stops here and averages the pair
 
 # ── Panel-overhang constants ──────────────────────────────────────────────────
@@ -216,14 +150,6 @@ _FIT_MEASURE_DRAW = ImageDraw.Draw(Image.new("RGB", (1, 1)))
 
 
 @dataclass(frozen=True)
-class PageLineHeights:
-    """Median implied line height for a page, in this engine and the other one."""
-
-    own: float | None
-    other: float | None
-
-
-@dataclass(frozen=True)
 class PageContext:
     """Which page/engine is being checked, and what the checks need about it.
 
@@ -236,16 +162,14 @@ class PageContext:
     fanta_page: str
     engine: str
     panel_boxes: PagePanelBoxes
-    line_heights: PageLineHeights
-    other_page_group: SpeechPageGroup | None
+    line_height: float | None
 
     @classmethod
     def build(
         cls,
         page_group: SpeechPageGroup,
         panel_boxes: PagePanelBoxes,
-        line_heights: PageLineHeights,
-        other_page_group: SpeechPageGroup | None,
+        line_height: float | None,
     ) -> "PageContext":
         """Derive the context from the page group being checked."""
         return cls(
@@ -254,24 +178,17 @@ class PageContext:
             fanta_page=page_group.fanta_page,
             engine=str(page_group.ocr_index),
             panel_boxes=panel_boxes,
-            line_heights=line_heights,
-            other_page_group=other_page_group,
+            line_height=line_height,
         )
 
 
 @dataclass(frozen=True)
 class MissingPrelim:
-    """A title's pages that have no prelim OCR file — a gap in the OCR data.
-
-    Split by how much is missing: a page with neither engine's file is OCR
-    that never ran, while a page missing only one engine's file is a
-    lopsided capture that engine agreement can never confirm.
-    """
+    """A title's pages that have no prelim OCR file: OCR that never ran on them."""
 
     volume: int
     title_str: str
-    pages_both: list[str]
-    pages_by_engine: dict[str, list[str]]
+    pages: list[str]
 
 
 @dataclass(frozen=True)
@@ -284,54 +201,15 @@ class UnreadablePrelim:
     reason: str
 
 
-def _build_missing_prelim(
-    volume: int, title_str: str, missing_by_page: dict[str, set[str]]
-) -> MissingPrelim:
-    """Fold {page: missing engines} into a MissingPrelim for one title."""
-    pages_both = sorted(p for p, engines in missing_by_page.items() if len(engines) > 1)
-    pages_by_engine: dict[str, list[str]] = defaultdict(list)
-    for page in sorted(missing_by_page):
-        engines = missing_by_page[page]
-        if len(engines) == 1:
-            pages_by_engine[next(iter(engines))].append(page)
-    return MissingPrelim(volume, title_str, pages_both, dict(pages_by_engine))
-
-
-@dataclass(frozen=True)
-class TitleAgreement:
-    """How many of a title's pages both engines read identically."""
-
-    agreed: int
-    total: int
-    volume: int = 0
-    title_str: str = ""
-
-    def with_title(self, volume: int, title_str: str) -> "TitleAgreement":
-        """Return a copy labelled with the title it belongs to."""
-        return TitleAgreement(self.agreed, self.total, volume, title_str)
-
-
-@dataclass(frozen=True)
-class MissingPanel:
-    """A panel one engine found speech in and the other did not."""
-
-    volume: int
-    fanta_page: str
-    panel_num: int
-    missing_in: str
-
-
 @dataclass(frozen=True)
 class FixFlags:
     """Which repairs a run is allowed to write. All off by default."""
 
     panel_nums: bool = False
     groups_order: bool = False
-    newlines: bool = False
     whitespace: bool = False
     dashes: bool = False
     ellipses: bool = False
-    boxes: bool = False
     padding: bool = False
 
     def any_enabled(self) -> bool:
@@ -340,11 +218,9 @@ class FixFlags:
             (
                 self.panel_nums,
                 self.groups_order,
-                self.newlines,
                 self.whitespace,
                 self.dashes,
                 self.ellipses,
-                self.boxes,
                 self.padding,
             )
         )
@@ -356,11 +232,8 @@ class LineHeightLimits:
 
     ``outlier`` and ``marginal`` are fractions of the page reference and read
     from below (too many lines); ``too_big`` and ``too_big_marginal`` are
-    multiples of it and read from above (a box far taller than its lettering);
-    ``too_wide`` and ``too_wide_marginal`` are multiples of the lettering's own
-    width, from the engines' fragments, and catch the oversize box the height
-    reading cannot. One ``include_marginal`` switch opens all three marginal
-    bands.
+    multiples of it and read from above (a box far taller than its lettering).
+    One ``include_marginal`` switch opens both marginal bands.
     """
 
     outlier: float = LINE_HEIGHT_OUTLIER_FRACTION
@@ -369,23 +242,6 @@ class LineHeightLimits:
     bimodal_ratio: float = LINE_HEIGHT_BIMODAL_RATIO
     too_big: float = BOX_TOO_BIG_RATIO
     too_big_marginal: float = BOX_TOO_BIG_MARGINAL_RATIO
-    too_wide: float = BOX_TOO_WIDE_RATIO
-    too_wide_marginal: float = BOX_TOO_WIDE_MARGINAL_RATIO
-
-
-@dataclass(frozen=True)
-class BoxAgreementLimits:
-    """When the engines' text_boxes count as disagreeing, and when to merge them.
-
-    The two are independent on purpose. ``iou_min`` decides only what is
-    *reported* as ``box_mismatch``. ``max_growth`` decides only what
-    ``--fix-boxes`` is willing to *merge*, as a multiple of the larger of the two
-    boxes it replaces; the fix runs on every pair the engines read identically,
-    not just the reported ones.
-    """
-
-    iou_min: float = BOX_IOU_MIN
-    max_growth: float = MAX_BOX_GROWTH
 
 
 @dataclass(frozen=True)
@@ -419,18 +275,14 @@ class LayoutIssue:
     """A text-level finding on one group, and what to tell the reviewer about it.
 
     The same shape as ``PanelIssue``. ``ratio`` is the number behind the
-    finding where there is one -- the line-height ratio, or the box-to-lettering
-    width ratio -- and ``note`` says which where the issue name alone does not:
-    ``box_too_big`` has two routes in. The registry checks leave both empty.
+    finding where there is one -- the line-height ratio. The registry checks
+    leave it and ``note`` empty.
     """
 
     issue_type: str
     note: str = ""
     ratio: float | None = None
 
-
-# The layout issues `--fix-newlines` must leave alone: a rewrap cannot shrink a box.
-_NO_TRANSPLANT_ISSUES: frozenset[str] = frozenset({"box_too_big", "box_too_big_marginal"})
 
 # One queue entry per group carries the group's most severe issue; this is
 # that order, worst first. Types not listed (the dismissable cosmetic ones)
@@ -446,9 +298,9 @@ _QUEUE_SEVERITY: tuple[str, ...] = (
     # sent to look at. Vol 27 page 138 had six invalid types and offered five.
     "invalid_type",
     "empty_text",
-    # Ahead of everything below it because it invalidates them: the cross-engine
-    # checks pair a panel's groups positionally, and a queue entry pointing at
-    # a group id a renumber is about to change points at the wrong group.
+    # Ahead of everything below it because it invalidates them: a queue entry
+    # pointing at a group id a renumber is about to change points at the wrong
+    # group.
     "groups_out_of_order",
     "panel_unassigned",
     # Same fault as `panel_unassigned`, and the panel it belongs in is known;
@@ -470,8 +322,7 @@ _QUEUE_SEVERITY: tuple[str, ...] = (
     "too_many_lines_marginal",
     # The box is several times too tall for its lettering. Only one layout issue
     # fires per group, so its place here matters only against the blocks above
-    # and below: a concrete geometry fault on this group, ahead of the
-    # cross-engine comparisons for the same reason box_outside_panel is.
+    # and below: a concrete geometry fault on this group.
     "box_too_big",
     "box_too_big_marginal",
     # Read off the page image, and only with --check-padding. Below the oversize
@@ -481,16 +332,6 @@ _QUEUE_SEVERITY: tuple[str, ...] = (
     TOO_TIGHT_ISSUE,
     TOO_LOOSE_ISSUE,
     TOO_TIGHT_DEEP_ISSUE,
-    # The cross-engine block. A box disagreement is a concrete geometry fault and
-    # is worth seeing ahead of a text diff; an attribute difference is the least
-    # urgent of the set. "box_mismatch" and "text_mismatch" cannot both fire on
-    # one pair — the box check only runs where the two readings are identical —
-    # so their order only matters against the checks above.
-    "box_mismatch",
-    "text_mismatch",
-    "attrs_mismatch",
-    "only_in_easy",
-    "only_in_paddle",
 )
 
 
@@ -534,25 +375,6 @@ def _format_page_ranges(fanta_pages: list[str]) -> str:
     return ", ".join(run[0] if len(run) == 1 else f"{run[0]}-{run[-1]}" for run in runs)
 
 
-def _print_missing_panels(all_missing_panels: list[MissingPanel]) -> None:
-    """List panels one engine found speech in and the other did not."""
-    if not all_missing_panels:
-        return
-
-    by_page: dict[tuple[int, str], list[MissingPanel]] = defaultdict(list)
-    for entry in all_missing_panels:
-        by_page[(entry.volume, entry.fanta_page)].append(entry)
-
-    print()
-    print(f"Panels seen by only one engine — {len(all_missing_panels)}:")
-    for volume, fanta_page in sorted(by_page):
-        parts = [
-            f"panel {m.panel_num} (none in {m.missing_in})"
-            for m in sorted(by_page[(volume, fanta_page)], key=lambda m: m.panel_num)
-        ]
-        print(f"  Vol {volume:>2}  page {fanta_page}: {', '.join(parts)}")
-
-
 POINT_COORDS = 2
 
 
@@ -568,7 +390,7 @@ def _rotated_frame_wh(group: dict) -> tuple[int, int] | None:
     The group's ``text_box`` is always axis-aligned, so for angled lettering
     it is inflated in both dimensions and the fit check derives a font size
     far larger than the art's — 'HOORAY!' on a slant reads as a 112px-tall
-    single line. The OCR engines' fragment quads in ``cleaned_box_texts`` do
+    single line. The OCR fragment quads in ``cleaned_box_texts`` do
     follow the angle; when their median baseline angle is past the axis
     threshold, measure the text in that frame instead: rotate every fragment
     corner back by the angle and take the bounding box.
@@ -740,8 +562,8 @@ def _text_fits_in_wh(  # noqa: C901
 def _plain(group: dict) -> str:
     """Return the group's ai_text with emphasis markup removed and outer space trimmed.
 
-    Every measurement in this module -- width fit, line height, the cross-engine
-    similarity ratio -- is about the lettering, so all of them read through here.
+    Every measurement in this module -- width fit, line height -- is about the
+    lettering, so all of them read through here.
     Measuring the marked-up string instead would count ``[b]`` as six characters
     of text and report boxes as overfull that are not.
     """
@@ -829,135 +651,6 @@ def _implied_line_height(group: dict) -> float | None:
     return box_h / n_lines
 
 
-def _glyphs(text: str) -> str:
-    """Return *text* without its whitespace: the characters that take up width."""
-    return re.sub(r"\s+", "", text)
-
-
-def _usable_fragment_quads(group: dict) -> tuple[list[PointList], str] | None:
-    """Return the group's OCR fragment quads that can say where its lettering is.
-
-    The quads and their texts joined, or None when the group cannot be judged
-    from its fragments at all.
-
-    Stray marks -- under ``FRAG_MIN_WIDTH_PX`` by ``FRAG_MIN_HEIGHT_PX`` -- are
-    dropped. A fragment far narrower than its own text
-    (``FRAG_MIN_CHAR_DENSITY``) disqualifies the whole group rather than just
-    itself: a box that does not span its word says nothing about where the word
-    ends, and there is no telling which of its neighbours do. Vol 18 page 018
-    group 10 carries ``OUR BOOK SAYS MAN HASN'T MASTERED EVEN`` in an 83px box.
-    """
-    quads: list[PointList] = []
-    texts: list[str] = []
-    for fragment in (group.get("cleaned_box_texts") or {}).values():
-        quad = fragment.get("text_box") or []
-        if text_box_problem(quad, axis_aligned=False) is not None:
-            continue
-        x0, y0, x1, y1 = points_bbox(quad)
-        width, height = x1 - x0, y1 - y0
-        if width < FRAG_MIN_WIDTH_PX or height < FRAG_MIN_HEIGHT_PX:
-            continue
-        text = fragment.get("text_frag") or ""
-        n_letters = sum(c.isalnum() for c in text)
-        if n_letters and width / (n_letters * height) < FRAG_MIN_CHAR_DENSITY:
-            return None
-        quads.append(quad)
-        texts.append(text)
-    return quads, "".join(texts)
-
-
-def _fragment_coverage(fragment_text: str, ai_text: str) -> float:
-    """Return the share of the group's glyphs that its fragments' texts account for."""
-    n_glyphs = len(_glyphs(ai_text))
-    return len(_glyphs(fragment_text)) / n_glyphs if n_glyphs else 0.0
-
-
-def _quad_set(quads: list[PointList]) -> set[tuple[tuple[float, float], ...]]:
-    """Return the quads as a set, rounded so two copies of one reading compare equal."""
-    return {tuple((round(x, 1), round(y, 1)) for x, y in quad) for quad in quads}
-
-
-def _paired_fragment_quads(
-    group: dict, other_page_group: SpeechPageGroup | None
-) -> list[PointList] | None:
-    """Return the usable fragment quads of the group AND of its pair on the other engine.
-
-    Both engines or nothing. Either engine alone routinely boxes part of a word
-    while reading all of it -- easyocr boxed the ``INK!`` of ``BOINK!`` with
-    ``BOINK!`` as the fragment's text -- so a one-engine union stops short and
-    flags a box that is right; read against the art it did so on ten of eleven
-    cleaned-volume hits, and requiring both engines removed every one.
-
-    None when either side has no usable fragments (``_usable_fragment_quads``,
-    which also covers hand-added groups), when ``_find_matching_group`` finds
-    no pair, or when the fragments' texts cover under ``FRAG_COVERAGE_MIN`` of
-    the group's glyphs on both engines -- the union is then a lower bound on the
-    lettering, not its extent.
-
-    None too when the pair's fragments are a copy of this group's, to the
-    coordinate. 1,580 paired groups carry the same fragment set on both
-    engines -- the editor's Copy In seeds a group with the source's fields, and
-    the added-original pages of vol 1 were captured once -- and a copy is one
-    reading, not two: vol 1 page 261 group 11 ``HE LEFT HIS MOTOR / RUNNING.``
-    is a right box over a fragment that stops short of its line, and with the
-    same fragment on both sides it was the one flag the corroboration rule let
-    through on a box a reviewer had passed.
-    """
-    own = _usable_fragment_quads(group)
-    if not own or not own[0]:
-        return None
-    other = _find_matching_group(group, other_page_group)
-    theirs = _usable_fragment_quads(other) if other is not None else None
-    if not theirs or not theirs[0]:
-        return None
-    if _quad_set(own[0]) == _quad_set(theirs[0]):
-        return None
-
-    ai_text = _plain(group)
-    coverage = max(_fragment_coverage(own[1], ai_text), _fragment_coverage(theirs[1], ai_text))
-    if coverage < FRAG_COVERAGE_MIN:
-        return None
-    return own[0] + theirs[0]
-
-
-def _box_to_lettering_width_ratio(
-    group: dict, other_page_group: SpeechPageGroup | None
-) -> tuple[float, int] | None:
-    """Return how many times wider the group's text_box is than the lettering inside it.
-
-    (ratio, fragment count), or None when the group cannot be judged.
-
-    The lettering's extent is the axis-aligned union of ``_paired_fragment_quads``.
-    A union that reaches outside the text_box by more than
-    ``FRAG_INSIDE_TOLERANCE_PX`` means the fragments belong to some other box
-    (vol 18 page 152 group 0's sit 500px away from it) and is not judged. Past
-    that gate the ratio is at least about 1.0 and reads as the padding round the
-    ink.
-
-    Width only. The same union read for height is dominated by ordinary balloon
-    padding -- a one-line box is routinely 1.5-1.9x its glyphs' height -- and
-    the height reading belongs to ``_line_height_ratio`` in any case.
-    """
-    text_box = group.get("text_box") or []
-    quads = _paired_fragment_quads(group, other_page_group)
-    if quads is None or text_box_problem(text_box) is not None:
-        return None
-
-    box_x0, box_y0, box_x1, box_y1 = points_bbox(text_box)
-    ink_x0, ink_y0, ink_x1, ink_y1 = points_bbox([point for quad in quads for point in quad])
-    tolerance = FRAG_INSIDE_TOLERANCE_PX
-    outside = (
-        ink_x0 < box_x0 - tolerance
-        or ink_y0 < box_y0 - tolerance
-        or ink_x1 > box_x1 + tolerance
-        or ink_y1 > box_y1 + tolerance
-    )
-    ink_width = ink_x1 - ink_x0
-    if outside or ink_width <= 0:
-        return None
-    return (box_x1 - box_x0) / ink_width, len(quads)
-
-
 def _half_sample_mode(values: list[float]) -> float:
     """Return the centre of the densest cluster in *values*.
 
@@ -1040,101 +733,6 @@ def _line_height_ratio(group: dict, page_median: float | None) -> float | None:
     return line_height / page_median
 
 
-def _is_line_height_outlier(
-    group: dict, page_median: float | None, fraction: float = LINE_HEIGHT_OUTLIER_FRACTION
-) -> bool:
-    """Whether the group's lines are packed far tighter than the page norm."""
-    ratio = _line_height_ratio(group, page_median)
-    return ratio is not None and ratio < fraction
-
-
-def _layout_ok(
-    group: dict,
-    fanta_page: str,
-    page_median: float | None,
-    fraction: float = LINE_HEIGHT_OUTLIER_FRACTION,
-) -> bool:
-    """Whether a group's text both fits its box and is wrapped like the page norm."""
-    return _group_text_fits(group, fanta_page) and not _is_line_height_outlier(
-        group, page_median, fraction
-    )
-
-
-def _apply_line_pattern(source_text: str, pattern_text: str) -> str:
-    """Re-wrap source_text so each line holds the same word count as pattern_text.
-
-    Duplicated from EditorApp._apply_line_pattern in kivy_editor.py — inlined
-    here to avoid importing Kivy just for a 15-line text helper.
-    """
-    pattern_lines = pattern_text.rstrip("\n").split("\n")
-    line_counts = [len(ln.split()) for ln in pattern_lines]
-
-    words = source_text.split()
-    if not words:
-        return ""
-
-    out: list[str] = []
-    i = 0
-    last_idx = len(line_counts) - 1
-    for idx, count in enumerate(line_counts):
-        if idx == last_idx:
-            # Only if there are words left for it. A donor with more lines than
-            # the source has words would otherwise end the result in "\n", and
-            # that empty line drags the group's implied line height down —
-            # inflating n_lines for every later measurement, until a
-            # --fix-whitespace pass strips it again and the file flip-flops.
-            if i < len(words):
-                out.append(" ".join(words[i:]))
-            break
-        if i >= len(words):
-            break
-        out.append(" ".join(words[i : i + count]))
-        i += count
-    return "\n".join(out)
-
-
-def _find_matching_group(
-    group: dict,
-    other_page_group: SpeechPageGroup | None,
-    min_ratio: float = MIN_MATCH_RATIO,
-) -> dict | None:
-    """Best-matching group in the other engine, restricted to same panel_num.
-
-    Returns the other engine's json_group dict, or None if no candidate clears
-    min_ratio. Pairs by best similarity ratio, unlike the positional pairing
-    in ``_check_engine_agreement`` — a transplant donor has to be the right
-    text, not just the text in the right position.
-    """
-    if other_page_group is None:
-        return None
-
-    panel_num = int(group.get("panel_num", -1))
-    ai_text = _plain(group)
-    if not ai_text:
-        return None
-
-    other_groups = other_page_group.speech_page_json.get("groups", {})
-
-    best_ratio = 0.0
-    best_group: dict | None = None
-    for other in other_groups.values():
-        if int(other.get("panel_num", -1)) != panel_num:
-            continue
-        other_text = _plain(other)
-        if not other_text:
-            continue
-        ratio = SequenceMatcher(None, ai_text, other_text).ratio()
-        if ratio > best_ratio:
-            best_ratio = ratio
-            best_group = other
-
-    return best_group if best_ratio >= min_ratio else None
-
-
-def _other_ocr_type(ocr_type: OcrTypes) -> OcrTypes:
-    return OcrTypes.PADDLEOCR if ocr_type == OcrTypes.EASYOCR else OcrTypes.EASYOCR
-
-
 def _reading_order_key(group: dict) -> tuple[float, float, float]:
     """Return ``_group_sort_key``'s position for a group, tolerating a bad box.
 
@@ -1152,32 +750,6 @@ def _reading_order_key(group: dict) -> tuple[float, float, float]:
     if text_box_problem(group.get("text_box")) is not None:
         return math.inf, math.inf, math.inf
     return _group_sort_key(group)
-
-
-def _groups_by_panel(json_groups: dict) -> dict[int, list[tuple[str, dict]]]:
-    """Group ``(group_id, group)`` by panel_num, in reading order within a panel.
-
-    The group dict rather than just its text, because the cross-engine checks
-    compare the box and the attributes too; the text comes back out via
-    ``_plain``.
-
-    Read from the live JSON rather than ``SpeechPageGroup.speech_groups``, which
-    is built at load time and would not see fixes applied earlier in this pass.
-
-    Ordered spatially — the same key ``renumber_groups()`` numbers by — and not
-    by group id. The ids are only in reading order once a renumber has run, and
-    that runs only under ``--fix-groups-order``, which the documented roll-call
-    invocation does not pass. ``_check_engine_agreement`` pairs these lists
-    positionally, so trusting stale ids there offsets every pair in a panel and
-    reports a ``text_mismatch`` on each — naming nothing that would let the
-    reviewer see the real fault. Groups whose ids *are* stale are reported
-    separately, as ``groups_out_of_order``.
-    """
-    by_panel: dict[int, list[tuple[str, dict]]] = defaultdict(list)
-    for group_id, group in sorted(json_groups.items(), key=lambda kv: _reading_order_key(kv[1])):
-        if _plain(group):
-            by_panel[int(group.get("panel_num", -1))].append((group_id, group))
-    return by_panel
 
 
 def _out_of_order_group(json_groups: dict) -> tuple[str, str] | None:
@@ -1224,10 +796,8 @@ def _panel_num_gap(
     The groups on a page should occupy panels 1..n with nothing skipped. A
     skipped panel is either a panel whose lettering was never grouped, or a run
     of groups filed under the wrong panel — neither of which any other check
-    sees. ``panel_num_mismatch`` needs the box to sit wholly inside a different
-    *real* panel, and the cross-engine ``MissingPanel`` only fires when the two
-    engines disagree; a page where both engines skip the same panel is silent
-    today.
+    sees: ``panel_num_mismatch`` needs the box to sit wholly inside a different
+    *real* panel.
 
     Bounded above by the highest panel that *has* text, not by the page's panel
     count: a story that ends on a wordless panel is ordinary Barks and is not a
@@ -1370,12 +940,11 @@ def _prelim_backup_file(ocr_file: Path) -> Path:
 class OcrChecker:
     """Checks prelim OCR JSON files for issues and writes a kivy-editor queue file."""
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         comics_database: ComicsDatabase,
         fixes: FixFlags | None = None,
         line_height_limits: LineHeightLimits | None = None,
-        box_limits: BoxAgreementLimits | None = None,
         overhang_limits: PanelOverhangLimits | None = None,
         *,
         check_padding: bool = False,
@@ -1387,7 +956,6 @@ class OcrChecker:
         self._check_padding = check_padding or self._fixes.padding
         self._page_gray: tuple[tuple[int, str], np.ndarray | None] | None = None
         self._limits = line_height_limits or LineHeightLimits()
-        self._boxes = box_limits or BoxAgreementLimits()
         self._overhang = overhang_limits or PanelOverhangLimits()
         self._speech_groups = SpeechGroups(comics_database)
         self._title_panel_boxes = TitlePanelBoxes(self._comics_database)
@@ -1410,19 +978,14 @@ class OcrChecker:
 
         all_issues: list[IssueFound] = []
         all_missing: list[MissingPrelim] = []
-        all_missing_panels: list[MissingPanel] = []
 
         for title_str in title_list:
             print("-" * 80)
             title = STR_TITLE_TO_ENUM[title_str]
             volume = self._comics_database.get_fanta_volume_int(title_str)
-            page_groups, missing_by_page = self._easyocr_pages(title)
-            if missing_by_page:
-                all_missing.append(_build_missing_prelim(volume, title_str, missing_by_page))
-
-            pages: dict[str, dict[OcrTypes, SpeechPageGroup]] = defaultdict(dict)
-            for pg in page_groups:
-                pages[pg.fanta_page][pg.ocr_index] = pg
+            pages, missing_pages = self._title_pages(title)
+            if missing_pages:
+                all_missing.append(MissingPrelim(volume, title_str, missing_pages))
 
             if not pages:
                 # Nothing of this title's own to check. The synthetic "All
@@ -1437,7 +1000,7 @@ class OcrChecker:
 
             page_panel_boxes = self._title_panel_boxes.get_page_panel_boxes(title)
 
-            title_issues, missing_panels, _agreement, passes = self._check_title_to_convergence(
+            title_issues, passes = self._check_title_to_convergence(
                 title_str, pages, page_panel_boxes
             )
             if passes > 1:
@@ -1451,120 +1014,76 @@ class OcrChecker:
                 print(f'  No issues in "{title_str}" (Vol. {volume}).')
 
             all_issues.extend(title_issues)
-            all_missing_panels.extend(missing_panels)
 
         self._print_issues_summary(all_issues)
-        _print_missing_panels(all_missing_panels)
         self._print_missing_prelims(all_missing)
         self._write_queue_file(all_issues, output_file)
 
     # ── Per-title passes ──────────────────────────────────────────────────────
 
-    def _easyocr_pages(self, title: Titles) -> tuple[list[SpeechPageGroup], dict[str, set[str]]]:
-        """Return a title's easyocr page groups, and its pages with no easyocr file.
+    def _title_pages(self, title: Titles) -> tuple[dict[str, SpeechPageGroup], list[str]]:
+        """Return a title's page groups keyed by page, and its pages with no prelim file.
 
-        One engine. Since the prelim repo's `two-engines-final` tag (2026-12-14)
-        the easyocr file is the only copy of a page that is edited, so it is the
-        only one checked, fixed or reported missing. Every cross-engine path
-        below (the transplant donor, the --fix-boxes merge, the agreement count)
-        then has one variant in hand and does nothing; that code goes with the
-        rest of the two-engine code.
+        One engine: since the prelim repo's `two-engines-final` tag (2026-12-14)
+        the easyocr file is the only copy of a page, and the shared library
+        hands back that one file per page.
         """
-        page_groups = [
-            pg
+        pages = {
+            pg.fanta_page: pg
             for pg in self._speech_groups.get_speech_page_groups(title, skip_missing=True)
-            if pg.ocr_index == OcrTypes.EASYOCR
-        ]
-        missing_by_page: dict[str, set[str]] = defaultdict(set)
-        for m in self._speech_groups.get_missing_prelim_pages(title):
-            if m.ocr_index == OcrTypes.EASYOCR:
-                missing_by_page[m.fanta_page].add(str(m.ocr_index))
-        return page_groups, missing_by_page
+        }
+        missing = sorted(
+            {m.fanta_page for m in self._speech_groups.get_missing_prelim_pages(title)}
+        )
+        return pages, missing
 
     def _check_title_to_convergence(
         self,
         title_str: str,
-        pages: dict[str, dict[OcrTypes, SpeechPageGroup]],
+        pages: dict[str, SpeechPageGroup],
         page_panel_boxes: TitlePagesPanelBoxes,
-    ) -> tuple[list[IssueFound], list[MissingPanel], TitleAgreement, int]:
+    ) -> tuple[list[IssueFound], int]:
         """Re-run the check pass until one applies no fixes.
 
-        Returns (issues, missing_panels, agreement, passes).
+        Returns (issues, passes).
 
-        A fix can supply exactly the donor another group was waiting on — pages
-        are checked and saved in order, so a group never sees a donor repaired
-        later in the same pass. Repeating until nothing changes lets those
-        knock-on fixes land in one invocation. Only the final pass's issues are
-        returned; earlier passes list issues that were then fixed.
+        One fix can expose another -- a renumber changes which group a later
+        check anchors on -- so repeating until nothing changes lets the knock-on
+        fixes land in one invocation. Only the final pass's issues are returned;
+        earlier passes list issues that were then fixed.
         """
-        result = self._check_title_pages(pages, page_panel_boxes)
+        issues, there_were_fixes = self._check_title_pages(pages, page_panel_boxes)
         passes = 1
-        while result[-1] and passes < MAX_FIX_PASSES:
+        while there_were_fixes and passes < MAX_FIX_PASSES:
             passes += 1
-            result = self._check_title_pages(pages, page_panel_boxes)
+            issues, there_were_fixes = self._check_title_pages(pages, page_panel_boxes)
 
-        title_issues, missing_panels, agreement, there_were_fixes = result
         if there_were_fixes:
             logger.warning(
                 f'"{title_str}": still applying fixes after {MAX_FIX_PASSES} passes.'
                 f" Giving up — re-run to continue."
             )
 
-        return title_issues, missing_panels, agreement, passes
+        return issues, passes
 
     def _check_title_pages(
         self,
-        pages: dict[str, dict[OcrTypes, SpeechPageGroup]],
+        pages: dict[str, SpeechPageGroup],
         page_panel_boxes: TitlePagesPanelBoxes,
-    ) -> tuple[list[IssueFound], list[MissingPanel], TitleAgreement, bool]:
+    ) -> tuple[list[IssueFound], bool]:
         """One full pass over a title's pages.
 
-        Returns (issues, missing_panels, agreement, any_fixes_applied).
+        Returns (issues, any_fixes_applied).
         """
         issues: list[IssueFound] = []
-        missing_panels: list[MissingPanel] = []
-        agreed = 0
         any_fixes = False
-
         for fanta_page in sorted(pages):
-            variants = pages[fanta_page]
-            for ocr_index, page_group in variants.items():
-                other = variants.get(_other_ocr_type(ocr_index))
-                page_issues, there_were_fixes = self._check_page_group(
-                    page_group, page_panel_boxes, other
-                )
-                issues.extend(page_issues)
-                if there_were_fixes:
-                    any_fixes = True
-
-            # Once per page, after both engines have had their fixes applied.
-            # A page with no panel boxes is skipped by every per-engine fixer
-            # (see _check_page_group); the merge honours the same skip, since
-            # writing to a page the log has just called skipped -- and one that
-            # --fix-groups-order will not renumber if the merge reorders it --
-            # is not what the operator was told.
-            merge_boxes = self._fixes.boxes and fanta_page in page_panel_boxes.pages
-            pair_issues, pair_missing, agree, merged_engines = self._check_engine_agreement(
-                variants, merge_boxes
+            page_issues, there_were_fixes = self._check_page_group(
+                pages[fanta_page], page_panel_boxes
             )
-            issues.extend(pair_issues)
-            missing_panels.extend(pair_missing)
-            agreed += agree
-            if merged_engines:
-                # Saved here rather than in _check_page_group: the merge writes
-                # from a decision about both engines, and the per-engine save
-                # has already been and gone for this page. Only the engines
-                # whose box actually changed are written; on a nested pair the
-                # outer box was already the union, and rewriting that file
-                # would cost a timestamped backup for a byte-identical save.
-                any_fixes = True
-                for engine in merged_engines:
-                    page_group = variants[engine]
-                    page_group.save_json(
-                        backup_file=_prelim_backup_file(page_group.ocr_prelim_groups_json_file)
-                    )
-
-        return issues, missing_panels, TitleAgreement(agreed, len(pages)), any_fixes
+            issues.extend(page_issues)
+            any_fixes = any_fixes or there_were_fixes
+        return issues, any_fixes
 
     # ── Per-page / per-group checks ───────────────────────────────────────────
 
@@ -1572,9 +1091,8 @@ class OcrChecker:
         self,
         page_group: SpeechPageGroup,
         page_panel_boxes: TitlePagesPanelBoxes,
-        other_page_group: SpeechPageGroup | None = None,
     ) -> tuple[list[IssueFound], bool]:
-        """Check one page/engine, applying any enabled fixes.
+        """Check one page, applying any enabled fixes.
 
         Returns (issues, there_were_fixes).
         """
@@ -1613,16 +1131,7 @@ class OcrChecker:
         context = PageContext.build(
             page_group,
             panel_boxes=panel_boxes,
-            line_heights=PageLineHeights(
-                own=_page_median_line_height(json_groups, self._limits.bimodal_ratio),
-                other=_page_median_line_height(
-                    other_page_group.speech_page_json.get("groups", {})
-                    if other_page_group is not None
-                    else {},
-                    self._limits.bimodal_ratio,
-                ),
-            ),
-            other_page_group=other_page_group,
+            line_height=_page_median_line_height(json_groups, self._limits.bimodal_ratio),
         )
 
         issues.extend(self._order_issue(context, json_groups))
@@ -1650,9 +1159,7 @@ class OcrChecker:
 
         One entry per page/engine, on the first group that is out of place.
         Nothing else here would say so: ``--fix-groups-order`` silently repairs
-        it when it is passed, and the checks say nothing at all when it is not,
-        while the cross-engine comparison quietly depends on the ordering being
-        right.
+        it when it is passed, and the checks say nothing at all when it is not.
 
         Args:
             context: The page being checked.
@@ -1792,10 +1299,9 @@ class OcrChecker:
             if not there_were_fixes:
                 # The fixer writes only under --fix-panel-nums; without it the
                 # group keeps panel_num -1. Nothing downstream would name it:
-                # `panel_unassigned` covers the unfixable case only, and
-                # _groups_by_panel files -1 under a panel the cross-engine
-                # checks skip. Left as it was, the groups the tool has
-                # positively diagnosed were the ones it dropped from the queue.
+                # `panel_unassigned` covers the unfixable case only. Left as it
+                # was, the groups the tool has positively diagnosed were the
+                # ones it dropped from the queue.
                 add("panel_num_fixable", extra_note=f"panel_num should be {panel_num}")
         elif panel_issue := self._panel_issue(group, panel_num_state, panel_num, context):
             add(panel_issue.issue_type, panel_issue.ratio, panel_issue.note)
@@ -1813,7 +1319,7 @@ class OcrChecker:
         return issues, there_were_fixes
 
     def _gray_page(self, context: PageContext) -> np.ndarray | None:
-        """Return the page image as grayscale, loaded once for both engines.
+        """Return the page image as grayscale, loaded once per page.
 
         None, with a warning, when the image cannot be read: the padding check is
         then skipped for the page rather than ending the run.
@@ -1848,7 +1354,7 @@ class OcrChecker:
         gray = self._gray_page(context)
         if gray is None:
             return None, False
-        verdict = judge_padding(gray, group, context.line_heights.own)
+        verdict = judge_padding(gray, group, context.line_height)
         if verdict is None or verdict.issue_type is None:
             return None, False
         if verdict.issue_type == TOO_TIGHT_DEEP_ISSUE and not self._limits.include_marginal:
@@ -1892,7 +1398,8 @@ class OcrChecker:
         if skip_layout:
             return found, False
 
-        layout_fixed, layout_issue = self._check_text_layout(group, group_id, context)
+        layout_fixed = False
+        layout_issue = self._check_text_layout(group, context)
         if layout_issue is not None:
             found.append(layout_issue)
         if self._check_padding:
@@ -1961,288 +1468,14 @@ class OcrChecker:
             outside,
         )
 
-    # ── Cross-engine agreement ────────────────────────────────────────────────
-
-    def _check_engine_agreement(
-        self,
-        variants: dict[OcrTypes, SpeechPageGroup],
-        merge_boxes: bool,
-    ) -> tuple[list[IssueFound], list[MissingPanel], bool, set[OcrTypes]]:
-        """Compare the two engines for one page.
-
-        Returns (issues, missing, agree, merged_engines). ``merged_engines`` is
-        the engines whose ``text_box`` the one repair made from here rewrote --
-        the ``--fix-boxes`` merge, which needs both engines in hand and so
-        cannot live in ``_check_page_group``. ``merge_boxes`` is whether that
-        merge may run on this page at all; the caller folds the flag and
-        whether the page can be fixed together.
-
-        Runs **once per page**, not once per engine — the callers loop over
-        engines, and doing this there would report every mismatch twice.
-
-        Two levels of comparison, kept apart on purpose:
-
-        - **How the page was read** — which panels hold groups, and what those
-          groups say. ``only_in_easy``, ``only_in_paddle``, ``text_mismatch``.
-        - **What is recorded about a group both engines read identically** —
-          where its box sits (``box_mismatch``) and what its other fields say
-          (``attrs_mismatch``).
-
-        Both engines reading a page the same way is the strongest evidence the
-        page is right, so ``agree`` is what the completion metric counts — and it
-        counts **only the first level**. The second is reported and queued like
-        any other issue but deliberately kept out of the metric: a stale
-        ``speaker_reviewed_date`` is worth fixing and says nothing about whether
-        the page was read correctly. Folding it in would take engine agreement
-        from 70% to 24% overnight and make every historical figure incomparable.
-        Do not simplify this back to ``not issues``.
-        """
-        easy = variants.get(OcrTypes.EASYOCR)
-        paddle = variants.get(OcrTypes.PADDLEOCR)
-        if easy is None or paddle is None:
-            return [], [], False, set()
-
-        easy_panels = _groups_by_panel(easy.speech_page_json.get("groups", {}))
-        paddle_panels = _groups_by_panel(paddle.speech_page_json.get("groups", {}))
-
-        reading_issues: list[IssueFound] = []
-        record_issues: list[IssueFound] = []
-        missing: list[MissingPanel] = []
-        merged_engines: set[OcrTypes] = set()
-        volume, fanta_page = easy.fanta_vol, easy.fanta_page
-
-        def issue(  # noqa: ANN202, PLR0913
-            engine: str,
-            group_id: str,
-            issue_type: str,
-            panel: int,
-            text: str,
-            ratio: float | None = None,
-            notes: str = "",
-        ):
-            return IssueFound(
-                volume=volume,
-                fanta_page=fanta_page,
-                engine=engine,
-                group_id=group_id,
-                issue_type=issue_type,
-                panel_num=panel,
-                text=text,
-                notes=notes,
-                ratio=ratio,
-            )
-
-        # panel -1 is not a panel: unassigned groups are already reported
-        # per-group as panel_unassigned, and counting them here as a missing
-        # panel would block the page from ever agreeing.
-        for panel in sorted((set(easy_panels) | set(paddle_panels)) - {-1}):
-            in_easy, in_paddle = easy_panels.get(panel, []), paddle_panels.get(panel, [])
-            if not in_easy or not in_paddle:
-                missing.append(
-                    MissingPanel(
-                        volume,
-                        fanta_page,
-                        panel,
-                        str(OcrTypes.EASYOCR) if not in_easy else str(OcrTypes.PADDLEOCR),
-                    )
-                )
-                continue
-
-            for easy_item, paddle_item in zip_longest(in_easy, in_paddle):
-                if easy_item is None:
-                    gid, group = paddle_item
-                    reading_issues.append(
-                        issue(str(OcrTypes.PADDLEOCR), gid, "only_in_paddle", panel, _plain(group))
-                    )
-                    continue
-                if paddle_item is None:
-                    gid, group = easy_item
-                    reading_issues.append(
-                        issue(str(OcrTypes.EASYOCR), gid, "only_in_easy", panel, _plain(group))
-                    )
-                    continue
-
-                easy_id, easy_group = easy_item
-                paddle_id, paddle_group = paddle_item
-                easy_text, paddle_text = _plain(easy_group), _plain(paddle_group)
-
-                if easy_text != paddle_text:
-                    reading_issues.append(
-                        issue(
-                            str(OcrTypes.EASYOCR),
-                            easy_id,
-                            "text_mismatch",
-                            panel,
-                            easy_text,
-                            SequenceMatcher(None, easy_text, paddle_text).ratio(),
-                        )
-                    )
-                    # The pair may simply be mis-paired — positional pairing does
-                    # not guarantee these are the same lettering — so a box or
-                    # attribute verdict on it would be measuring nothing.
-                    continue
-
-                pair_issues, pair_merged = self._compare_matched_pair(
-                    easy_group, paddle_group, panel, easy_id, paddle_id, issue, merge_boxes
-                )
-                record_issues.extend(pair_issues)
-                merged_engines |= pair_merged
-
-        return (
-            reading_issues + record_issues,
-            missing,
-            not reading_issues and not missing,
-            merged_engines,
-        )
-
-    def _compare_matched_pair(  # noqa: PLR0913
-        self,
-        easy_group: dict,
-        paddle_group: dict,
-        panel: int,
-        easy_id: str,
-        paddle_id: str,
-        issue: Callable[..., IssueFound],
-        merge_boxes: bool,
-    ) -> tuple[list[IssueFound], set[OcrTypes]]:
-        """Box and attribute checks for one pair the two engines read identically.
-
-        Returns (issues, engines whose text_box the merge rewrote).
-
-        Reported against easyocr, as ``text_mismatch`` is, so a group's whole
-        cross-engine story sits on one queue entry. The paddleocr group id goes
-        in the notes because the two engines number their groups independently —
-        without it, the entry names a group the reviewer cannot find in the other
-        pane.
-        """
-        found: list[IssueFound] = []
-        merged: set[OcrTypes] = set()
-        text = _plain(easy_group)
-        other = f"paddleocr group {paddle_id}"
-
-        iou = box_iou(easy_group.get("text_box") or [], paddle_group.get("text_box") or [])
-        acknowledged = is_acknowledged(easy_group, BOX_MISMATCH_ISSUE) or is_acknowledged(
-            paddle_group, BOX_MISMATCH_ISSUE
-        )
-        if iou is not None and not acknowledged:
-            # An acknowledged box_mismatch is neither reported nor merged, for
-            # the same reason _apply_text_fixes honours a dismissal: otherwise
-            # the next --fix run would quietly undo the judgement the user made
-            # in the editor -- and a box tightened by hand on one engine is
-            # exactly what the merge would re-inflate.
-            #
-            # Otherwise merge first, then report only what the merge would not
-            # take. The two thresholds are deliberately independent:
-            # --box-iou-min decides what a *human* is told about, --max-box-growth
-            # decides what the fix is willing to do. Merging only the pairs
-            # already below --box-iou-min answered the wrong question -- those
-            # are the 0.5% where the engines boxed different lettering, while the
-            # reconciling that actually costs review time is the few pixels of
-            # padding on the other 99.5%. A refusal is reported whatever the IoU,
-            # so that a run with a tightened --max-box-growth cannot leave a pair
-            # both unmerged and unlisted.
-            refusal = ""
-            if merge_boxes:
-                merged, refusal = self._merge_pair_boxes(easy_group, paddle_group, easy_id)
-            if not merged and (refusal or iou < self._boxes.iou_min):
-                found.append(
-                    issue(
-                        str(OcrTypes.EASYOCR),
-                        easy_id,
-                        BOX_MISMATCH_ISSUE,
-                        panel,
-                        text,
-                        iou,
-                        f"{other}; text_box IoU {iou:.2f}{refusal}",
-                    )
-                )
-
-        if differing := differing_attrs(easy_group, paddle_group):
-            found.append(
-                issue(
-                    str(OcrTypes.EASYOCR),
-                    easy_id,
-                    "attrs_mismatch",
-                    panel,
-                    text,
-                    None,
-                    f"{other}; differs on {', '.join(differing)}",
-                )
-            )
-
-        return found, merged
-
-    def _merge_pair_boxes(
-        self, easy_group: dict, paddle_group: dict, easy_id: str
-    ) -> tuple[set[OcrTypes], str]:
-        """Give both engines the union of their text_boxes.
-
-        Returns (engines whose box changed, why not). An empty set with an
-        empty reason means there was nothing to do.
-
-        Called under ``--fix-boxes`` on **every** pair the two engines read
-        identically, not just the ones reported as ``box_mismatch``. Those are
-        two different populations: the report is about whether a human should
-        look, and 0.4 IoU is a high bar for that; the fix is about sparing the
-        reviewer a reconciliation, and the reconciliation is just as tedious at
-        0.93 IoU as at 0.3. Across the corpus 65,948 of 65,989 pairs merge, at a
-        median cost of 1% of the box's area.
-
-        The union is used rather than whichever box is larger because it is the
-        only choice that cannot clip lettering either engine caught: where one
-        box already contains the other the two are the same box, and elsewhere
-        the larger box can still cut off what the smaller one saw.
-
-        Refused when the merge would grow past ``--max-box-growth``; the caller
-        appends the reason to the pair's ``box_mismatch`` entry. Two engines
-        that read the same words in two far-apart places are more likely to
-        have been paired up wrongly than to disagree about padding, and merging
-        those replaces a reportable disagreement with one large wrong box on
-        both sides.
-
-        Whether the pair may be merged at all -- the flag, the page, an
-        acknowledgement -- is the caller's decision; this only does the merge.
-        """
-        easy_box = easy_group.get("text_box") or []
-        paddle_box = paddle_group.get("text_box") or []
-        merged = union_box(easy_box, paddle_box)
-        if merged is None:
-            # A malformed box is reported as bad_text_box in its own right.
-            return set(), ""
-
-        growth = box_growth(merged, easy_box, paddle_box)
-        if growth > self._boxes.max_growth:
-            return set(), f"; union {growth:.1f}x the larger box, above --max-box-growth"
-
-        # Only the engines whose box is not already the union are written. An
-        # already-merged pair -- on this run or an earlier one -- must not be
-        # reported as a fix: that would keep _check_title_to_convergence looping
-        # until it hits MAX_FIX_PASSES and warns, on every title with a matched
-        # pair, which is every title there is. Not a refusal either: nothing is
-        # wrong, so there is no reason to append to a box_mismatch note.
-        changed: set[OcrTypes] = set()
-        for engine, group, box in (
-            (OcrTypes.EASYOCR, easy_group, easy_box),
-            (OcrTypes.PADDLEOCR, paddle_group, paddle_box),
-        ):
-            if box != merged:
-                # Each engine gets its own list: the two dicts must not alias
-                # one object, or a later in-place edit to one would move both.
-                group["text_box"] = [list(point) for point in merged]
-                changed.add(engine)
-        if changed:
-            logger.info(
-                f"Group {easy_id}: merged the engines' text_boxes"
-                f" ({growth:.2f}x the larger of the two)."
-            )
-        return changed, ""
+    # ── Text fixes ────────────────────────────────────────────────────────────
 
     def _apply_text_fixes(self, json_groups: dict) -> bool:
         """Apply the unambiguous string rewrites. Returns whether anything changed.
 
         All three are pure cleanups with no judgement in them — stray whitespace,
         "--" for an em-dash, and the spacing round an ellipsis — which is why they
-        can run unattended while the wrapping fixes need cross-engine evidence.
+        can run unattended.
 
         A group that has acknowledged the issue a fixer exists for is left
         alone, exactly as the check leaves it alone. Otherwise the next --fix
@@ -2250,9 +1483,9 @@ class OcrChecker:
         the run after that would do it again.
 
         Groups carrying emphasis markup are skipped by the whitespace and dash
-        fixers, like the line-pattern transplant skips them: those edit the raw
-        stored string, and rewriting around ``[b]``/``[i]`` tags is exactly the
-        offset problem this module refuses to solve mechanically. The issue
+        fixers: those edit the raw stored string, and rewriting around
+        ``[b]``/``[i]`` tags is exactly the offset problem this module refuses
+        to solve mechanically. The issue
         stays reported for a hand fix in the editor. The ellipsis fixer is the
         exception: it works from each visible character's raw index and never
         moves a tag.
@@ -2286,21 +1519,18 @@ class OcrChecker:
 
     # ── Text-layout check + optional fix ──────────────────────────────────────
 
-    def _check_text_layout(
-        self,
-        group: dict,
-        group_id: str,
-        context: PageContext,
-    ) -> tuple[bool, LayoutIssue | None]:
-        """Return (fix_applied, issue_to_add).
+    def _check_text_layout(self, group: dict, context: PageContext) -> LayoutIssue | None:
+        """Return the group's layout issue, or None when it is well laid out.
 
-        First the box itself: one several times taller than its lettering, or
-        far wider than the lettering the engines boxed inside it, is
-        "box_too_big" (or "box_too_big_marginal"), reported and never repaired
-        -- see ``_box_too_big_issue`` for why it goes ahead of the fit check.
+        Reported and never repaired. Rewrapping a group used to copy the other
+        OCR engine's line pattern; with one engine there is no donor, so a
+        wrapping fault goes to the editor.
 
-        Then two opposite wrapping failures, both repaired the same way — by
-        transplanting the other engine's line pattern:
+        First the box itself: one several times taller than its lettering is
+        "box_too_big" (or "box_too_big_marginal") -- see ``_layout_issue`` for
+        why that goes ahead of the fit check.
+
+        Then two opposite wrapping failures:
 
         - too few lines: the text overflows its box → "text_does_not_fit".
         - too many lines: the lines are packed far tighter than the rest of the
@@ -2317,33 +1547,11 @@ class OcrChecker:
         a narrow but tall box does the reverse. Which one fires is an accident
         of the wrapping, so silencing one half alone leaves the group reported
         by the other for the same single fault.
-
-        The wrapping fixer is gated with it: no issue reported, so no transplant
-        is attempted, and the layout the reviewer accepted is not quietly
-        rewritten on the next ``--fix`` pass.
-
-        Well-formed → (False, None). Ill-formed with no fix flag, or with the
-        transplant rejected → (False, issue). Transplant applied → (True, None).
         """
-        ai_text = _plain(group)
-        text_box = group.get("text_box") or []
-        if not ai_text or not text_box:
-            return False, None
-
-        ratio = _line_height_ratio(group, context.line_heights.own)
-        issue = self._layout_issue(group, ratio, context)
-        if issue is None:
-            return False, None
-
-        # An oversize box is never transplanted: the fault is the box, not the
-        # wrapping, and a rewrap could only move the lettering around inside it.
-        if issue.issue_type in _NO_TRANSPLANT_ISSUES or not self._fixes.newlines:
-            return False, issue
-
-        if not self._transplant_line_pattern(group, group_id, context):
-            return False, issue
-
-        return True, None
+        if not _plain(group) or not (group.get("text_box") or []):
+            return None
+        ratio = _line_height_ratio(group, context.line_height)
+        return self._layout_issue(group, ratio, context)
 
     def _layout_issue(
         self, group: dict, ratio: float | None, context: PageContext
@@ -2352,8 +1560,13 @@ class OcrChecker:
 
         The oversize check goes first and is not silenced by
         ``text-will-never-fit``; the three wrapping checks follow and are.
+        It runs BEFORE the fit check because a box several times taller than its
+        lettering hands the fit check a font several times too large, and the
+        width test then fails for the wrong reason: vol 29 page 084 group 19,
+        ``A FERRY? / ...SAY!`` in an 863x722 box, came back as
+        ``text_does_not_fit``.
         """
-        if too_big := self._box_too_big_issue(group, ratio, context):
+        if too_big := self._too_tall_issue(group, ratio):
             return too_big
         if is_acknowledged(group, TEXT_NEVER_FITS_ISSUE):
             return None
@@ -2364,40 +1577,6 @@ class OcrChecker:
         if self._limits.include_marginal and ratio is not None and ratio < self._limits.marginal:
             return LayoutIssue("too_many_lines_marginal", ratio=ratio)
         return None
-
-    def _box_too_big_issue(
-        self, group: dict, ratio: float | None, context: PageContext
-    ) -> LayoutIssue | None:
-        """Which oversize-box issue applies, or None when the box is a plausible size.
-
-        Two readings of the one fault, and either can fire. Where both do, the
-        always-reported band wins over a marginal one whichever route found it.
-
-        - **Height**, ``_too_tall_issue``: the line-height ratio read from
-          above. It runs BEFORE the fit check because a box several times
-          taller than its lettering hands the fit check a font several times
-          too large, and the width test then fails for the wrong reason: vol 29
-          page 084 group 19, ``A FERRY? / ...SAY!`` in an 863x722 box, came
-          back as ``text_does_not_fit`` and was offered a rewrap that could
-          never help.
-        - **Width**, ``_too_wide_issue``: the box against the lettering the two
-          engines boxed inside it. The only oversize reading a stylized group
-          gets, since it has no line-height ratio, and the one that sees a box
-          of the right height with blank space beside its lettering: vol 11
-          page 008 group 10, ``KNOCK! / KNOCK!``.
-
-        Silenced by two acknowledgements, one per reading, and by neither is
-        ``text-will-never-fit``: that one says the box is too SMALL for its
-        text, and a reviewer who has said so has said nothing about this.
-        """
-        candidates = [
-            issue
-            for issue in (self._too_tall_issue(group, ratio), self._too_wide_issue(group, context))
-            if issue is not None
-        ]
-        if not candidates:
-            return None
-        return min(candidates, key=lambda issue: _severity_rank(issue.issue_type))
 
     def _too_tall_issue(self, group: dict, ratio: float | None) -> LayoutIssue | None:
         """Return the oversize box as the line-height ratio sees it, or None.
@@ -2412,129 +1591,6 @@ class OcrChecker:
         if self._limits.include_marginal and ratio > self._limits.too_big_marginal:
             return LayoutIssue("box_too_big_marginal", ratio=ratio)
         return None
-
-    def _too_wide_issue(self, group: dict, context: PageContext) -> LayoutIssue | None:
-        """Return the oversize box as the engines' fragments see it, or None.
-
-        The note carries the measurement, because the issue name is shared with
-        the height reading and the reviewer should know which one to look at.
-
-        Silenced by ``box-is-deliberately-wide``: the fragments stop short of a
-        drop capital or a dash the lettering plainly has, or the box was drawn
-        round a burst on purpose.
-        """
-        if is_acknowledged(group, BOX_IS_WIDE_ISSUE):
-            return None
-        measured = _box_to_lettering_width_ratio(group, context.other_page_group)
-        if measured is None:
-            return None
-        ratio, n_fragments = measured
-        if ratio > self._limits.too_wide:
-            issue_type = "box_too_big"
-        elif self._limits.include_marginal and ratio > self._limits.too_wide_marginal:
-            issue_type = "box_too_big_marginal"
-        else:
-            return None
-        note = (
-            f"box is {ratio:.2f}x wider than its lettering"
-            f" ({n_fragments} fragments across both engines)"
-        )
-        return LayoutIssue(issue_type, note=note, ratio=ratio)
-
-    def _transplant_line_pattern(
-        self,
-        group: dict,
-        group_id: str,
-        context: PageContext,
-    ) -> bool:
-        """Rewrap group's ai_text to the other engine's line pattern, if that helps.
-
-        Returns whether ai_text was changed. This is the non-interactive
-        equivalent of the kivy editor's "Copy Fmt" button. The donor must itself
-        be well laid out, and the rewrapped result must be too, or nothing is
-        written.
-        """
-        if has_markup(group.get("ai_text") or ""):
-            # Rewrapping rebuilds the string from a donor's line pattern, which
-            # would have to carry the emphasis tags across to their new
-            # positions -- the offset-mapping problem this whole scheme exists to
-            # avoid. Refuse and say so, rather than silently dropping the bold or
-            # wrapping on a character count that includes "[b]".
-            logger.warning(
-                f"Group {group_id}: badly wrapped text, but it carries emphasis"
-                f" markup, so the line-pattern transplant was skipped."
-                f" Rewrap it by hand in the editor."
-            )
-            return False
-
-        ai_text = _plain(group)
-
-        match = _find_matching_group(group, context.other_page_group)
-        if match is None:
-            logger.warning(
-                f"Group {group_id}: badly wrapped text and no matching"
-                f" group found in the other engine to transplant newlines from."
-            )
-            return False
-
-        if not _layout_ok(
-            match, context.fanta_page, context.line_heights.other, self._limits.outlier
-        ):
-            logger.warning(
-                f"Group {group_id}: badly wrapped text but the matching group"
-                f" in the other engine is not well laid out either,"
-                f" so its line pattern is not worth transplanting."
-            )
-            return False
-
-        pattern_text = _plain(match)
-        new_text = _apply_line_pattern(ai_text, pattern_text)
-        if new_text == ai_text:
-            logger.warning(
-                f"Group {group_id}: badly wrapped text but line-pattern transplant"
-                f" produced no change."
-            )
-            return False
-
-        # The rewrap was built from `_plain()`, which resolved `&amp;`, `&bl;`
-        # and `&br;` back to `&`, `[` and `]`. Escape them again before storing:
-        # ai_text on disk is Kivy markup, and the reader would act on a bare
-        # bracket. `has_markup` above only sees `[b]`/`[i]`, so an escaped
-        # string reaches here -- 59 corpus groups hold an ampersand and 31 hold
-        # brackets. Round-trips exactly, the text carrying no tags.
-        stored_text = escape_markup(new_text)
-
-        # Accepted if it is well laid out against *either* page's median.
-        #
-        # The own-engine median alone used to decide this, and on a page where
-        # one engine under-wrapped most of its groups that median is computed
-        # from the very fault being repaired: vol 21 page 174 easyocr reads 57.5
-        # against paddleocr's 38.3, so the correct five-line rewrap scored 0.62
-        # and was thrown away. The bimodal guard in `_page_median_line_height`
-        # does not save it -- it looks for the densest cluster, and there is no
-        # clean one left when the whole page leans the same way. Vol 21 alone
-        # had 19 such rewraps rejected and none accepted.
-        #
-        # Widening rather than swapping to the donor's median, because the donor
-        # page can be the poisoned one just as easily. A rewrap unsound by both
-        # is still refused, and `_layout_ok`'s fit half is measured against the
-        # recipient's own box either way -- so a donor line count that genuinely
-        # cannot sit in this box is still caught.
-        rewrapped = {**group, "ai_text": stored_text}
-        if not _layout_ok(
-            rewrapped, context.fanta_page, context.line_heights.own, self._limits.outlier
-        ) and not _layout_ok(
-            rewrapped, context.fanta_page, context.line_heights.other, self._limits.outlier
-        ):
-            logger.warning(
-                f"Group {group_id}: line-pattern transplant did not produce a well"
-                f" laid out result, so ai_text was left unchanged."
-            )
-            return False
-
-        group["ai_text"] = stored_text
-        logger.info(f"Group {group_id}: rewrapped ai_text using other-engine pattern.")
-        return True
 
     # ── Predicates ────────────────────────────────────────────────────────────
 
@@ -2699,21 +1755,12 @@ class OcrChecker:
         if not all_missing:
             return
 
-        total = sum(
-            len(m.pages_both) + sum(len(pages) for pages in m.pages_by_engine.values())
-            for m in all_missing
-        )
+        total = sum(len(m.pages) for m in all_missing)
         print()
         print(f"Missing prelim OCR — {total} page(s), OCR never ran on these:")
         for missing in sorted(all_missing, key=lambda m: (m.volume, m.title_str)):
-            parts: list[str] = []
-            if missing.pages_both:
-                parts.append(f"both engines: {_format_page_ranges(missing.pages_both)}")
-            parts.extend(
-                f"{engine} only: {_format_page_ranges(missing.pages_by_engine[engine])}"
-                for engine in sorted(missing.pages_by_engine)
-            )
-            print(f"  Vol {missing.volume:>2}  {missing.title_str}: {'; '.join(parts)}")
+            pages = _format_page_ranges(missing.pages)
+            print(f"  Vol {missing.volume:>2}  {missing.title_str}: {pages}")
 
     @staticmethod
     def _print_issue(issue: IssueFound) -> None:
@@ -2873,8 +1920,7 @@ def _validate_line_height_bands(limits: LineHeightLimits) -> None:
     Args:
         limits: The edges as given on the command line -- ``--line-height-threshold``
             and ``--line-height-marginal`` read from below; ``--box-too-big`` and
-            ``--box-too-big-marginal``, ``--box-too-wide`` and
-            ``--box-too-wide-marginal`` read from above, each pair an always-reported
+            ``--box-too-big-marginal`` read from above, each pair an always-reported
             edge and the opt-in band's lower edge.
 
     Raises:
@@ -2887,10 +1933,7 @@ def _validate_line_height_bands(limits: LineHeightLimits) -> None:
             f" --line-height-threshold ({limits.outlier})."
         )
         raise typer.BadParameter(err_msg)
-    for name, always, marginal in (
-        ("box-too-big", limits.too_big, limits.too_big_marginal),
-        ("box-too-wide", limits.too_wide, limits.too_wide_marginal),
-    ):
+    for name, always, marginal in (("box-too-big", limits.too_big, limits.too_big_marginal),):
         if marginal > always:
             err_msg = f"--{name}-marginal ({marginal}) must not be above --{name} ({always})."
             raise typer.BadParameter(err_msg)
@@ -2914,7 +1957,6 @@ def main(  # noqa: PLR0913
     ),
     fix_panel_nums: bool = False,
     fix_groups_order: bool = False,
-    fix_newlines: bool = False,
     fix_whitespace: bool = typer.Option(
         default=False,
         help="Strip outer/trailing whitespace and collapse doubled spaces in ai_text.",
@@ -2929,14 +1971,6 @@ def main(  # noqa: PLR0913
             "Space every '..'/'...' run in ai_text by the house rule: a space each side"
             " except at a line's ends and next to a closing ?, !, ), quote or an opening"
             " (, quote. Safe on groups carrying emphasis markup."
-        ),
-    ),
-    fix_boxes: bool = typer.Option(
-        default=False,
-        help=(
-            "Give both engines the union of their text_boxes on every pair they read"
-            " identically, so there is nothing left to reconcile by hand. Independent"
-            " of --box-iou-min, which only decides what gets reported."
         ),
     ),
     check_padding: bool = typer.Option(
@@ -2954,13 +1988,6 @@ def main(  # noqa: PLR0913
         help=(
             "Pad each 'box_too_tight' side out to the house padding where the measurement"
             " can be trusted; the rest stay reported. Implies --check-padding."
-        ),
-    ),
-    max_box_growth: float = typer.Option(
-        MAX_BOX_GROWTH,
-        help=(
-            "Refuse a --fix-boxes merge that would make the box more than this many times"
-            " the larger of the two it replaces; those stay reported as box_mismatch."
         ),
     ),
     force: bool = typer.Option(
@@ -2997,24 +2024,6 @@ def main(  # noqa: PLR0913
         BOX_TOO_BIG_MARGINAL_RATIO,
         help="Lower edge of the oversize marginal band; only used with --include-marginal.",
     ),
-    box_too_wide: float = typer.Option(
-        BOX_TOO_WIDE_RATIO,
-        help=(
-            "Flag as 'box_too_big' above this multiple of the lettering's own width,"
-            " as boxed by both engines' OCR fragments."
-        ),
-    ),
-    box_too_wide_marginal: float = typer.Option(
-        BOX_TOO_WIDE_MARGINAL_RATIO,
-        help="Lower edge of the too-wide marginal band; only used with --include-marginal.",
-    ),
-    box_iou_min: float = typer.Option(
-        BOX_IOU_MIN,
-        help=(
-            "Flag as 'box_mismatch' when the engines' text_boxes overlap below this IoU."
-            " Reporting only: it does not decide what --fix-boxes merges."
-        ),
-    ),
     outside_panel_fraction: float = typer.Option(
         BOX_OUTSIDE_PANEL_FRACTION,
         help=(
@@ -3043,19 +2052,8 @@ def main(  # noqa: PLR0913
         bimodal_ratio=line_height_bimodal,
         too_big=box_too_big,
         too_big_marginal=box_too_big_marginal,
-        too_wide=box_too_wide,
-        too_wide_marginal=box_too_wide_marginal,
     )
     _validate_line_height_bands(limits)
-    if not 0.0 <= box_iou_min <= 1.0:
-        err_msg = f"--box-iou-min ({box_iou_min}) must be between 0 and 1."
-        raise typer.BadParameter(err_msg)
-    if max_box_growth < 1.0:
-        # The union is never smaller than the larger source box, so anything
-        # below 1.0 refuses every merge and makes --fix-boxes a no-op that
-        # looks like it ran.
-        err_msg = f"--max-box-growth ({max_box_growth}) must be at least 1.0."
-        raise typer.BadParameter(err_msg)
     if not 0.0 <= outside_panel_fraction < 1.0:
         # 1.0 is unreachable: a box wholly outside its panel measures exactly
         # 1.0, and the test is a strict ">".
@@ -3073,11 +2071,9 @@ def main(  # noqa: PLR0913
     fixes = FixFlags(
         panel_nums=fix_panel_nums,
         groups_order=fix_groups_order,
-        newlines=fix_newlines,
         whitespace=fix_whitespace,
         dashes=fix_dashes,
         ellipses=fix_ellipses,
-        boxes=fix_boxes,
         padding=fix_padding,
     )
     if fixes.any_enabled():
@@ -3088,10 +2084,9 @@ def main(  # noqa: PLR0913
     title_list = get_titles(comics_database, volumes, title_str, exclude_non_comics=True)
 
     overhang_limits = PanelOverhangLimits(fraction=outside_panel_fraction, min_px=outside_panel_px)
-    box_limits = BoxAgreementLimits(iou_min=box_iou_min, max_growth=max_box_growth)
     output_file = output or _default_output_file(volumes_str)
     OcrChecker(
-        comics_database, fixes, limits, box_limits, overhang_limits, check_padding=check_padding
+        comics_database, fixes, limits, overhang_limits, check_padding=check_padding
     ).check_titles(title_list, output_file)
 
 

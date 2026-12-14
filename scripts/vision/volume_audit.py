@@ -659,15 +659,15 @@ class OcrChecks:
     def check(self, title: str, own_pages: set[str]) -> list[Finding]:
         """Return the title's issues on its own pages, structural and layout apart."""
         enum = STR_TITLE_TO_ENUM[title]
-        pages: dict[str, dict[OcrTypes, SpeechPageGroup]] = defaultdict(dict)
-        for page_group in self._speech_groups.get_speech_page_groups(enum, skip_missing=True):
-            # One engine in hand, so `_check_engine_agreement` has nothing to compare.
-            if page_group.fanta_page in own_pages and page_group.ocr_index == OcrTypes.EASYOCR:
-                pages[page_group.fanta_page][page_group.ocr_index] = page_group
+        pages: dict[str, SpeechPageGroup] = {
+            page_group.fanta_page: page_group
+            for page_group in self._speech_groups.get_speech_page_groups(enum, skip_missing=True)
+            if page_group.fanta_page in own_pages
+        }
         if not pages:
             return []
         panel_boxes = self._panel_boxes.get_page_panel_boxes(enum)
-        issues, _, _, _ = self._checker._check_title_to_convergence(title, pages, panel_boxes)  # noqa: SLF001
+        issues, _ = self._checker._check_title_to_convergence(title, pages, panel_boxes)  # noqa: SLF001
         out = []
         for issue in issues:
             check = "structure" if issue.issue_type in STRUCTURAL_ISSUES else "layout"
@@ -682,37 +682,35 @@ class OcrChecks:
             out += self._padding_findings(enum, pages)
         return out
 
-    def _padding_findings(
-        self, enum: Titles, pages: dict[str, dict[OcrTypes, SpeechPageGroup]]
-    ) -> list[Finding]:
+    def _padding_findings(self, enum: Titles, pages: dict[str, SpeechPageGroup]) -> list[Finding]:
         out = []
-        for fanta_page, variants in sorted(pages.items()):
-            any_group = next(iter(variants.values()))
+        for fanta_page, page_group in sorted(pages.items()):
             try:
                 image = page_image_file(self._comics_database, enum, fanta_page)
                 gray = np.asarray(load_pil_image_for_reading(image).convert("L"))
             except (OSError, ValueError, KeyError, IndexError) as e:
-                logger.warning(f"Vol {any_group.fanta_vol} page {fanta_page}: no page image ({e}).")
+                logger.warning(
+                    f"Vol {page_group.fanta_vol} page {fanta_page}: no page image ({e})."
+                )
                 continue
-            for engine, page_group in variants.items():
-                groups = page_group.speech_page_json.get("groups", {})
-                line_height = _page_median_line_height(groups)
-                for gid, group in groups.items():
-                    verdict = judge_padding(gray, group, line_height)
-                    if verdict is not None and verdict.issue_type in (
-                        "box_too_tight",
-                        "box_too_loose",
-                    ):
-                        out.append(
-                            Finding(
-                                "padding",
-                                page_group.fanta_vol,
-                                fanta_page,
-                                engine.value,
-                                gid,
-                                f"{verdict.issue_type}: {verdict.note}",
-                            )
+            groups = page_group.speech_page_json.get("groups", {})
+            line_height = _page_median_line_height(groups)
+            for gid, group in groups.items():
+                verdict = judge_padding(gray, group, line_height)
+                if verdict is not None and verdict.issue_type in (
+                    "box_too_tight",
+                    "box_too_loose",
+                ):
+                    out.append(
+                        Finding(
+                            "padding",
+                            page_group.fanta_vol,
+                            fanta_page,
+                            page_group.ocr_index.value,
+                            gid,
+                            f"{verdict.issue_type}: {verdict.note}",
                         )
+                    )
         return out
 
 
