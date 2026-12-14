@@ -22,7 +22,6 @@ from barks_fantagraphics.speech_groupers import (
     SpeechText,
     get_speech_page_group,
 )
-from barks_fantagraphics.speech_markup import has_markup, strip_markup
 from barks_fantagraphics.speech_speakers import speaker_call_from_group
 from comic_utils.common_typer_options import LogLevelArg
 from comic_utils.pil_image_utils import load_pil_image_for_reading
@@ -33,13 +32,6 @@ from loguru import logger
 from PIL import Image as PilImage
 
 from barks_ocr.cli_setup import init_logging
-from barks_ocr.utils.engine_compare import (
-    BOX_IOU_MIN,
-    box_iou,
-    differing_attrs,
-    normalized_attr,
-    union_box,
-)
 from barks_ocr.utils.group_checks import (
     DISMISSABLE_ISSUE_TYPES,
     DISMISSABLE_PREDICATES,
@@ -81,7 +73,9 @@ from barks_ocr.utils.vision_schema import (
 
 APP_LOGGING_NAME = "kpoe"
 
-MAIN_WINDOW_WIDTH = 2000
+# One column. Not narrower: in queue mode the bottom row's fixed-width buttons
+# need about 1,370 pixels between them.
+MAIN_WINDOW_WIDTH = 1400
 MAIN_WINDOW_HEIGHT = 1330
 _MAIN_WINDOW_X, _MAIN_WINDOW_Y = get_centred_position_on_primary_monitor(
     MAIN_WINDOW_WIDTH, MAIN_WINDOW_HEIGHT
@@ -148,7 +142,6 @@ LabelBase.register(
 )
 
 EASY_OCR = "EasyOCR"
-PADDLE_OCR = "PaddleOCR"
 MAX_NUM_PANELS = 8
 
 # Height of a pane's text slot. Both the editable input and the rendered view
@@ -193,6 +186,8 @@ FLORENCE_CHECK_ISSUE_TYPE = "florence-check"
 PAGE_SWEEP_ISSUE_TYPE = "page_sweep"
 # The engine names a queue line uses, which are not the display names above.
 EASYOCR_ENGINE = "easyocr"
+# Only ever met in a queue file written while there were two engines.
+PADDLEOCR_ENGINE = "paddleocr"
 
 # Pseudo-options in the speaker popup: the free-text row, and "no cap visible".
 # Neither is a stored value — "other" becomes an OTHER_PREFIX name on save, and
@@ -215,22 +210,16 @@ class SpeechItem:
 class QueueEntry:
     """One stop in the editor's queue: a page, and the group to land on.
 
-    ``group_id`` belongs to ``engine``; the two engines' ids do not correspond,
-    so the other pane can only be placed by guessing the same number -- which is
-    all a queue *file* line supports, and all it needs, since such a line always
-    names one flagged group.
-
-    ``other_group_id`` exists for the one caller that knows better: a
-    ``--fanta-page`` sweep is built from the CLI, which names a group id per
-    engine. ``None`` keeps the guess.
+    ``engine`` is always ``easyocr``: it is the one engine whose prelim files are
+    still edited. The field stays because every queue line carries it, and
+    ``load_queue_file`` reads an old ``paddleocr`` line as its easyocr twin.
     """
 
     volume: int
     fanta_page: int
-    engine: str  # "easyocr" or "paddleocr"
+    engine: str  # "easyocr"
     group_id: int
     issue_type: str
-    other_group_id: int | None = None
     # Whatever follows the kind on a queue line: free text for the reviewer, shown
     # in the info line. An `audit-missed` entry has no group to point at, so this
     # is the only place the editor can say WHICH lettering is missing.
@@ -247,13 +236,16 @@ class PageNotInVolumeError(ValueError):
 
 
 class EnginePane:
-    """Per-engine mutable state for one OCR column in the editor."""
+    """The mutable state of the editor's one column: the page's groups and its widgets.
 
-    def __init__(self, name: str, ocr_type: OcrTypes, text_prop: str, label_prop: str) -> None:
+    There were two of these, one per OCR engine, side by side. Since the prelim
+    repo's ``two-engines-final`` tag (2026-12-14) the easyocr file is the only
+    copy of a page, so there is one.
+    """
+
+    def __init__(self, name: str, ocr_type: OcrTypes) -> None:
         self.name = name
         self.ocr_type = ocr_type
-        self.text_prop = text_prop  # StringProperty name on EditorApp
-        self.label_prop = label_prop  # StringProperty name on EditorApp
         self.group_id: str = ""
         self.label: str = ""
         # Always set by _load_page_data() before any method accesses it, so it is
@@ -293,50 +285,81 @@ def load_queue_file(queue_file: Path) -> list[QueueEntry]:
     A MISSING FILE IS NOT AN ERROR HERE. The queue tools write no file at all
     when nothing is outstanding, so absence is the ordinary signal for "nothing
     to review" and must not arrive as a traceback out of ``read_text``.
+
+    A ``paddleocr`` line is read as its easyocr twin. Queue files written while
+    there were two engines name both, and at the prelim repo's
+    ``two-engines-final`` tag (2026-12-14) every page had the same group ids on
+    each, so the same number is the same lettering. A twin the file already
+    lists under easyocr is dropped rather than visited twice.
     """
-    entries: list[QueueEntry] = []
     if not queue_file.exists():
-        return entries
+        return []
+    parsed: list[QueueEntry] = []
     for raw_line in queue_file.read_text().splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
-        parts = line.split()
-        if len(parts) < 5:  # noqa: PLR2004
+        entry = _parse_queue_line(line)
+        if entry is None:
             logger.warning(f"Skipping invalid queue line: {line!r}")
-            continue
-        try:
-            entries.append(
-                QueueEntry(
-                    volume=int(parts[0]),
-                    fanta_page=int(parts[1]),
-                    engine=parts[2].lower(),
-                    group_id=int(parts[3]),
-                    issue_type=parts[4],
-                    note=" ".join(parts[5:]),
-                )
-            )
-        except ValueError:
-            logger.warning(f"Skipping invalid queue line: {line!r}")
+        else:
+            parsed.append(entry)
+
+    listed = {_queue_key(e) for e in parsed if e.engine == EASYOCR_ENGINE}
+    entries: list[QueueEntry] = []
+    twins = dropped = 0
+    for entry in parsed:
+        if entry.engine != EASYOCR_ENGINE:
+            if _queue_key(entry) in listed:
+                dropped += 1
+                continue
+            listed.add(_queue_key(entry))
+            entry.engine = EASYOCR_ENGINE
+            twins += 1
+        entries.append(entry)
+    if twins or dropped:
+        logger.info(
+            f"{twins} {PADDLEOCR_ENGINE} line(s) read as their easyocr twins;"
+            f" {dropped} dropped as already listed under easyocr."
+        )
     return entries
 
 
-def build_page_queue(
-    volume: int, pages: list[int], easyocr_group_id: int, paddleocr_group_id: int
-) -> list[QueueEntry]:
+def _parse_queue_line(line: str) -> QueueEntry | None:
+    """Return the queue entry one line names, or None if it does not parse."""
+    parts = line.split()
+    if len(parts) < 5 or parts[2].lower() not in (EASYOCR_ENGINE, PADDLEOCR_ENGINE):  # noqa: PLR2004
+        return None
+    try:
+        return QueueEntry(
+            volume=int(parts[0]),
+            fanta_page=int(parts[1]),
+            engine=parts[2].lower(),
+            group_id=int(parts[3]),
+            issue_type=parts[4],
+            note=" ".join(parts[5:]),
+        )
+    except ValueError:
+        return None
+
+
+def _queue_key(entry: QueueEntry) -> tuple[int, int, int, str]:
+    """Return what makes two queue lines the same stop, whichever engine they name."""
+    return entry.volume, entry.fanta_page, entry.group_id, entry.issue_type
+
+
+def build_page_queue(volume: int, pages: list[int], group_id: int) -> list[QueueEntry]:
     """Turn a multi-page ``--fanta-page`` span into a queue, one entry per page.
 
-    The CLI group ids name a group on the page the user was already looking at,
-    which is the *first* page of the span and no other -- the ids do not carry
-    across pages, and the two engines do not even share them within one page. So
-    they are honoured on the first entry and every later page opens on its own
-    first group.
+    The CLI group id names a group on the page the user was already looking at,
+    which is the *first* page of the span and no other -- ids do not carry across
+    pages. So it is honoured on the first entry and every later page opens on
+    its own first group.
 
     Args:
         volume: The volume every page belongs to.
         pages: The Fanta page numbers, already expanded from the intspan.
-        easyocr_group_id: EasyOCR group to land on, first page only.
-        paddleocr_group_id: PaddleOCR group to land on, first page only.
+        group_id: Group to land on, first page only.
 
     Returns:
         One ``QueueEntry`` per page, in the order given.
@@ -347,8 +370,7 @@ def build_page_queue(
             volume=volume,
             fanta_page=page,
             engine=EASYOCR_ENGINE,
-            group_id=easyocr_group_id if i == 0 else 0,
-            other_group_id=paddleocr_group_id if i == 0 else 0,
+            group_id=group_id if i == 0 else 0,
             issue_type=PAGE_SWEEP_ISSUE_TYPE,
         )
         for i, page in enumerate(pages)
@@ -452,9 +474,6 @@ class BoundingBoxCanvas(Widget):
         self._img_h = 1
         self._crop_offset: tuple[int, int] = (0, 0)
         self._text_box: list | None = None  # crop-local PIL coords
-        # The other engine's box for the same lettering, drawn but never editable,
-        # so a "box_mismatch" can be judged against the art instead of a number.
-        self._other_text_box: list | None = None  # crop-local PIL coords
         self._panel_bounds_local: tuple[int, int, int, int] | None = None
         self._panel_num: int | None = None
         # Set when panel_num is -1: all panels drawn as numbered overlays
@@ -493,7 +512,6 @@ class BoundingBoxCanvas(Widget):
         panel_bounds_full_page: tuple[int, int, int, int] | None,
         all_panel_bounds_full_page: list[tuple[int, int, int, int]] | None = None,
         panel_num: int | None = None,
-        other_text_box_full_page: list | None = None,
         empty_panels_full_page: list[tuple[int, tuple[int, int, int, int]]] | None = None,
     ) -> None:
         """Load a new image + bounding box.  All coords in full-page PIL space.
@@ -501,9 +519,6 @@ class BoundingBoxCanvas(Widget):
         When all_panel_bounds_full_page is provided the canvas shows numbered
         outlines for every panel instead of a single highlighted panel boundary.
         This is used when panel_num is -1 so the user can identify the panel.
-
-        other_text_box_full_page, when given, is drawn as a read-only ghost: the
-        same lettering as the other engine boxed it.
 
         empty_panels_full_page, as (panel_num, bounds) pairs, is drawn *in
         addition to* the highlighted panel rather than instead of it: the point
@@ -515,11 +530,6 @@ class BoundingBoxCanvas(Widget):
         self._crop_offset = crop_offset
         ox, oy = crop_offset
         self._text_box = self._to_local_rect(text_box_full_page, crop_offset)
-        self._other_text_box = (
-            self._to_local_rect(other_text_box_full_page, crop_offset)
-            if other_text_box_full_page
-            else None
-        )
         if panel_bounds_full_page:
             pl, pt, pr, pb = panel_bounds_full_page
             self._panel_bounds_local = (pl - ox, pt - oy, pr - ox, pb - oy)
@@ -609,10 +619,6 @@ class BoundingBoxCanvas(Widget):
         # After the highlighted panel, not instead of it — both are wanted here.
         if self._empty_panels_local:
             self._draw_numbered_panels(g, self._empty_panels_local, _EMPTY_PANEL_COLOR)
-        # The ghost goes down first so the editable box draws over it where they
-        # overlap — the one being dragged should never be the one underneath.
-        if self._other_text_box:
-            self._draw_other_text_box(g, self._other_text_box)
         if self._text_box:
             self._draw_text_box(g, self._text_box)
 
@@ -691,18 +697,6 @@ class BoundingBoxCanvas(Widget):
         for pt in pts:
             d = HANDLE_RADIUS
             g.add(Ellipse(pos=(pt[0] - d / 2, pt[1] - d / 2), size=(d, d)))
-
-    def _draw_other_text_box(self, g: InstructionGroup, text_box: list) -> None:
-        """Draw the other engine's box: dashed, no handles, visibly not yours.
-
-        Grey-white rather than another saturated colour — orange is the editable
-        box and blue the panel bounds, and a third bright outline would compete
-        with both for a box that cannot even be clicked.
-        """
-        pts = [self._local_to_screen(p[0], p[1]) for p in text_box]
-        g.add(Color(0.85, 0.85, 0.9, 0.9))
-        flat = [c for pt in pts for c in pt] + list(pts[0])
-        g.add(Line(points=flat, width=1.5, dash_offset=3, dash_length=6))
 
     # ── touch events ─────────────────────────────────────────────────────────
 
@@ -794,18 +788,15 @@ class BoundingBoxCanvas(Widget):
 
 
 class EditorApp(App):
-    text_str_easyocr = StringProperty()
-    text_str_paddleocr = StringProperty()
-    edit_label_easyocr = StringProperty("EasyOCR")
-    edit_label_paddleocr = StringProperty("PaddleOCR")
+    text_str = StringProperty()
+    edit_label = StringProperty(EASY_OCR)
     queue_progress_text = StringProperty()
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         volume: int = 0,
         fanta_page: int = 0,
-        easyocr_group_id: int = 0,
-        paddleocr_group_id: int = 0,
+        group_id: int = 0,
         queue: list[QueueEntry] | None = None,
         queue_index: int = 0,
     ) -> None:
@@ -813,10 +804,9 @@ class EditorApp(App):
 
         Args:
             volume: Volume to open. Single mode only -- a queue entry carries its
-                own, and these four are ignored when *queue* is given.
+                own, and these three are ignored when *queue* is given.
             fanta_page: Fanta page to open.
-            easyocr_group_id: EasyOCR group to land on.
-            paddleocr_group_id: PaddleOCR group to land on.
+            group_id: Group to land on.
             queue: The stops to work through, or None for single mode.
             queue_index: Which stop to start at.
 
@@ -832,21 +822,14 @@ class EditorApp(App):
         self._queue = queue
         self._queue_index = queue_index
 
-        self._easy_pane = EnginePane(
-            EASY_OCR, OcrTypes.EASYOCR, "text_str_easyocr", "edit_label_easyocr"
-        )
-        self._pad_pane = EnginePane(
-            PADDLE_OCR, OcrTypes.PADDLEOCR, "text_str_paddleocr", "edit_label_paddleocr"
-        )
-        self._panes: tuple[EnginePane, EnginePane] = (self._easy_pane, self._pad_pane)
+        self._pane = EnginePane(EASY_OCR, OcrTypes.EASYOCR)
 
         self._info_label: Label | None = None
         self._decode_checkbox: CheckBox | None = None
-        self._diff_popup: Popup | None = None
         self._has_changes = False
 
         # Load the initial page data. In queue mode that is the queue's own
-        # job -- it places both panes and steps over a page that will not open --
+        # job -- it places the pane and steps over a page that will not open --
         # and doing it here as well would only be a second, divergent copy.
         if self._queue:
             if not self._load_queue_entry(queue_index):
@@ -857,27 +840,18 @@ class EditorApp(App):
             self._fanta_page = get_page_str(fanta_page)
             self._load_page_data(volume, self._fanta_page)
 
-            init_group_ids = (
-                (self._easy_pane, easyocr_group_id),
-                (self._pad_pane, paddleocr_group_id),
-            )
-            for pane, gid in init_group_ids:
-                sid = str(gid)
-                if sid not in pane.speech_groups:
-                    sid = next(iter(pane.speech_groups), sid)
-                self._set_group_id(pane, sid)
+            sid = str(group_id)
+            if sid not in self._pane.speech_groups:
+                sid = next(iter(self._pane.speech_groups), sid)
+            self._set_group_id(self._pane, sid)
 
         Window.bind(on_request_close=self.on_request_close)
         Window.bind(on_key_down=self._on_key_down)
 
-    def _other_pane(self, pane: EnginePane) -> EnginePane:
-        """Return the opposite engine pane."""
-        return self._pad_pane if pane is self._easy_pane else self._easy_pane
-
     # ── page / queue loading ──────────────────────────────────────────────────
 
     def _load_page_data(self, volume: int, fanta_page: str) -> None:
-        """Load both OCR speech groups for a given volume + page.
+        """Load the speech groups for a given volume + page.
 
         Args:
             volume: The Fantagraphics volume number.
@@ -885,7 +859,7 @@ class EditorApp(App):
 
         Raises:
             PageNotInVolumeError: If no title in the volume owns that page.
-            ValueError: If a prelim OCR JSON cannot be read.
+            ValueError: If the prelim OCR JSON cannot be read.
 
         """
         self._volume = volume
@@ -900,16 +874,16 @@ class EditorApp(App):
         self._title = STR_TITLE_TO_ENUM[title_str]
         dest_page_str = get_page_str(dest_page)
 
-        for pane in self._panes:
-            pane.page_group = get_speech_page_group(
-                self._comics_database,
-                volume,
-                self._title,
-                pane.ocr_type,
-                fanta_page,
-                dest_page_str,
-            )
-            pane.speech_groups = pane.page_group.speech_groups
+        pane = self._pane
+        pane.page_group = get_speech_page_group(
+            self._comics_database,
+            volume,
+            self._title,
+            pane.ocr_type,
+            fanta_page,
+            dest_page_str,
+        )
+        pane.speech_groups = pane.page_group.speech_groups
 
         self._srce_image_file = self._get_srce_image_file(title_str, fanta_page)
         self._panel_segments_file = self._get_panel_segments_file(title_str, volume, fanta_page)
@@ -958,7 +932,7 @@ class EditorApp(App):
             entry: The queue stop whose page should be loaded.
 
         Returns:
-            ``True`` if both engines' groups are now loaded for that page.
+            ``True`` if the page's groups are now loaded.
 
         """
         where = f"volume {entry.volume} page {get_page_str(entry.fanta_page)}"
@@ -967,8 +941,8 @@ class EditorApp(App):
         except ValueError as e:
             logger.warning(f"Skipping {where}: {e}")
             return False
-        if empty := [pane.name for pane in self._panes if not pane.speech_groups]:
-            logger.warning(f"Skipping {where}: no {' or '.join(empty)} groups on it.")
+        if not self._pane.speech_groups:
+            logger.warning(f"Skipping {where}: no groups on it.")
             return False
         return True
 
@@ -998,25 +972,16 @@ class EditorApp(App):
         self._queue_index = index
         self._has_changes = False
 
-        primary_id = str(entry.group_id)
-        if entry.engine == EASYOCR_ENGINE:
-            primary, secondary = self._easy_pane, self._pad_pane
-        else:
-            primary, secondary = self._pad_pane, self._easy_pane
-        # Only a page sweep knows the other engine's id; a queue file line has
-        # nothing better to offer the second pane than the same number.
-        secondary_id = primary_id if entry.other_group_id is None else str(entry.other_group_id)
-
-        for pane, gid in ((primary, primary_id), (secondary, secondary_id)):
-            resolved = gid if gid in pane.speech_groups else next(iter(pane.speech_groups), None)
-            if resolved:
-                self._set_group_id(pane, resolved)
+        pane = self._pane
+        gid = str(entry.group_id)
+        resolved = gid if gid in pane.speech_groups else next(iter(pane.speech_groups), None)
+        if resolved:
+            self._set_group_id(pane, resolved)
 
         self.queue_progress_text = f"{index + 1} / {len(queue)}"
 
-        for pane in self._panes:
-            if pane.canvas is not None:
-                self._load_canvas_content(pane)
+        if pane.canvas is not None:
+            self._load_canvas_content(pane)
         if self._info_label is not None:
             self._info_label.text = self._get_editor_info()
         return True
@@ -1024,12 +989,12 @@ class EditorApp(App):
     # ── canvas / image helpers ────────────────────────────────────────────────
 
     def _load_canvas_content(self, pane: EnginePane) -> None:
-        """Refresh the BoundingBoxCanvas for the given engine pane."""
+        """Refresh the BoundingBoxCanvas for the pane."""
         panel_num = (pane.json_group() or {}).get("panel_num", -1)
         self._load_engine_canvas_content(pane, panel_num)
 
     def _load_engine_canvas_content(self, pane: EnginePane, panel_num: int) -> None:
-        """Parameterized canvas refresh for one engine."""
+        """Refresh the canvas for the pane's current group, shown in *panel_num*."""
         canvas = pane.canvas
         if canvas is None:
             return
@@ -1048,8 +1013,6 @@ class EditorApp(App):
             logger.warning(f'Source image not found: "{self._srce_image_file}".')
             return
 
-        other_text_box = self._other_engine_text_box(pane)
-
         full_img = load_pil_image_for_reading(self._srce_image_file)
         img_w, img_h = full_img.size
 
@@ -1067,7 +1030,6 @@ class EditorApp(App):
                 crop_offset=(crop_l, crop_t),
                 panel_bounds_full_page=None,
                 all_panel_bounds_full_page=all_panel_bounds or None,
-                other_text_box_full_page=other_text_box,
             )
         else:
             panel_bounds = get_panel_bounds_from_file(self._panel_segments_file, panel_num)
@@ -1082,7 +1044,6 @@ class EditorApp(App):
                 crop_offset=(crop_l, crop_t),
                 panel_bounds_full_page=panel_bounds,
                 panel_num=panel_num,
-                other_text_box_full_page=other_text_box,
                 empty_panels_full_page=empty_panels or None,
             )
             logger.debug(
@@ -1132,58 +1093,15 @@ class EditorApp(App):
                 found.append((num, bounds))
         return found
 
-    # ── cross-engine comparison ───────────────────────────────────────────────
-
-    def _counterpart_group(self, pane: EnginePane) -> dict | None:
-        """Return the other engine's group for the same lettering, or None.
-
-        ``ocr_check`` pairs the engines positionally within a panel; here the two
-        panes are already stepped together onto the same lettering, so the other
-        pane's current group *is* the counterpart. It is only comparable when the
-        two read the same, which is exactly the precondition ``box_mismatch`` and
-        ``attrs_mismatch`` are raised under — so a pair that disagrees on the
-        text is reported as no counterpart at all, and the Diff popup says so
-        rather than diffing two different pieces of lettering.
-        """
-        mine = pane.json_group()
-        theirs = self._other_pane(pane).json_group()
-        if mine is None or theirs is None:
-            return None
-        if strip_markup(mine.get("ai_text") or "") != strip_markup(theirs.get("ai_text") or ""):
-            return None
-        return theirs
-
-    def _other_engine_text_box(self, pane: EnginePane) -> list | None:
-        """Return the counterpart's text_box, or None when nothing is comparable."""
-        counterpart = self._counterpart_group(pane)
-        if counterpart is None:
-            return None
-        return counterpart.get("text_box") or None
-
-    def _pane_diff_summary(self, pane: EnginePane) -> str:
-        """Short marker for the pane label: what this group disagrees about."""
-        counterpart = self._counterpart_group(pane)
-        if counterpart is None:
-            return ""
-        group = pane.json_group() or {}
-        parts: list[str] = []
-        iou = box_iou(group.get("text_box") or [], counterpart.get("text_box") or [])
-        if iou is not None and iou < BOX_IOU_MIN:
-            parts.append(f"box {iou:.2f}")
-        if differing := differing_attrs(group, counterpart):
-            parts.append(", ".join(differing))
-        return f"  [diff: {'; '.join(parts)}]" if parts else ""
-
     # ── App lifecycle ─────────────────────────────────────────────────────────
 
     def build(self) -> Widget:
-        for pane in self._panes:
-            setattr(self, pane.text_prop, pane.speech_groups[pane.group_id].raw_ai_text)
+        pane = self._pane
+        self.text_str = pane.speech_groups[pane.group_id].raw_ai_text
 
         widget = self._create_editor_widget()
 
-        for pane in self._panes:
-            self._load_canvas_content(pane)
+        self._load_canvas_content(pane)
 
         return widget
 
@@ -1241,7 +1159,7 @@ class EditorApp(App):
         if not instance.focus:
             return
         pane.speech_groups[pane.group_id] = pane.speech_groups[pane.group_id].with_stored_text(
-            self._get_current_text(pane)
+            self._get_current_text()
         )
         self._has_changes = True
 
@@ -1284,9 +1202,9 @@ class EditorApp(App):
         Must be called before any navigation or save that changes the current group_id,
         because the focus-loss callback is not guaranteed to fire before on_press.
         """
-        for pane in self._panes:
-            if pane.panel_num_input is not None:
-                self._on_panel_num_confirmed(pane, pane.panel_num_input)
+        pane = self._pane
+        if pane.panel_num_input is not None:
+            self._on_panel_num_confirmed(pane, pane.panel_num_input)
 
     def _set_group_id(self, pane: EnginePane, group_id: str) -> None:
         """Switch a pane to show a different group."""
@@ -1304,13 +1222,11 @@ class EditorApp(App):
         )
         # Always push the label to the StringProperty so the header updates even
         # when the text value doesn't change (Kivy skips dispatch for same values).
-        setattr(self, pane.label_prop, pane.label)
-        setattr(
-            self,
-            pane.text_prop,
+        self.edit_label = pane.label
+        self.text_str = (
             self._encode_for_display(speech_group.raw_ai_text)
             if self._decode_on
-            else speech_group.raw_ai_text,
+            else speech_group.raw_ai_text
         )
         # Read from live JSON, not SpeechText — the dataclass is never updated after load,
         # so returning to a previously-edited group would restore the stale original value.
@@ -1353,24 +1269,16 @@ class EditorApp(App):
         return None if group is None else group.get(SPEAKER_KEY)
 
     def _refresh_pane_labels(self) -> None:
-        """Re-compute both panes' header labels and push to their label props.
-
-        Preserves any current 'DIFFS -- ' prefix the diff-highlighter has set so
-        the diff state isn't lost on a type-only refresh.
-        """
-        for pane in self._panes:
-            pane.label = self._get_ocr_label(
-                pane.name,
-                pane.group_id,
-                self._get_pane_type(pane),
-                self._get_pane_florence_ack(pane),
-                self._get_pane_speaker(pane),
-            ) + self._pane_diff_summary(pane)
-            current_prop: str = getattr(self, pane.label_prop)
-            if current_prop.startswith("DIFFS -- "):
-                setattr(self, pane.label_prop, f"DIFFS -- {pane.label}")
-            else:
-                setattr(self, pane.label_prop, pane.label)
+        """Re-compute the pane's header label and push it to the label prop."""
+        pane = self._pane
+        pane.label = self._get_ocr_label(
+            pane.name,
+            pane.group_id,
+            self._get_pane_type(pane),
+            self._get_pane_florence_ack(pane),
+            self._get_pane_speaker(pane),
+        )
+        self.edit_label = pane.label
 
     # ── info text ─────────────────────────────────────────────────────────────
 
@@ -1424,30 +1332,30 @@ class EditorApp(App):
         does not pay for markup parsing on every keystroke.
         """
         if pane.rendered_label is not None:
-            pane.rendered_label.text = getattr(self, pane.text_prop)
+            pane.rendered_label.text = self.text_str
 
     def _sync_text_widgets(self) -> None:
-        """Put the right widget in each pane's text slot for the current mode.
+        """Put the right widget in the pane's text slot for the current mode.
 
         Codes shown -> the editable ``TextInput``. Codes rendered -> the read-only
         markup ``Label``, because Kivy's ``TextInput`` has no markup support and
         so cannot show bold at all.
 
         The ``TextInput`` stays alive and bound to the pane's StringProperty while
-        it is out of the tree, so the diff labels and the diff highlighter keep
-        reading a live widget either way.
+        it is out of the tree, so an edit made before the switch is still there
+        after it.
         """
-        for pane in self._panes:
-            slot, text_input, rendered_view = pane.text_slot, pane.text_input, pane.rendered_view
-            if slot is None or text_input is None or rendered_view is None:
-                continue
-            if not self._decode_on:
-                self._refresh_rendered_text(pane)
-            wanted = text_input if self._decode_on else rendered_view
-            if slot.children and slot.children[0] is wanted:
-                continue
-            slot.clear_widgets()
-            slot.add_widget(wanted)
+        pane = self._pane
+        slot, text_input, rendered_view = pane.text_slot, pane.text_input, pane.rendered_view
+        if slot is None or text_input is None or rendered_view is None:
+            return
+        if not self._decode_on:
+            self._refresh_rendered_text(pane)
+        wanted = text_input if self._decode_on else rendered_view
+        if slot.children and slot.children[0] is wanted:
+            return
+        slot.clear_widgets()
+        slot.add_widget(wanted)
 
     @property
     def _decode_on(self) -> bool:
@@ -1465,7 +1373,7 @@ class EditorApp(App):
     # ── widget construction ───────────────────────────────────────────────────
 
     def _create_editor_widget(self) -> BoxLayout:
-        # Build bottom first so self._decode_checkbox is set before the diff closure runs
+        # Build bottom first so self._decode_checkbox is set before the column reads it
         bottom = self._get_bottom_layout()
 
         # Subtitle row — one line at the top of the window
@@ -1484,68 +1392,32 @@ class EditorApp(App):
         )
         self._info_label.bind(size=self._info_label.setter("text_size"))
 
-        easy_col, label_easy, ti_easy = self._build_engine_column(self._easy_pane)
-        pad_col, label_pad, ti_pad = self._build_engine_column(self._pad_pane)
-
-        pane_labels = ((self._easy_pane, label_easy), (self._pad_pane, label_pad))
-
-        def update_diff_labels(*_args: object) -> None:
-            try:
-                t1 = ti_easy.text
-                t2 = ti_pad.text
-                if self._decode_on:
-                    t1 = self._decode_from_display(t1)
-                    t2 = self._decode_from_display(t2)
-                if t1 != t2:
-                    for pane, lbl in pane_labels:
-                        setattr(self, pane.label_prop, f"DIFFS -- {pane.label}")
-                        lbl.color = (1, 0, 0, 1)
-                else:
-                    for pane, lbl in pane_labels:
-                        setattr(self, pane.label_prop, pane.label)
-                        lbl.color = (1, 1, 1, 1)
-            except UnicodeDecodeError:
-                pass
-            self._update_diff_highlight(ti_easy, ti_pad)
-
-        def refresh_on_unfocus(_instance: TextInput, focused: bool) -> None:
-            if not focused:
-                update_diff_labels()
-
-        ti_easy.bind(text=update_diff_labels)
-        ti_pad.bind(text=update_diff_labels)
-        ti_easy.bind(focus=refresh_on_unfocus)
-        ti_pad.bind(focus=refresh_on_unfocus)
-        update_diff_labels()
-        # Fill each pane's text slot for the checkbox's initial state.
+        column = self._build_engine_column(self._pane)
+        # Fill the pane's text slot for the checkbox's initial state.
         self._sync_text_widgets()
-
-        columns = BoxLayout(orientation="horizontal", spacing=10)
-        columns.add_widget(easy_col)
-        columns.add_widget(pad_col)
 
         content = BoxLayout(orientation="vertical", spacing=18, padding=10)
         content.add_widget(self._info_label)
-        content.add_widget(columns)
+        content.add_widget(column)
         content.add_widget(bottom)
         return content
 
-    def _build_engine_column(self, pane: EnginePane) -> tuple[BoxLayout, Label, TextInput]:
-        """Build one engine column: header -> text input -> buttons -> canvas."""
+    def _build_engine_column(self, pane: EnginePane) -> BoxLayout:
+        """Build the column: header -> text input -> buttons -> canvas."""
         col = BoxLayout(orientation="vertical", spacing=4)
 
         # Header row: engine label (left) + panel_num input (right)
         header_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=28, spacing=6)
         label_widget = Label(
-            text=getattr(self, pane.label_prop),
+            text=self.edit_label,
             bold=True,
             size_hint_x=1,
             halign="left",
             valign="middle",
         )
         label_widget.bind(size=label_widget.setter("text_size"))
-        self.bind(**{pane.label_prop: label_widget.setter("text")})
-        label_widget.bind(text=self.setter(pane.label_prop))
+        self.bind(edit_label=label_widget.setter("text"))
+        label_widget.bind(text=self.setter("edit_label"))
         header_row.add_widget(label_widget)
         header_row.add_widget(Label(text="panel:", size_hint_x=None, width=50, font_size="13sp"))
         initial_panel_num = (pane.json_group() or {}).get("panel_num", -1)
@@ -1576,15 +1448,15 @@ class EditorApp(App):
         text_slot = BoxLayout(orientation="vertical", size_hint_y=None, height=TEXT_SLOT_HEIGHT)
 
         text_input = TextInput(
-            text=getattr(self, pane.text_prop),
+            text=self.text_str,
             font_name=SPEECH_FONT,
             font_size="20sp",
             multiline=True,
             padding=10,
             hint_text=f"Edit {pane.name} text here...",
         )
-        self.bind(**{pane.text_prop: text_input.setter("text")})
-        text_input.bind(text=self.setter(pane.text_prop))
+        self.bind(text_str=text_input.setter("text"))
+        text_input.bind(text=self.setter("text_str"))
         text_input.bind(text=lambda inst, val, p=pane: self._on_text_changed(p, inst, val))
 
         # Read-only rendered twin. Kivy's TextInput cannot render markup -- only
@@ -1630,21 +1502,19 @@ class EditorApp(App):
         # Keep the rendered twin current when the text changes underneath it --
         # stepping to another group while codes are rendered goes through the
         # StringProperty, not through the TextInput.
-        self.bind(**{pane.text_prop: lambda _inst, _val, p=pane: self._on_pane_text_set(p)})
+        self.bind(text_str=lambda _inst, _val, p=pane: self._on_pane_text_set(p))
 
-        setattr(self, pane.text_prop, self._encode_for_display(getattr(self, pane.text_prop)))
+        self.text_str = self._encode_for_display(self.text_str)
         col.add_widget(text_slot)
 
-        # Per-engine action buttons
+        # The current group's action buttons
         btn_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=36, spacing=6)
         for btn_text, handler in (
             ("Prev", lambda _inst, p=pane: self._handle_prev(p)),
             ("Next", lambda _inst, p=pane: self._handle_next(p)),
             ("Select", lambda _inst, p=pane: self._show_speech_item_popup_for(p)),
-            ("Copy In", lambda _inst, p=pane: self._handle_copy_in(p)),
-            ("Copy Fmt", lambda _inst, p=pane: self._handle_copy_fmt(p)),
+            ("New Group", lambda _inst, p=pane: self._handle_new_group(p)),
             ("Mark OK", lambda _inst, p=pane: self._show_acknowledge_popup(p)),
-            ("Diff", lambda _inst, p=pane: self._show_engine_diff_popup(p)),
             ("Speaker", lambda _inst, p=pane: self._show_speaker_popup(p)),
             ("Delete", lambda _inst, p=pane: self._handle_delete(p)),
         ):
@@ -1660,7 +1530,7 @@ class EditorApp(App):
         )
         col.add_widget(pane.canvas)
 
-        return col, label_widget, text_input
+        return col
 
     def _get_bottom_layout(self) -> BoxLayout:
         # Single global bar: checkbox on the left, save/skip on the right
@@ -1671,18 +1541,6 @@ class EditorApp(App):
         checkbox_layout.width = 160
         row.add_widget(checkbox_layout)
 
-        prev_both_btn = Button(
-            text="Both Prev", size_hint_x=None, width=100, size_hint_y=None, height=44
-        )
-        prev_both_btn.bind(on_press=self._handle_both_prev)
-        row.add_widget(prev_both_btn)
-
-        next_both_btn = Button(
-            text="Both Next", size_hint_x=None, width=100, size_hint_y=None, height=44
-        )
-        next_both_btn.bind(on_press=self._handle_both_next)
-        row.add_widget(next_both_btn)
-
         row.add_widget(Widget())  # spacer
 
         row.add_widget(self._get_save_button())
@@ -1690,7 +1548,7 @@ class EditorApp(App):
         set_flor_btn = Button(
             text="Set Flor", size_hint_x=None, width=110, size_hint_y=None, height=44
         )
-        set_flor_btn.bind(on_press=lambda _: self._apply_florence_ack_to_current_groups())
+        set_flor_btn.bind(on_press=lambda _: self._apply_florence_ack_to_current_group())
         row.add_widget(set_flor_btn)
 
         # The only way to say "no" to a proposed text correction. Accepting one
@@ -1759,12 +1617,11 @@ class EditorApp(App):
 
         def on_checkbox_active(_instance: CheckBox, value: bool) -> None:
             try:
-                for pane in self._panes:
-                    text = getattr(self, pane.text_prop)
-                    if value:
-                        setattr(self, pane.text_prop, self._encode_for_display(text))
-                    else:
-                        setattr(self, pane.text_prop, self._decode_from_display(text))
+                text = self.text_str
+                if value:
+                    self.text_str = self._encode_for_display(text)
+                else:
+                    self.text_str = self._decode_from_display(text)
             except UnicodeDecodeError as e:
                 logger.exception(f"Error converting text: {e}")
             # After the conversion, not before: the rendered Label is filled from
@@ -1789,21 +1646,12 @@ class EditorApp(App):
         correction comes back on every run. Vol. 1 130 g6 is the case that found
         this: a sound effect whose stored spelling the reviewer kept.
 
-        Only groups actually carrying a proposal are stamped, so pressing this on
+        Only a group actually carrying a proposal is stamped, so pressing this on
         an ordinary group is a no-op rather than a flag nobody can interpret.
         """
-        anchor = self._pane_text(self._queue_primary_pane()) if self._queue else None
-        stamped: list[str] = []
-        for pane in self._panes:
-            json_group = pane.json_group()
-            if json_group is None or not json_group.get(VISION_CORRECTED_TEXT_KEY):
-                continue
-            if anchor is not None and self._pane_text(pane) != anchor:
-                continue
-            json_group[VISION_TEXT_REVIEWED_KEY] = True
-            json_group[VISION_TEXT_REVIEWED_DATE_KEY] = _today()
-            stamped.append(f"{pane.name} group {pane.group_id}")
-        if not stamped:
+        pane = self._pane
+        json_group = pane.json_group()
+        if json_group is None or not json_group.get(VISION_CORRECTED_TEXT_KEY):
             self._show_confirm_popup(
                 "Keep Text",
                 "No proposed text correction on this group.",
@@ -1812,26 +1660,14 @@ class EditorApp(App):
                 cancel_label=None,
             )
             return
+        json_group[VISION_TEXT_REVIEWED_KEY] = True
+        json_group[VISION_TEXT_REVIEWED_DATE_KEY] = _today()
         self._has_changes = True
         self._refresh_pane_labels()
-        logger.info(f"Text correction kept as is on: {', '.join(stamped)}.")
+        logger.info(f"Text correction kept as is on group {pane.group_id}.")
 
-    @staticmethod
-    def _pane_text(pane: EnginePane | None) -> str | None:
-        """Return the pane's current group text, as the key two engines pair on.
-
-        ``None`` when the pane has no current group. Callers must not read two
-        ``None`` results as "the same balloon" -- they mean "no balloon here" --
-        which is why the caller below skips the comparison entirely unless it has
-        a real anchor to compare against.
-        """
-        json_group = pane.json_group() if pane is not None else None
-        if json_group is None:
-            return None
-        return " ".join(strip_markup(json_group.get("ai_text") or "").split())
-
-    def _apply_type_to_current_groups(self, type_name: str) -> None:
-        """Write *type_name*, and stamp the review, on each pane showing this balloon.
+    def _apply_type_to_current_group(self, type_name: str) -> None:
+        """Write *type_name*, and stamp the review, on the current group.
 
         Choosing a type in the popup *is* the review, so the group is stamped
         whether or not the value moved -- a reviewer who opens the popup, sees
@@ -1841,86 +1677,52 @@ class EditorApp(App):
         ``type_reviewed`` exists to prevent.
 
         ``type_was`` is recorded when a human moves a type the vision pass never
-        disputed, so a human correction stays as measurable as a pass one -- and
-        so ``vision_mirror`` carries the result across, since it gates the type
-        keys on ``type_was`` being present.
-
-        **In queue mode a pane is only written when it is showing the same
-        balloon.** ``_load_queue_entry`` puts both panes on the same numeric
-        group id, and the two engines' ids do not correspond -- so the second
-        pane is routinely showing a different group, and writing to it blind
-        would set a type on the wrong balloon and, now, stamp it reviewed and
-        fabricate a ``type_was`` for a correction nobody made. Paired on
-        stripped, whitespace-collapsed ``ai_text``, the same key
-        ``vision_mirror`` matches groups on.
-
-        Outside queue mode there is no check: both panes are where the user
-        navigated them, and the two engines' `ai_text` can legitimately differ by
-        a character, so refusing on a mismatch would silently drop an edit the
-        user made deliberately.
+        disputed, so a human correction stays as measurable as a pass one.
         """
-        anchor = self._pane_text(self._queue_primary_pane()) if self._queue else None
-        stamped = False
-        for pane in self._panes:
-            json_group = pane.json_group()
-            if json_group is None:
-                continue
-            if anchor is not None and self._pane_text(pane) != anchor:
-                logger.info(
-                    f"{pane.name} group {pane.group_id}: different text to the queue entry"
-                    " - type not applied to this pane."
-                )
-                continue
-            previous = json_group.get(TYPE_KEY)
-            if previous != type_name:
-                if previous is not None and not json_group.get(VISION_ADDED_KEY):
-                    # Only on the first change: a second edit must not overwrite
-                    # the original value with the intermediate one. And only when
-                    # there was a value -- a `type_was` of None would claim a
-                    # correction that never happened and, worse, read as absent
-                    # to the mirror, which gates the type keys on it.
-                    #
-                    # A hand-made group is excluded for the first of those
-                    # reasons. Its starting type came from whatever group seeded
-                    # Copy In, not from a grouper looking at this lettering, so
-                    # there is no considered label for anything to have overruled
-                    # -- and the editor would render the result as "vision pass
-                    # overruled: X -> Y" on a group the pass never saw. Measured
-                    # on volume 8: the group added to 044 as g15 was seeded from
-                    # a `dialogue` group, set to `background`, and claimed an
-                    # overrule that never happened. The mirror keys off
-                    # `vision_added` instead.
-                    json_group.setdefault(TYPE_WAS_KEY, previous)
-                json_group[TYPE_KEY] = type_name
-            json_group[TYPE_REVIEWED_KEY] = True
-            json_group[TYPE_REVIEWED_DATE_KEY] = _today()
-            stamped = True
-        if stamped:
-            self._has_changes = True
-            self._refresh_pane_labels()
-            logger.debug(f'Type set to "{type_name}" and stamped reviewed.')
+        json_group = self._pane.json_group()
+        if json_group is None:
+            return
+        previous = json_group.get(TYPE_KEY)
+        if previous != type_name:
+            if previous is not None and not json_group.get(VISION_ADDED_KEY):
+                # Only on the first change: a second edit must not overwrite the
+                # original value with the intermediate one. And only when there
+                # was a value -- a `type_was` of None would claim a correction
+                # that never happened.
+                #
+                # A hand-made group is excluded for the first of those reasons.
+                # Its starting type came from whatever group seeded New Group,
+                # not from a grouper looking at this lettering, so there is no
+                # considered label for anything to have overruled -- and the
+                # editor would render the result as "vision pass overruled:
+                # X -> Y" on a group the pass never saw. Measured on volume 8:
+                # the group added to 044 as g15 was seeded from a `dialogue`
+                # group, set to `background`, and claimed an overrule that never
+                # happened.
+                json_group.setdefault(TYPE_WAS_KEY, previous)
+            json_group[TYPE_KEY] = type_name
+        json_group[TYPE_REVIEWED_KEY] = True
+        json_group[TYPE_REVIEWED_DATE_KEY] = _today()
+        self._has_changes = True
+        self._refresh_pane_labels()
+        logger.debug(f'Type set to "{type_name}" and stamped reviewed.')
 
-    def _apply_florence_ack_to_current_groups(self) -> None:
-        """Add ``florence-check`` to acknowledged_issues on both panes' current groups."""
-        changed = False
-        affected: list[str] = []
-        for pane in self._panes:
-            json_group = pane.json_group()
-            if json_group is None:
-                continue
-            acked = list(json_group.get("acknowledged_issues") or [])
-            if FLORENCE_CHECK_ISSUE_TYPE not in acked:
-                acked.append(FLORENCE_CHECK_ISSUE_TYPE)
-                json_group["acknowledged_issues"] = acked
-                changed = True
-            affected.append(pane.name)
-        if changed:
-            self._has_changes = True
-            self._refresh_pane_labels()
-            logger.debug(f"florence-check acknowledged on {', '.join(affected)} current groups.")
+    def _apply_florence_ack_to_current_group(self) -> None:
+        """Add ``florence-check`` to acknowledged_issues on the current group."""
+        json_group = self._pane.json_group()
+        if json_group is None:
+            return
+        acked = list(json_group.get("acknowledged_issues") or [])
+        if FLORENCE_CHECK_ISSUE_TYPE in acked:
+            return
+        acked.append(FLORENCE_CHECK_ISSUE_TYPE)
+        json_group["acknowledged_issues"] = acked
+        self._has_changes = True
+        self._refresh_pane_labels()
+        logger.debug(f"florence-check acknowledged on group {self._pane.group_id}.")
 
     def _show_type_popup(self) -> None:
-        """Show a popup with type radio buttons; on Save, apply to both panes.
+        """Show a popup with type radio buttons; on Save, apply to the current group.
 
         For 'title_page' queue entries the radio defaults to 'title'; otherwise
         it reflects the current JSON value (falling back to 'dialogue').
@@ -1929,7 +1731,7 @@ class EditorApp(App):
         if self._queue and self._queue[self._queue_index].issue_type == TITLE_PAGE_ISSUE_TYPE:
             current = TITLE_PAGE_DEFAULT_TYPE
         else:
-            current = (self._easy_pane.json_group() or {}).get("type") or DEFAULT_TYPE
+            current = (self._pane.json_group() or {}).get("type") or DEFAULT_TYPE
         if current not in TYPE_OPTIONS:
             current = DEFAULT_TYPE
 
@@ -1938,7 +1740,7 @@ class EditorApp(App):
         content = BoxLayout(orientation="vertical", padding=10, spacing=8)
         content.add_widget(
             Label(
-                text="Set type — applies to both panes' current groups",
+                text="Set type — applies to the current group",
                 size_hint_y=None,
                 height=28,
                 bold=True,
@@ -1948,7 +1750,7 @@ class EditorApp(App):
         # What the grouper said before the pass overruled it. Without this the
         # reviewer sees only the answer and not the disagreement, which is the
         # whole thing a `vision-type` queue entry is asking them to adjudicate.
-        group = self._easy_pane.json_group() or {}
+        group = self._pane.json_group() or {}
         if group.get(TYPE_WAS_KEY):
             reviewed = " (already reviewed)" if group.get(TYPE_REVIEWED_KEY) else ""
             content.add_widget(
@@ -1989,7 +1791,7 @@ class EditorApp(App):
         def on_save(_inst: Button) -> None:
             selected = next((t for t, c in radios.items() if c.active), None)
             if selected is not None:
-                self._apply_type_to_current_groups(selected)
+                self._apply_type_to_current_group(selected)
             popup.dismiss()
 
         save_btn = Button(text="Save")
@@ -2056,8 +1858,7 @@ class EditorApp(App):
 
         def on_save(_instance: Button) -> None:
             self._handle_save()
-            for pane in self._panes:
-                self._load_canvas_content(pane)
+            self._load_canvas_content(self._pane)
 
         btn.bind(on_press=on_save)
         return btn
@@ -2078,16 +1879,15 @@ class EditorApp(App):
 
         return btn
 
-    def _get_current_text(self, pane: EnginePane) -> str:
-        """Return the current decoded text for a pane."""
-        text = getattr(self, pane.text_prop)
+    def _get_current_text(self) -> str:
+        """Return the pane's current text, decoded."""
+        text = self.text_str
         return self._decode_from_display(text) if self._decode_on else text
 
     def _handle_save(self, *, renumber: bool = False) -> None:
-        """Save text, panel_num, and text_box changes to both OCR JSON files."""
+        """Save text, panel_num, and text_box changes to the page's prelim JSON file."""
         self._commit_panel_nums()
-        for pane in self._panes:
-            self._save_pane(pane, renumber=renumber)
+        self._save_pane(self._pane, renumber=renumber)
         self._has_changes = False
 
     def _save_pane(self, pane: EnginePane, *, renumber: bool = False) -> None:
@@ -2132,17 +1932,6 @@ class EditorApp(App):
         self._handle_save(renumber=renumber)
         self._advance_queue()
 
-    def _queue_primary_pane(self) -> EnginePane | None:
-        """Return the pane the current queue entry names, or None outside queue mode.
-
-        The queue line names an engine, and the two engines' group ids do not
-        correspond, so a confirmation has only one pane it can honestly apply to.
-        """
-        if not self._queue:
-            return None
-        entry = self._queue[self._queue_index]
-        return self._easy_pane if entry.engine == EASYOCR_ENGINE else self._pad_pane
-
     def _handle_confirm_and_next(self) -> None:
         """Agree with the queued group's speaker call and move on, in one action.
 
@@ -2162,9 +1951,9 @@ class EditorApp(App):
         no speaker to confirm, because silently stepping past it would look
         exactly like success.
         """
-        pane = self._queue_primary_pane()
-        if pane is None:
+        if not self._queue:
             return
+        pane = self._pane
         problem = self._confirm_speaker_as_is(pane)
         if problem:
             group = pane.json_group() or {}
@@ -2199,9 +1988,9 @@ class EditorApp(App):
         stays put when the group carries no disputed type, because stepping
         silently past would look exactly like success.
         """
-        pane = self._queue_primary_pane()
-        if pane is None:
+        if not self._queue:
             return
+        pane = self._pane
         group = pane.json_group()
         if group is None or not group.get(TYPE_WAS_KEY):
             # Say so on screen, not only in the log. A corrections queue mixes
@@ -2229,7 +2018,7 @@ class EditorApp(App):
                 size=(520, 240),
             )
             return
-        self._apply_type_to_current_groups(group.get(TYPE_KEY) or DEFAULT_TYPE)
+        self._apply_type_to_current_group(group.get(TYPE_KEY) or DEFAULT_TYPE)
         logger.info(f"Confirmed {pane.name} group {pane.group_id} type as is.")
         self._handle_save()
         self._advance_queue()
@@ -2248,16 +2037,8 @@ class EditorApp(App):
         self._has_changes = False
         self._advance_queue()
 
-    def _handle_both_prev(self, _instance: object = None) -> None:
-        for pane in self._panes:
-            self._handle_prev(pane)
-
-    def _handle_both_next(self, _instance: object = None) -> None:
-        for pane in self._panes:
-            self._handle_next(pane)
-
     def _handle_step(self, pane: EnginePane, direction: int) -> None:
-        """Step to the previous (direction=-1) or next (direction=+1) group in a pane.
+        """Step to the previous (direction=-1) or next (direction=+1) group.
 
         If the current group_id isn't in the list, the step lands on the "edge"
         appropriate for the direction (prev → last group, next → first group).
@@ -2279,131 +2060,24 @@ class EditorApp(App):
     def _handle_next(self, pane: EnginePane) -> None:
         self._handle_step(pane, 1)
 
-    def _handle_copy_in(self, target: EnginePane) -> None:
-        """Copy the current group from the other engine into a new group in target."""
-        source = self._other_pane(target)
-        self._copy_group_from_other_engine(source, target)
+    # ── new group ─────────────────────────────────────────────────────────────
 
-    def _handle_copy_fmt(self, target: EnginePane) -> None:
-        """Re-wrap *target* pane's text to match the opposite pane's line pattern."""
-        source = self._other_pane(target)
-        pattern_text = getattr(self, source.text_prop)
-        current_text = getattr(self, target.text_prop)
-        if has_markup(current_text) or has_markup(pattern_text):
-            # Re-wrapping rebuilds the string word by word, which would move the
-            # emphasis tags to arbitrary places. Refuse rather than mangle; the
-            # tags are visible in the box and can be moved by hand.
-            logger.warning(
-                "Copy Fmt skipped: one of the panes carries emphasis markup,"
-                " which the line-pattern transplant would scramble."
-            )
-            return
-        new_text = self._apply_line_pattern(current_text, pattern_text)
-        if new_text == current_text:
-            return
-        setattr(self, target.text_prop, new_text)
-        # _on_text_changed only fires when the TextInput is focused, so sync
-        # raw_ai_text and the change flag explicitly.
-        decoded = self._decode_from_display(new_text) if self._decode_on else new_text
-        target.speech_groups[target.group_id] = target.speech_groups[
-            target.group_id
-        ].with_stored_text(decoded)
-        self._has_changes = True
+    def _handle_new_group(self, target: EnginePane) -> None:
+        """Make a new group after the current one, seeded from the current one.
 
-    @staticmethod
-    def _apply_line_pattern(source_text: str, pattern_text: str) -> str:
-        """Re-wrap source_text so each line holds the same word count as pattern_text.
+        The only way to add a group by hand. The new group starts with the
+        current group's text, box and panel -- see ``_seed_group_from`` for
+        exactly what it may inherit -- and the reviewer then retypes the text and
+        drags the box onto the lettering nobody grouped.
 
-        Trailing blank lines in pattern_text are ignored. The final pattern line
-        absorbs any leftover words from source_text. If source_text has fewer
-        words than the pattern expects, unfilled trailing lines are dropped.
+        It is inserted immediately after the current group_id in both the JSON
+        groups dict and the in-memory speech_groups dict so that positional
+        ordering is preserved.
         """
-        pattern_lines = pattern_text.rstrip("\n").split("\n")
-        line_counts = [len(ln.split()) for ln in pattern_lines]
-        if not line_counts:
-            return source_text
-
-        words = source_text.split()
-        if not words:
-            return ""
-
-        out: list[str] = []
-        i = 0
-        last_idx = len(line_counts) - 1
-        for idx, count in enumerate(line_counts):
-            if idx == last_idx:
-                # Only if there are words left for it, or the result ends in a
-                # trailing empty line -- which the docstring above says is
-                # dropped, and which depresses the group's implied line height.
-                if i < len(words):
-                    out.append(" ".join(words[i:]))
-                break
-            if i >= len(words):
-                break
-            out.append(" ".join(words[i : i + count]))
-            i += count
-        return "\n".join(out)
-
-    # ── diff highlighting ────────────────────────────────────────────────────
-
-    @staticmethod
-    def _first_diff_index(a: str, b: str) -> int | None:
-        """Return the first index where a and b differ, or None if equal."""
-        min_len = min(len(a), len(b))
-        for i in range(min_len):
-            if a[i] != b[i]:
-                return i
-        return min_len if len(a) != len(b) else None
-
-    @staticmethod
-    def _diff_highlight_range(text: str, start: int, max_chars: int = 30) -> tuple[int, int]:
-        """Return (start, end) for a highlight running to end-of-line or max_chars."""
-        n = len(text)
-        if start >= n:
-            return n, n
-        nl = text.find("\n", start)
-        end = n if nl == -1 else nl
-        end = min(end, start + max_chars)
-        if end == start:
-            end = min(start + 1, n)
-        return start, end
-
-    def _update_diff_highlight(self, ti_a: TextInput, ti_b: TextInput) -> None:
-        """Select the first diff range in both TextInputs, or clear if equal.
-
-        Skips the update while either input has focus so the user's cursor
-        and in-progress selection are not disturbed while editing.
-        """
-        if ti_a.focus or ti_b.focus:
-            return
-        text_a = ti_a.text
-        text_b = ti_b.text
-        diff_idx = self._first_diff_index(text_a, text_b)
-        if diff_idx is None:
-            ti_a.cancel_selection()
-            ti_b.cancel_selection()
-            return
-        start_a, end_a = self._diff_highlight_range(text_a, diff_idx)
-        start_b, end_b = self._diff_highlight_range(text_b, diff_idx)
-        if start_a < end_a:
-            ti_a.select_text(start_a, end_a)
-        else:
-            ti_a.cancel_selection()
-        if start_b < end_b:
-            ti_b.select_text(start_b, end_b)
-        else:
-            ti_b.cancel_selection()
-
-    def _copy_group_from_other_engine(self, source: EnginePane, target: EnginePane) -> None:
-        """Copy a group from one engine into a new group in the other engine.
-
-        The new group is inserted immediately after the target's current group_id in
-        both the JSON groups dict and the in-memory speech_groups dict so that
-        positional ordering is preserved.
-        """
-        source_group = source.json_group()
+        seed_id = target.group_id
+        source_group = target.json_group()
         if source_group is None:
-            logger.warning(f"Source group {source.group_id} not found.")
+            logger.warning(f"Seed group {seed_id} not found.")
             return
 
         target_json_groups = target.json_groups()
@@ -2433,19 +2107,18 @@ class EditorApp(App):
         self._set_group_id(target, new_id)
         self._load_canvas_content(target)
         self._has_changes = True
-        logger.info(f"Copied group {source.group_id} as new group {new_id}.")
+        logger.info(f"Seeded new group {new_id} from group {seed_id}.")
 
     @staticmethod
     def _seed_group_from(source_group: dict) -> dict:
         """Build a new group from *source_group*, carrying only what a new group may own.
 
-        A WHITELIST, not a list of things to strip. Copy In is the only way to make
-        a group by hand, so it is used two ways: to pull across lettering the other
-        engine did group, and -- when neither engine found the text at all -- as a
-        blank "new group" button with an arbitrary group as the template. In the
-        second case every judgement on the seed is about different lettering, and a
-        wrong judgement that is *asserted* does far more damage than an empty field
-        the reviewer has to fill.
+        A WHITELIST, not a list of things to strip. New Group is the only way to
+        make a group by hand, and the seed is an arbitrary group used as a
+        template: every judgement on it is about different lettering, and a wrong
+        judgement that is *asserted* does far more damage than an empty field the
+        reviewer has to fill. (The button was Copy In while there were two engine
+        panes, and seeded from the other pane's group.)
 
         The cost of getting this wrong was measured on Vol. 8 (2026-08-28): eight
         added groups arrived wearing the seed's ``vision_note``, a ``type_was``
@@ -2453,10 +2126,6 @@ class EditorApp(App):
         speaker of ``none``. Earlier rounds saw worse -- ``speaker_reviewed`` came
         across too, so a group nobody had looked at was born signed off and reached
         no review queue at all.
-
-        Nothing is lost by clearing the annotation on a genuine cross-engine copy:
-        ``vision-mirror`` exists to carry exactly these fields between the two
-        files, and it can be pointed either way with ``--src-engine``.
 
         ``notes`` and ``style`` are reset rather than inherited because the editor
         exposes no control for either, so a wrong value copied in cannot be put
@@ -2481,13 +2150,13 @@ class EditorApp(App):
         # Unanswered, and visibly so, rather than absent -- see the docstring.
         new_group[SPEAKER_KEY] = UNPLACED_SPEAKER
         new_group[SPEAKER_CONFIDENCE_KEY] = UNPLACED_CONFIDENCE
-        # This group did not come from OCR on this engine, whatever it came from.
+        # This group did not come from OCR, whatever it was seeded from.
         new_group[VISION_ADDED_KEY] = True
 
         dropped = sorted(set(source_group) - set(new_group))
         if dropped:
             logger.info(
-                f"Copy In: cleared {len(dropped)} field(s) from the seed: {', '.join(dropped)}."
+                f"New Group: cleared {len(dropped)} field(s) from the seed: {', '.join(dropped)}."
             )
         return new_group
 
@@ -2505,245 +2174,10 @@ class EditorApp(App):
             result[new_key] = new_value
         return result
 
-    # ── engine diff popup ─────────────────────────────────────────────────────
-
-    def _show_engine_diff_popup(self, pane: EnginePane) -> None:
-        """Show what this group disagrees with the other engine about, and fix it.
-
-        Covers the two cross-engine issues ``ocr_check`` raises on a pair that
-        reads identically: ``box_mismatch`` (the IoU row) and ``attrs_mismatch``
-        (one row per differing field). Every action writes into *this* pane only
-        — the other engine's file is never touched from here, so the reviewer
-        always chooses which of the two readings wins.
-        """
-        group = pane.json_group()
-        if group is None:
-            logger.warning(f"Group {pane.group_id} not found for diff popup.")
-            return
-
-        content = BoxLayout(orientation="vertical", padding=10, spacing=8)
-        content.add_widget(
-            Label(
-                text=f"Engine diff — {pane.name} group {pane.group_id}",
-                size_hint_y=None,
-                height=28,
-                bold=True,
-            )
-        )
-
-        counterpart = self._counterpart_group(pane)
-        rows = (
-            []
-            if counterpart is None
-            else self._build_diff_rows(pane, group, counterpart, self._other_pane(pane).name)
-        )
-
-        if counterpart is None:
-            content.add_widget(
-                Label(
-                    text=(
-                        "The two engines do not read this group the same, so there is"
-                        " nothing to compare.\nReconcile the text first — the box and"
-                        " attribute checks only run on a matching pair."
-                    ),
-                    halign="center",
-                )
-            )
-        elif not rows:
-            content.add_widget(
-                Label(
-                    text=f"Identical to {self._other_pane(pane).name} on every compared field.",
-                    halign="center",
-                )
-            )
-        else:
-            body = BoxLayout(orientation="vertical", spacing=10, size_hint_y=None)
-            body.bind(minimum_height=body.setter("height"))
-            for row in rows:
-                body.add_widget(row)
-            scroll = ScrollView()
-            scroll.add_widget(body)
-            content.add_widget(scroll)
-
-        buttons = BoxLayout(spacing=10, size_hint_y=None, height=44)
-        if rows and counterpart is not None:
-            take_all = Button(text="Take all")
-            take_all.bind(on_press=lambda _inst: self._take_all_from_other(pane, counterpart))
-            buttons.add_widget(take_all)
-        close = Button(text="Close")
-        close.bind(on_press=lambda _inst: self._close_diff_popup())
-        buttons.add_widget(close)
-        content.add_widget(buttons)
-
-        self._diff_popup = Popup(
-            title="Engine diff",
-            content=content,
-            size_hint=(None, None),
-            size=(660, min(720, 220 + 92 * max(1, len(rows)))),
-            auto_dismiss=False,
-        )
-        self._diff_popup.open()
-
-    def _build_diff_rows(
-        self, pane: EnginePane, group: dict, counterpart: dict, other_name: str
-    ) -> list[BoxLayout]:
-        """One row per disagreement: the box IoU first, then each differing field."""
-        rows: list[BoxLayout] = []
-
-        iou = box_iou(group.get("text_box") or [], counterpart.get("text_box") or [])
-        if iou is not None and iou < BOX_IOU_MIN:
-            rows.append(
-                self._diff_row(
-                    title=f"text_box — IoU {iou:.2f}",
-                    mine=str(group.get("text_box")),
-                    theirs=str(counterpart.get("text_box")),
-                    other_name=other_name,
-                    on_take=lambda _inst: self._apply_and_reopen(
-                        pane, lambda: self._take_box_from_other(pane, counterpart)
-                    ),
-                    take_text="Merge Box",
-                )
-            )
-
-        rows.extend(
-            self._diff_row(
-                title=field,
-                mine=self._format_attr(group.get(field)),
-                theirs=self._format_attr(counterpart.get(field)),
-                other_name=other_name,
-                on_take=lambda _inst, f=field: self._apply_and_reopen(
-                    pane, lambda: self._take_attr_from_other(pane, counterpart, f)
-                ),
-            )
-            for field in differing_attrs(group, counterpart)
-        )
-        return rows
-
-    def _diff_row(  # noqa: PLR0913
-        self,
-        title: str,
-        mine: str,
-        theirs: str,
-        other_name: str,
-        on_take: Callable[[object], None],
-        take_text: str = "Take",
-    ) -> BoxLayout:
-        row = BoxLayout(orientation="vertical", size_hint_y=None, height=84, spacing=2)
-
-        heading = Label(text=title, size_hint_y=None, height=24, bold=True, halign="left")
-        heading.bind(size=heading.setter("text_size"))
-        row.add_widget(heading)
-
-        values = BoxLayout(orientation="horizontal", size_hint_y=None, height=56, spacing=8)
-        text = Label(
-            text=f"{self._DIFF_MINE}  {mine}\n{other_name}:  {theirs}",
-            halign="left",
-            valign="middle",
-        )
-        text.bind(size=text.setter("text_size"))
-        values.add_widget(text)
-
-        take = Button(text=take_text, size_hint_x=None, width=110)
-        take.bind(on_press=on_take)
-        values.add_widget(take)
-        row.add_widget(values)
-        return row
-
-    _DIFF_MINE = "this pane:"
-
-    @staticmethod
-    def _format_attr(value: object) -> str:
-        """Render an attribute for the diff, marking every empty form the same."""
-        if normalized_attr(value) is None:
-            return "(none)"
-        return str(value)
-
-    def _apply_and_reopen(self, pane: EnginePane, apply: Callable[[], None]) -> None:
-        """Run one take action, then rebuild the popup around what is left."""
-        apply()
-        self._close_diff_popup()
-        self._show_engine_diff_popup(pane)
-
-    def _close_diff_popup(self) -> None:
-        if self._diff_popup is not None:
-            self._diff_popup.dismiss()
-            self._diff_popup = None
-
-    def _take_box_from_other(self, pane: EnginePane, counterpart: dict) -> None:
-        """Give this pane's group the union of the two engines' text_boxes.
-
-        The union rather than a copy of the other engine's box, for the reason
-        ``ocr_check --fix-boxes`` writes the union: it is the only choice that
-        cannot clip lettering either engine caught, and the pairs that reach
-        this popup are the ones the fixer refused, so a reviewer's repair here
-        should land on the same box the fixer would have written. Still writes
-        into this pane only; the other engine's box is left for its own turn.
-        """
-        group = pane.json_group()
-        if group is None:
-            return
-        merged = union_box(group.get("text_box") or [], counterpart.get("text_box") or [])
-        if merged is None:
-            logger.warning(
-                f"Group {pane.group_id}: one engine's text_box is malformed, so no union."
-            )
-            return
-        group["text_box"] = merged
-        self._has_changes = True
-        self._load_canvas_content(pane)
-        self._refresh_pane_labels()
-        logger.info(f"Group {pane.group_id}: took the union of the engines' text_boxes.")
-
-    def _take_attr_from_other(self, pane: EnginePane, counterpart: dict, field: str) -> None:
-        """Adopt the other engine's value for one field.
-
-        A field the other engine does not carry is *removed* rather than written
-        as an empty value, so that taking it actually makes the two sides equal
-        under the absent-is-empty rule ``differing_attrs`` compares by. Writing
-        ``None`` instead would leave the row on screen for ever.
-        """
-        group = pane.json_group()
-        if group is None:
-            return
-        if field in counterpart:
-            group[field] = copy.deepcopy(counterpart[field])
-        else:
-            group.pop(field, None)
-
-        if field == "ai_text":
-            self._sync_pane_text_from_json(pane, group)
-        if field in ("panel_num", "text_box"):
-            self._load_canvas_content(pane)
-
-        self._has_changes = True
-        self._refresh_pane_labels()
-        logger.info(f"Group {pane.group_id}: took {field} from the other engine.")
-
-    def _take_all_from_other(self, pane: EnginePane, counterpart: dict) -> None:
-        """Adopt every disagreeing value, box included, then rebuild the popup."""
-        group = pane.json_group()
-        if group is None:
-            return
-        # differing_attrs is re-read per field because taking one can change what
-        # the next comparison sees; the snapshot is taken once here on purpose,
-        # since every field in it is being taken anyway.
-        for field in differing_attrs(group, counterpart):
-            self._take_attr_from_other(pane, counterpart, field)
-        self._take_box_from_other(pane, counterpart)
-        self._close_diff_popup()
-        self._show_engine_diff_popup(pane)
-
-    def _sync_pane_text_from_json(self, pane: EnginePane, group: dict) -> None:
-        """Push a taken ai_text into the pane's editable text and its SpeechText."""
-        stored = group.get("ai_text") or ""
-        pane.speech_groups[pane.group_id] = pane.speech_groups[pane.group_id].with_stored_text(
-            stored
-        )
-        shown = self._encode_for_display(stored) if self._decode_on else stored
-        setattr(self, pane.text_prop, shown)
+    # ── delete / acknowledge ──────────────────────────────────────────────────
 
     def _handle_delete(self, pane: EnginePane) -> None:
-        """Delete the current group from a pane and navigate to the neighbor."""
+        """Delete the current group and navigate to the neighbor."""
         # Find the best neighbor (previous, or next if first) before removing.
         group_ids = list(pane.speech_groups.keys())
         try:
@@ -2806,7 +2240,7 @@ class EditorApp(App):
         queue_issue = ""
         if self._queue:
             entry = self._queue[self._queue_index]
-            if entry.engine == str(pane.ocr_type) and str(entry.group_id) == pane.group_id:
+            if str(entry.group_id) == pane.group_id:
                 queue_issue = entry.issue_type
 
         content = BoxLayout(orientation="vertical", padding=10, spacing=8)
@@ -3055,11 +2489,7 @@ class EditorApp(App):
         return note
 
     def _show_speaker_popup(self, pane: EnginePane, notice: str = "") -> None:
-        """Review the vision pass's speaker attribution on this pane's current group.
-
-        Only this pane is touched. The vision pass runs against a single engine
-        and the two engines' group ids do not correspond, so writing the other
-        pane's group would invent an attribution for an unrelated text box.
+        """Review the vision pass's speaker attribution on the current group.
 
         The model's own call and reasoning are shown read-only; saving records
         the human's answer. Nothing is written unless a roster entry is picked,
@@ -3530,15 +2960,20 @@ def _today() -> str:
 
 
 @app.command(help="Prelim OCR Text Editor")
-def main(  # noqa: PLR0913
+def main(
     volume: int = typer.Option(0, help="Volume number"),
     fanta_page: str = typer.Option(
         "",
         "--fanta-page",
         help="Fanta page, or an intspan of them ('3-7,12') to work as a queue",
     ),
-    easyocr_group_id: int = typer.Option(0, help="EasyOCR group ID (first page only)"),
-    paddleocr_group_id: int = typer.Option(0, help="PaddleOCR group ID (first page only)"),
+    group_id: int = typer.Option(
+        0,
+        "--group-id",
+        # The option's name while there were two engine panes; still accepted.
+        "--easyocr-group-id",
+        help="Group ID to open on (first page only)",
+    ),
     queue_file: Path = typer.Option(  # noqa: B008
         None,
         "--queue-file",
@@ -3581,7 +3016,7 @@ def main(  # noqa: PLR0913
         # long-standing way of opening one page is untouched. Two or more become a
         # queue of whole pages, worked with Save & Next like any other queue.
         if len(pages) > 1:
-            queue = build_page_queue(volume, pages, easyocr_group_id, paddleocr_group_id)
+            queue = build_page_queue(volume, pages, group_id)
         else:
             single_page = pages[0]
 
@@ -3589,12 +3024,7 @@ def main(  # noqa: PLR0913
         editor = (
             EditorApp(queue=queue, queue_index=0)
             if queue is not None
-            else EditorApp(
-                volume=volume,
-                fanta_page=single_page,
-                easyocr_group_id=easyocr_group_id,
-                paddleocr_group_id=paddleocr_group_id,
-            )
+            else EditorApp(volume=volume, fanta_page=single_page, group_id=group_id)
         )
     except ValueError as e:
         # A page no title owns, or one with no readable prelim OCR. In single

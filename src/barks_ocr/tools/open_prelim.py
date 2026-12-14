@@ -50,15 +50,13 @@ def open_prelim_files(comics_database: ComicsDatabase, volume: int, page: str) -
 
     prelim_dir = OCR_PRELIM_DIR / volume_dirname
 
+    # The one prelim file a page has: see the prelim repo's `two-engines-final` tag.
     easy_ocr = prelim_dir / get_ocr_prelim_groups_json_filename(page, "easyocr")
-    paddle_ocr = prelim_dir / get_ocr_prelim_groups_json_filename(page, "paddleocr")
 
     print(easy_ocr)
     assert easy_ocr.is_file()
-    assert paddle_ocr.is_file()
 
     edit_file(easy_ocr, 1)
-    edit_file(paddle_ocr, 1)
 
 
 app = typer.Typer()

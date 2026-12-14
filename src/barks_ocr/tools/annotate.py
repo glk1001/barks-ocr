@@ -524,8 +524,6 @@ class _OcrAnnotationsViewer(KivyPageViewer):
             return
         fanta_page, _ = self._pages[self._index]
         target_id = self._last_touched_group_id or "0"
-        easy_id = target_id
-        paddle_id = target_id
         cmd = [
             "barks-ocr-kivy-editor",
             "--",
@@ -533,10 +531,8 @@ class _OcrAnnotationsViewer(KivyPageViewer):
             str(self._volume),
             "--fanta-page",
             fanta_page,
-            "--easyocr-group-id",
-            easy_id,
-            "--paddleocr-group-id",
-            paddle_id,
+            "--group-id",
+            target_id,
         ]
         logger.info(f"Launching: {' '.join(cmd)}")
         try:
