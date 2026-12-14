@@ -18,18 +18,15 @@ prep.  This tool lets the vision pass do the grouping itself, in the same readin
    ordinary vision result, whose group ids are the positions in ``seed.json`` --
    ``"0"`` for the first group.
 4. ``barks-ocr-vision-seed build --out-dir D`` writes the easyocr prelim file in
-   the Gemini grouper's schema, and the paddleocr prelim as a copy of it.
-5. ``barks-ocr-vision-apply --out-dir D --no-mirror`` validates and applies the
-   results as for any pass, and ``barks-ocr-vision-seed sync`` then re-copies
-   the finished easyocr file onto paddleocr.
+   the Gemini grouper's schema.
+5. ``barks-ocr-vision-apply --out-dir D`` validates and applies the results as
+   for any pass.
 
-**The paddleocr side is a copy, and says so.**  Nothing reads the raw OCR file
-beside a prelim once it is built, so a copied file works everywhere; but every
-cross-engine check (``ocr_check``, ``engine_compare``, ``vision-mirror``) is
-then comparing a file with itself and passes by construction.  The copy carries
-a top-level ``copied_from_engine`` key so that can be told apart from agreement.
-``sync`` refuses to overwrite a paddleocr file that lacks the key: that one came
-from a real PaddleOCR run and is not this tool's to replace.
+**One engine.**  ``build`` used to write a marked copy of the easyocr file as the
+page's paddleocr prelim, and a ``sync`` command re-copied it after a review.
+Since the prelim repo's ``two-engines-final`` tag (2026-12-14) the easyocr file
+is the only copy of a page, so this tool writes that file and no other, and
+``sync`` is gone.  A paddleocr file still on disk is neither read nor replaced.
 
 **Lettering EasyOCR missed** is a seed group with an explicit ``text_box`` and no
 box ids, as a pass's ``added_groups`` are.
@@ -40,14 +37,13 @@ grouped and read in one pass instead of cleaned by hand: on Vol. 25 the seed
 matched the reviewer's cleaned text on 196 of 212 groups against Gemini's 117
 (2026-09-29). It refuses the title if any page carries review or vision work --
 a ``speaker*``, ``vision_*`` or ``type_reviewed`` key -- since reseeding would
-throw that away. ``build`` then backs up both Gemini files into the prelim
-backup tree before replacing them, and the real paddleocr file becomes a marked
-copy like any other seed page's.
+throw that away. ``build`` then backs up the Gemini file into the prelim backup
+tree before replacing it.
 
 **Refitting boxes after a fitter fix.** ``build`` will not touch an applied page,
 so a better box fit does not reach titles already read. ``refit --out-dir D``
 recomputes the word-built caption boxes of that directory's applied pages and writes
-only the ones that grow, on both engines; a page anyone has reviewed (``speaker_reviewed``
+only the ones that grow; a page anyone has reviewed (``speaker_reviewed``
 or ``type_reviewed`` on any group) and a hand-set ``text_box`` are left alone.
 """
 
@@ -96,8 +92,6 @@ from barks_ocr.utils.volume_holds import HOLDS_FILE, held_volumes
 app = typer.Typer(help="Seed a vision pass on pages with raw OCR but no prelim groups.")
 
 SEED_ENGINE = OcrTypes.EASYOCR
-COPY_ENGINE = OcrTypes.PADDLEOCR
-COPIED_FROM_ENGINE_KEY = "copied_from_engine"
 
 # The seed pass writes every group's text itself, where Gemini used to, so the house
 # style is checked here: the corpus spaces an em dash on both sides, 4,908 `WORD —`
@@ -268,8 +262,7 @@ def _seed_pages(
             logger.info(f"Page {page} already has an easyocr prelim; use vision-prep for it.")
             continue
         if has_prelim:
-            copy_file = prelim_groups_file(comics_database, title_str, page, COPY_ENGINE.value)
-            markers = _review_markers(easy_file) | _review_markers(copy_file)
+            markers = _review_markers(easy_file)
             if markers:
                 worked.append(f"{page} ({', '.join(sorted(markers))})")
                 continue
@@ -743,26 +736,22 @@ def _load_seed(seed_file: Path, panel_nums: list[int]) -> tuple[dict, dict[str, 
     return seed, boxes, _seed_errors(page, seed, boxes, panel_nums)
 
 
-def _overwrite_errors(
-    page: str, easy_file: Path, copy_file: Path, *, replaces: bool, replace: bool
-) -> list[str]:
-    """Return why a page's existing prelim files must not be overwritten, if they must not."""
+def _overwrite_errors(page: str, easy_file: Path, *, replaces: bool, replace: bool) -> list[str]:
+    """Return why a page's existing prelim file must not be overwritten, if it must not."""
     errors: list[str] = []
     if replaces:
-        # Checked again here: the files may have been worked on since prep.
-        markers = _review_markers(easy_file) | _review_markers(copy_file)
+        # Checked again here: the file may have been worked on since prep.
+        markers = _review_markers(easy_file)
         if markers:
             errors.append(
-                f"{page}: its prelim files now carry review or vision work"
-                f" ({', '.join(sorted(markers))}); not replacing them."
+                f"{page}: its prelim file now carries review or vision work"
+                f" ({', '.join(sorted(markers))}); not replacing it."
             )
         return errors
     if easy_file.is_file() and _was_applied(easy_file):
         errors.append(f"{page}: {easy_file.name} has been applied to; a rebuild would lose it.")
     elif easy_file.is_file() and not replace:
         errors.append(f"{page}: {easy_file.name} exists; pass --replace to rebuild it.")
-    if copy_file.is_file() and COPIED_FROM_ENGINE_KEY not in json.loads(copy_file.read_text()):
-        errors.append(f"{page}: {copy_file.name} is a real paddleocr file; not replacing.")
     return errors
 
 
@@ -795,12 +784,11 @@ def _plan_page(
     prelim = {"use_as_final": False, "groups": groups}
 
     easy_file = prelim_groups_file(comics_database, entry["title"], page, SEED_ENGINE.value)
-    copy_file = prelim_groups_file(comics_database, entry["title"], page, COPY_ENGINE.value)
     if easy_file.is_file() and easy_file.read_text() == _dump_prelim(prelim):
         logger.info(f"Page {page}: {easy_file.name} is already this seed; leaving it.")
         return None, []
     replaces = entry.get(REPLACES_PRELIM_KEY, False)
-    errors = _overwrite_errors(page, easy_file, copy_file, replaces=replaces, replace=replace)
+    errors = _overwrite_errors(page, easy_file, replaces=replaces, replace=replace)
     if errors:
         return None, errors
     grouped = {i for g in seed["groups"] for i in g.get("box_ids", [])}
@@ -812,7 +800,6 @@ def _plan_page(
         "page": page,
         "prelim": prelim,
         "easy_file": easy_file,
-        "copy_file": copy_file,
         "backup": replaces,
     }, []
 
@@ -828,22 +815,18 @@ def _backup_prelim(prelim_file: Path) -> Path:
 
 
 def _write_page(plan: dict, out_dir: Path) -> None:
-    """Write one page's easyocr prelim, its marked paddleocr copy, and groups.json."""
+    """Write one page's easyocr prelim and groups.json."""
     prelim = plan["prelim"]
-    if plan["backup"]:
-        for prelim_file in (plan["easy_file"], plan["copy_file"]):
-            if prelim_file.is_file():
-                logger.info(f"Backed up {prelim_file.name} to {_backup_prelim(prelim_file)}.")
-    plan["easy_file"].parent.mkdir(parents=True, exist_ok=True)
-    plan["easy_file"].write_text(_dump_prelim(prelim))
-    plan["copy_file"].write_text(
-        _dump_prelim({COPIED_FROM_ENGINE_KEY: SEED_ENGINE.value, **prelim})
-    )
+    easy_file = plan["easy_file"]
+    if plan["backup"] and easy_file.is_file():
+        logger.info(f"Backed up {easy_file.name} to {_backup_prelim(easy_file)}.")
+    easy_file.parent.mkdir(parents=True, exist_ok=True)
+    easy_file.write_text(_dump_prelim(prelim))
     trimmed = {gid: {f: g.get(f) for f in GROUP_FIELDS} for gid, g in prelim["groups"].items()}
     (out_dir / plan["page"] / "groups.json").write_text(json.dumps(trimmed, indent=2) + "\n")
 
 
-@app.command(help="Write the easyocr prelim from each page's seed.json, and its paddleocr copy.")
+@app.command(help="Write the easyocr prelim from each page's seed.json.")
 def build(
     out_dir: Annotated[Path, typer.Option("--out-dir", "-o", help="The seed prep directory.")],
     dry_run: Annotated[bool, typer.Option("--dry-run", help="Validate; write nothing.")] = False,
@@ -878,10 +861,8 @@ def build(
 
     for entry, plan in plans:
         groups = plan["prelim"]["groups"]
-        replacing = " (replaces the Gemini files, backed up first)" if plan["backup"] else ""
-        print(
-            f"{plan['page']}: {len(groups)} group(s) -> {plan['easy_file'].name} + copy{replacing}"
-        )
+        replacing = " (replaces the Gemini file, backed up first)" if plan["backup"] else ""
+        print(f"{plan['page']}: {len(groups)} group(s) -> {plan['easy_file'].name}{replacing}")
         if not dry_run:
             _write_page(plan, out_dir)
             entry["num_groups"] = len(groups)
@@ -889,7 +870,7 @@ def build(
         (out_dir / QUEUE_FILE).write_text(json.dumps(queue, indent=2) + "\n")
     print(f"{'Would write' if dry_run else 'Wrote'} {len(plans)} page(s).")
     if not dry_run and plans:
-        print(f"Next: barks-ocr-vision-apply --out-dir {out_dir} --no-mirror --dry-run")
+        print(f"Next: barks-ocr-vision-apply --out-dir {out_dir} --dry-run")
 
 
 def _contains(outer: list, inner: list) -> bool:
@@ -971,49 +952,11 @@ def refit(
         boxes_grown += grown
         if write:
             title_str, page = entry["title"], entry["fanta_page"]
-            copy_file = prelim_groups_file(comics_database, title_str, page, COPY_ENGINE.value)
             prelim_groups_file(comics_database, title_str, page, SEED_ENGINE.value).write_text(
                 _dump_prelim(prelim)
             )
-            if COPIED_FROM_ENGINE_KEY in json.loads(copy_file.read_text()):
-                copy_file.write_text(
-                    _dump_prelim({COPIED_FROM_ENGINE_KEY: SEED_ENGINE.value, **prelim})
-                )
     verb = "Refitted" if write else "Would refit"
     print(f"{verb} {boxes_grown} box(es) on {pages} page(s).")
-
-
-@app.command(help="Re-copy a title's seeded easyocr prelim files onto their paddleocr copies.")
-def sync(
-    title_str: Annotated[str, typer.Option("--title", "-t", help="Story title.")],
-    write: Annotated[
-        bool, typer.Option("--write", help="Write; the default is a dry run.")
-    ] = False,
-) -> None:
-    comics_database = ComicsDatabase()
-    changed = same = 0
-    for _svg, raw_pair in restored_svg_and_raw_ocr_files(comics_database, title_str):
-        # Not the svg's name: a one-pager no story owns has its svg under its collection page.
-        page = Path(raw_pair[0]).name.split(".")[0]
-        easy_file = prelim_groups_file(comics_database, title_str, page, SEED_ENGINE.value)
-        copy_file = prelim_groups_file(comics_database, title_str, page, COPY_ENGINE.value)
-        if not easy_file.is_file() or not copy_file.is_file():
-            continue
-        current = json.loads(copy_file.read_text())
-        if COPIED_FROM_ENGINE_KEY not in current:
-            continue  # A real paddleocr file: not a copy, so not this tool's.
-        wanted = _dump_prelim(
-            {COPIED_FROM_ENGINE_KEY: SEED_ENGINE.value, **json.loads(easy_file.read_text())}
-        )
-        if copy_file.read_text() == wanted:
-            same += 1
-            continue
-        changed += 1
-        print(f"{page}: {copy_file.name} differs from its easyocr source")
-        if write:
-            copy_file.write_text(wanted)
-    verb = "Re-copied" if write else "Would re-copy"
-    print(f"{verb} {changed} page(s); {same} already identical.")
 
 
 if __name__ == "__main__":

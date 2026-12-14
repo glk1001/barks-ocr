@@ -26,12 +26,10 @@ against the current schema, so their queues cannot be regenerated through
 ``vision_apply`` even in principle -- but every proposal ever made is still on
 the group. Same reasoning as ``speaker_queue``.
 
-Both engines by default, because a text correction is a change to ``ai_text``
-and each engine holds its own copy. ``vision_mirror`` copies the ``vision_``
-annotations across but not ``ai_text`` itself -- rightly, since the two engines
-disagree about that field in general -- so a correction applied to one engine
-leaves the other still wrong. The 2026-08-06 audit found all five outstanding
-on both sides.
+One engine. This used to read both, because each engine's file held its own
+``ai_text`` and a correction applied to one left the other still wrong. Since
+the prelim repo's ``two-engines-final`` tag (2026-12-14) the easyocr file is the
+only copy of a page, so that is the only one read, listed or stamped.
 
 ```bash
 barks-ocr-vision-corrections                        # everything outstanding
@@ -75,9 +73,8 @@ from barks_ocr.utils.vision_schema import (
 
 app = typer.Typer()
 
-# Both, unless --engine narrows it. See the module docstring: `ai_text` is not
-# mirrored, so a text correction is outstanding on each engine independently.
-ALL_ENGINES: tuple[OcrTypes, ...] = (OcrTypes.EASYOCR, OcrTypes.PADDLEOCR)
+# The one engine whose prelim files are still edited. See the module docstring.
+ENGINE = OcrTypes.EASYOCR
 
 # How much of a corrected line to show before cutting it. Long enough that the
 # changed word is usually visible, short enough that a 40-row audit still fits
@@ -151,7 +148,6 @@ def _collect(  # noqa: PLR0913
     comics_database: ComicsDatabase,
     speech_groups: SpeechGroups,
     titles: list[str],
-    engines: tuple[OcrTypes, ...],
     skipped: list[str],
     targets: list[tuple[Any, str, str]],
     *,
@@ -181,7 +177,7 @@ def _collect(  # noqa: PLR0913
             skipped.append(title_str)
             continue
         for page_group in page_groups:
-            if page_group.ocr_index not in engines:
+            if page_group.ocr_index != ENGINE:
                 continue
             for group_id, group in page_group.speech_page_json.get("groups", {}).items():
                 checks = (
@@ -307,13 +303,6 @@ def main(  # noqa: PLR0913
         Path | None,
         typer.Option("--out", "-o", help="Write a kivy-editor queue file as well."),
     ] = None,
-    engine_str: Annotated[
-        str,
-        typer.Option(
-            "--engine",
-            help="Restrict to one engine. Both by default, because `ai_text` is not mirrored.",
-        ),
-    ] = "",
     text_only: Annotated[
         bool, typer.Option("--text", help="Only outstanding text corrections.")
     ] = False,
@@ -341,7 +330,6 @@ def main(  # noqa: PLR0913
     comics_database = ComicsDatabase()
     speech_groups = SpeechGroups(comics_database)
     titles = resolve_titles(comics_database, volumes_str, title_str)
-    engines = (OcrTypes(engine_str),) if engine_str else ALL_ENGINES
 
     # Neither flag means both kinds, which is the useful default for "is anything
     # outstanding?" -- the question this tool exists to answer.
@@ -354,7 +342,6 @@ def main(  # noqa: PLR0913
         comics_database,
         speech_groups,
         titles,
-        engines,
         skipped,
         targets,
         want_text=want_text,
@@ -403,8 +390,6 @@ def main(  # noqa: PLR0913
             print(f"\nABORTED SHAPE CHECK: listed {len(found)} but stamped {stamped}.")
             raise typer.Exit(code=1)
         print(f"\nStamped {TYPE_REVIEWED_KEY} on {stamped} group(s) across {pages} page(s).")
-        if len(engines) == 1:
-            print("  Run barks-ocr-vision-mirror --write to carry it to the other engine.")
 
     _report_skipped(skipped)
 

@@ -424,6 +424,18 @@ def main(  # noqa: PLR0913 -- one Typer option per CLI flag.
     """Copy speaker attributions and emphasis across engines, by text match."""
     init_logging(APP_LOGGING_NAME, "vision-mirror.log", log_level_str)
 
+    # A --write is refused; a dry run still reports, since it changes nothing.
+    # Since the prelim repo's `two-engines-final` tag (2026-12-14) the easyocr
+    # file is the only copy of a page that is edited or read, so a mirror would
+    # only write into files nothing reads again. The module goes with the rest
+    # of the two-engine code.
+    if write:
+        logger.error(
+            "Not mirroring: there is one engine now. The easyocr prelim file is the only"
+            " copy of a page (prelim tag two-engines-final), so a review needs no mirror."
+        )
+        raise typer.Exit(code=2)
+
     src_engine = OcrTypes(src_engine_str)
     dst_engine = OcrTypes(dst_engine_str)
     if src_engine == dst_engine:

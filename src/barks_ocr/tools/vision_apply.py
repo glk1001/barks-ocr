@@ -30,6 +30,12 @@ an over-long ``objects`` inventory, and any capture field nobody has given a
 publication class -- each aborts the run.  Saves go through
 ``save_json(backup_file=...)`` so the previous prelim JSON is preserved.
 
+**One engine.**  The run writes the groups file of the engine the prep read and
+no other.  It used to finish by mirroring its annotations onto the other
+engine's file, and to put an added group on both; since the prelim repo's
+``two-engines-final`` tag (2026-12-14) the easyocr file is the only copy of a
+page, so there is nothing to mirror onto.
+
 So does a result with **no capture at all**.  The schema is one record per page,
 and a missing one used to apply cleanly and print a group count that read as
 success, which is how a whole title once merged 136 groups and zero capture
@@ -57,7 +63,6 @@ from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups
 from barks_fantagraphics.speech_markup import strip_markup, validate_markup
 from loguru import logger
 
-from barks_ocr.tools.vision_mirror import MirrorReport, mirror_title
 from barks_ocr.tools.vision_prep import CROP_PAD_PX
 from barks_ocr.utils.emphasis import italic_emphasis_problem
 from barks_ocr.utils.group_checks import ellipsis_spacing_ok, with_ellipsis_fixes
@@ -318,14 +323,6 @@ class _AdditionContext:
     cast: frozenset[str]
 
 
-@dataclass(frozen=True)
-class _PlacedAdditions:
-    """One page's additions, placed on the art and ready to write to both engines."""
-
-    entries: list[tuple[dict, list[list[int]]]]
-    other_page_group: Any
-
-
 def _place_entries(
     added: list,
     page_boxes: Any,  # noqa: ANN401
@@ -344,16 +341,16 @@ def _place_entries(
     return placed
 
 
-def _resolve_additions(  # noqa: PLR0911, PLR0913 -- each return is a distinct refusal
+def _resolve_additions(
     context: _AdditionContext,
     added: Any,  # noqa: ANN401
-    speech_groups: SpeechGroups,
     comics_database: ComicsDatabase,
-    engine: OcrTypes,
     panel_boxes: dict[str, Any],
     errors: list[str],
-) -> _PlacedAdditions | None:
+) -> list[tuple[dict, list[list[int]]]] | None:
     """Validate and place one page's ``added_groups``, or None if it has none.
+
+    Each entry comes back with its box as full-page corners, ready to write.
 
     Everything here runs before a byte is written, so a box in the wrong frame
     or a duplicate of an existing group costs a message rather than a bad group
@@ -388,36 +385,18 @@ def _resolve_additions(  # noqa: PLR0911, PLR0913 -- each return is a distinct r
         errors.append(f"page {page}: no panel boxes for this page, so nothing can be placed.")
         return None
 
-    entries = _place_entries(added, page_boxes, context.json_groups, where, errors)
-    if not entries:
-        return None
-
-    # A group missing on one engine is precisely what the mirror cannot repair,
-    # so both sides have to exist before anything is added to either.
-    other = [
-        pg
-        for pg in speech_groups.get_speech_page_groups(context.title, skip_missing=True)
-        if pg.ocr_index != engine and pg.fanta_page == page
-    ]
-    if not other:
-        errors.append(
-            f"page {page}: an added group goes on both engines, and this page has"
-            " no groups for the other one."
-        )
-        return None
-    return _PlacedAdditions(entries, other[0])
+    return _place_entries(added, page_boxes, context.json_groups, where, errors) or None
 
 
 @dataclass(frozen=True)
 class Resolved:
     """What resolving a run's pages produced, before anything is written.
 
-    ``other_page_groups`` and ``additions`` are keyed only by the pages that add
-    a group, which on most runs is none of them.
+    ``additions`` is keyed only by the pages that add a group, which on most runs
+    is none of them.
     """
 
     page_groups: dict[str, Any]
-    other_page_groups: dict[str, Any]
     additions: dict[str, list[tuple[dict, list[list[int]]]]]
     errors: list[str]
 
@@ -1263,11 +1242,10 @@ def _add_missing_groups(
     *,
     dry_run: bool,
 ) -> dict[str, dict[str, str]]:
-    """Add every page's new groups, to both engines, and say how many.
+    """Add every page's new groups and say how many.
 
     Runs before the annotation pass so the ids are settled before anything reads
-    one, and covers both engines because the mirror can copy fields onto a group
-    but cannot bring one into existence.
+    one.
 
     Returns the per-page ``old id -> new id`` map for the engine being annotated,
     for `_remap_result_ids` to apply to the stored results.
@@ -1279,12 +1257,9 @@ def _add_missing_groups(
         added += count
         if remap:
             remaps[page] = remap
-        # The other engine is renumbered the same way, but no result.json is
-        # keyed against it -- the mirror matches on text, so it needs no map.
-        _insert_added_groups(resolved.other_page_groups[page], entries, dry_run=dry_run)
     if added:
         verb = "Would add" if dry_run else "Added"
-        print(f"{verb} {added} group(s) for lettering neither engine had grouped.")
+        print(f"{verb} {added} group(s) for lettering the OCR had not grouped.")
     return remaps
 
 
@@ -1602,10 +1577,6 @@ def _resolve_and_validate(
 ) -> Resolved:
     """Resolve every page's group data and validate its result."""
     page_groups: dict[str, Any] = {}
-    # Only populated for pages that add a group: the other engine has to receive
-    # it too, since a group missing on one side is exactly what the mirror
-    # cannot fix -- it copies fields onto matched groups and never creates one.
-    other_page_groups: dict[str, Any] = {}
     additions: dict[str, list[tuple[dict, list[list[int]]]]] = {}
     errors: list[str] = []
     # Both cached per title: the tag lookup walks every character group and the
@@ -1642,15 +1613,12 @@ def _resolve_and_validate(
         placed = _resolve_additions(
             _AdditionContext(page, title, title_str, json_groups, casts[title_str]),
             result.get(RESULT_ADDED_GROUPS_KEY),
-            speech_groups,
             comics_database,
-            engine,
             panel_boxes,
             errors,
         )
         if placed is not None:
-            additions[page] = placed.entries
-            other_page_groups[page] = placed.other_page_group
+            additions[page] = placed
 
         capture = result.get(RESULT_CAPTURE_KEY)
         if capture is not None:
@@ -1661,39 +1629,7 @@ def _resolve_and_validate(
                 f"page {page} capture",
                 errors,
             )
-    return Resolved(page_groups, other_page_groups, additions, errors)
-
-
-def _mirror_to_other_engine(
-    speech_groups: SpeechGroups,
-    results: list[tuple[str, dict]],
-    engine: OcrTypes,
-    *,
-    dry_run: bool,
-) -> None:
-    """Copy this run's annotations onto the engine the pass did not read.
-
-    Runs once per title touched, and reports through the mirror's own tally so
-    the line-break and word differences it refuses to cross are visible here
-    rather than only when the standalone command is run.
-    """
-    other = next(t for t in OcrTypes if t != engine)
-    report = MirrorReport()
-    for title_str in dict.fromkeys(result[RESULT_TITLE_KEY] for _page, result in results):
-        mirror_title(
-            speech_groups,
-            STR_TITLE_TO_ENUM[title_str],
-            engine,
-            other,
-            report,
-            dry_run=dry_run,
-        )
-    verb = "Would mirror" if dry_run else "Mirrored"
-    print(
-        f"{verb} {report.fields_copied} group(s) and {report.markup_copied} emphasis run(s)"
-        f" onto {other.value}."
-    )
-    report.log(dry_run=dry_run)
+    return Resolved(page_groups, additions, errors)
 
 
 @app.command(help="Merge a Claude Code vision pass back into the prelim OCR group JSON.")
@@ -1733,13 +1669,6 @@ def main(  # noqa: PLR0913
             help="The model that read the crops, recorded on every capture record.",
         ),
     ] = None,
-    no_mirror: Annotated[
-        bool,
-        typer.Option(
-            "--no-mirror",
-            help="Do not copy the annotations onto the other engine's groups.",
-        ),
-    ] = False,
 ) -> None:
     wanted_confidences = _parse_confidences(speaker_confidences)
 
@@ -1804,14 +1733,6 @@ def main(  # noqa: PLR0913
                 print(f'Review queue ({what}): "{path}" ({written} entries).')
             else:
                 print(f"Review queue ({what}): nothing outstanding, so no file was written.")
-
-    # Mirror before the closing line, so the tally reports what actually
-    # happened on both engines. The corpus carries both all the way through so
-    # their differences can be reconciled down to one set of finals, and a pass
-    # that annotated only one of them would hand back a fresh pile of
-    # differences to reconcile -- 219 of them on Plenty of Pets alone.
-    if not no_mirror:
-        _mirror_to_other_engine(speech_groups, results, engine, dry_run=dry_run)
 
     _print_summary(
         results,

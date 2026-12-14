@@ -208,7 +208,6 @@ _MODE_SMALLEST_SAMPLE = 2  # half-sample recursion stops here and averages the p
 # drops real mis-assignments sitting in the 25-50% band.
 BOX_OUTSIDE_PANEL_FRACTION = 0.25  # of the text_box's own area, outside the panel
 BOX_OUTSIDE_PANEL_MIN_PX = 30.0  # ...and this far past the nearest panel edge
-BAR_WIDTH = 24  # width of the engine-agreement progress bar
 
 _FIT_FONT_MISSING_WARNED: list[bool] = [False]
 _FIT_MEASURE_DRAW = ImageDraw.Draw(Image.new("RGB", (1, 1)))
@@ -533,35 +532,6 @@ def _format_page_ranges(fanta_pages: list[str]) -> str:
             runs.append([page])
 
     return ", ".join(run[0] if len(run) == 1 else f"{run[0]}-{run[-1]}" for run in runs)
-
-
-def _print_engine_agreement(all_agreement: list[TitleAgreement]) -> None:
-    """Print how many pages both engines read identically, by volume and overall.
-
-    This is the completion metric. A page both engines agree on has independent
-    corroboration and needs no further reconciliation; the rest is the work left.
-    """
-    per_volume: dict[int, list[int]] = defaultdict(lambda: [0, 0])
-    for entry in all_agreement:
-        per_volume[entry.volume][0] += entry.agreed
-        per_volume[entry.volume][1] += entry.total
-
-    agreed = sum(v[0] for v in per_volume.values())
-    total = sum(v[1] for v in per_volume.values())
-    if not total:
-        return
-
-    print()
-    print(f"Engine agreement — {agreed}/{total} pages ({agreed / total:.1%}):")
-    for volume in sorted(per_volume):
-        vol_agreed, vol_total = per_volume[volume]
-        if not vol_total:
-            continue
-        fraction = vol_agreed / vol_total
-        bar = "#" * round(fraction * BAR_WIDTH)
-        print(
-            f"  Vol {volume:>2}  {bar:<{BAR_WIDTH}}  {fraction:>5.1%}  ({vol_agreed}/{vol_total})"
-        )
 
 
 def _print_missing_panels(all_missing_panels: list[MissingPanel]) -> None:
@@ -1441,17 +1411,12 @@ class OcrChecker:
         all_issues: list[IssueFound] = []
         all_missing: list[MissingPrelim] = []
         all_missing_panels: list[MissingPanel] = []
-        all_agreement: list[TitleAgreement] = []
 
         for title_str in title_list:
             print("-" * 80)
             title = STR_TITLE_TO_ENUM[title_str]
             volume = self._comics_database.get_fanta_volume_int(title_str)
-            page_groups = self._speech_groups.get_speech_page_groups(title, skip_missing=True)
-
-            missing_by_page: dict[str, set[str]] = defaultdict(set)
-            for m in self._speech_groups.get_missing_prelim_pages(title):
-                missing_by_page[m.fanta_page].add(str(m.ocr_index))
+            page_groups, missing_by_page = self._easyocr_pages(title)
             if missing_by_page:
                 all_missing.append(_build_missing_prelim(volume, title_str, missing_by_page))
 
@@ -1472,7 +1437,7 @@ class OcrChecker:
 
             page_panel_boxes = self._title_panel_boxes.get_page_panel_boxes(title)
 
-            title_issues, missing_panels, agreement, passes = self._check_title_to_convergence(
+            title_issues, missing_panels, _agreement, passes = self._check_title_to_convergence(
                 title_str, pages, page_panel_boxes
             )
             if passes > 1:
@@ -1487,15 +1452,34 @@ class OcrChecker:
 
             all_issues.extend(title_issues)
             all_missing_panels.extend(missing_panels)
-            all_agreement.append(agreement.with_title(volume, title_str))
 
         self._print_issues_summary(all_issues)
-        _print_engine_agreement(all_agreement)
         _print_missing_panels(all_missing_panels)
         self._print_missing_prelims(all_missing)
         self._write_queue_file(all_issues, output_file)
 
     # ── Per-title passes ──────────────────────────────────────────────────────
+
+    def _easyocr_pages(self, title: Titles) -> tuple[list[SpeechPageGroup], dict[str, set[str]]]:
+        """Return a title's easyocr page groups, and its pages with no easyocr file.
+
+        One engine. Since the prelim repo's `two-engines-final` tag (2026-12-14)
+        the easyocr file is the only copy of a page that is edited, so it is the
+        only one checked, fixed or reported missing. Every cross-engine path
+        below (the transplant donor, the --fix-boxes merge, the agreement count)
+        then has one variant in hand and does nothing; that code goes with the
+        rest of the two-engine code.
+        """
+        page_groups = [
+            pg
+            for pg in self._speech_groups.get_speech_page_groups(title, skip_missing=True)
+            if pg.ocr_index == OcrTypes.EASYOCR
+        ]
+        missing_by_page: dict[str, set[str]] = defaultdict(set)
+        for m in self._speech_groups.get_missing_prelim_pages(title):
+            if m.ocr_index == OcrTypes.EASYOCR:
+                missing_by_page[m.fanta_page].add(str(m.ocr_index))
+        return page_groups, missing_by_page
 
     def _check_title_to_convergence(
         self,
