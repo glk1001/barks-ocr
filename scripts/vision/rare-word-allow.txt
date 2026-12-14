@@ -26,5 +26,7 @@ UPPANCE     # 118
 EVERBODY    # for EVERYBODY -- Vol. 27 164 g5
 TRADGEDY    # for TRAGEDY -- Vol. 27 166 g7
 AWAYS       # for A WAYS -- Vol. 8 190 g11 (2026-12-15, Vol. 8 script-read queue)
-BEHE        # meant word unknown -- Vol. 8 145 g8
 FLAMBOOZLED # for BAMBOOZLED -- Vol. 8 020 g8
+
+# Names (reviewer, 2026-12-15): not slips, and not in any dictionary
+BEHE        # the name Donald calls -- Vol. 8 145 g8
