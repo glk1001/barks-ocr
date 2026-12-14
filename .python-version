@@ -1,1 +1,3 @@
-3.13.12
+# The same interpreter as ../barks-compleat-reader, whose .python-version says why it
+# is a patch release and not a bare minor version.
+3.14.10

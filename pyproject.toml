@@ -12,10 +12,11 @@ description = "Scripts for OCR processing of Fantagraphics Carl Barks comic page
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENCE", "NOTICE"]
-# Capped below 3.14 because Kivy does not run there. Without the cap uv cannot lock
-# at all, since required-environments demands a Linux x86-64 wheel for every Python
-# allowed. Lift it when Kivy supports 3.14.
-requires-python = ">=3.13,<3.14"
+# The same range as ../barks-compleat-reader, whose shared libraries this repo
+# installs. Kivy 2.3.2 runs on 3.14; the upper cap is there because
+# required-environments demands a Linux x86-64 wheel for every Python allowed, so an
+# open range stops uv locking the day a new Python has no wheel for one dependency.
+requires-python = ">=3.13,<3.15"
 dependencies = [
     "barks-fantagraphics",
     "barks-kivy-ui",
@@ -26,7 +27,7 @@ dependencies = [
     "google-generativeai>=0.8.5",
     "httpx>=0.28.1",
     "intspan>=1.6.1",
-    "kivy>=2.3.1",
+    "kivy>=2.3.2",
     "language-tool-python>=3.3.0",
     "loguru-config>=0.1.0",
     "markdown-it-py>=4.0.0",
@@ -47,7 +48,8 @@ dependencies = [
     # utils/ocr_box.py builds its polygons with it. It used to arrive only as a
     # dependency of easyocr, so it was never declared.
     "shapely>=2.1.2",
-    "spacy>=3.8.11",
+    # 3.8.21 is the first release here with both a 3.13 and a 3.14 wheel.
+    "spacy>=3.8.21",
     "thefuzz>=0.22.1",
     "typer>=0.21.1",
     "whoosh-reloaded>=2.7.5",
