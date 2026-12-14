@@ -467,7 +467,7 @@ CAPTURE_RULES_KEY = "capture_rules"
 # different rule set, which is the single ambiguity the number exists to prevent.
 # A version costs nothing; a version that means two things costs the whole
 # scheme. An empty cohort simply never appears in the status report.
-CAPTURE_PROMPT_VERSION = 7
+CAPTURE_PROMPT_VERSION = 8
 
 # The rules in force that change what the pass does, newest last.  Add an entry and bump the version
 # above in the same commit.
@@ -512,7 +512,20 @@ CAPTURE_RULES: tuple[str, ...] = (
     # mirror stopped and before this bump -- Vol. 20 035, 2026-12-14 -- is
     # stamped version 6 with `mirror-engines` and was not mirrored.
     "one-engine",
+    # A balloon or sign in a script nobody can transcribe takes one of
+    # `LETTERING_PLACEHOLDERS`, in brackets, and no other wording. Five wordings
+    # had grown up over the volumes; eight groups were rewritten to the commonest
+    # on 2026-12-14 and `volume_audit`'s placeholder row holds the rest to it.
+    "script-placeholder",
 )
+
+# What stands in for lettering that cannot be transcribed, stored in escaped square
+# brackets (`&bl;foreign language symbols&br;`) and lowercase, so that it reads as a
+# description beside the capitals of real lettering. The first is for any invented or
+# foreign script -- speech in glyphs, a cuneiform tablet; the second for a board of
+# scrawled equations. A closed list: `volume_audit` reports any other bracketed
+# description, and a new kind of placeholder is added here first.
+LETTERING_PLACEHOLDERS: tuple[str, ...] = ("foreign language symbols", "math formulas")
 
 
 class PublicationClass(StrEnum):
@@ -848,7 +861,7 @@ def roster_text(story_characters: Iterable[str] = (), story_things: Iterable[str
         "    LAST page, look at the last panel's bottom corner; if the logo is there,",
         "    add a seed group with a `text_box` and no box ids, `the\\nEnd`, and put",
         "    `the End` in `visible_text`. Eleven Vol. 30 titles went out without it.",
-        "  And three house rules the corpus already keeps:",
+        "  And four house rules the corpus already keeps:",
         "  - An em dash is spaced on both sides, `WORD —` and `— WORD`; build refuses",
         "    one touching a letter.",
         "  - An ellipsis (`..`, `...`, `....`) is spaced on both sides unless it starts",
@@ -857,6 +870,15 @@ def roster_text(story_characters: Iterable[str] = (), story_things: Iterable[str
         '    `DICKENS ...?`, `(YAWN! ...)`, `"... THE`. Build and apply refuse it.',
         "  - A word broken across lines takes U+00AD (soft hyphen) at the break, not",
         "    `-`: 413 groups do. A real hyphen stays (`EGG-` / `LAYER`, `DOODLE-` / `DO`).",
+        "  - A balloon or sign drawn in an invented or foreign script -- glyphs that",
+        "    stand for speech, a cuneiform tablet -- KEEPS its group, because it has a",
+        f"    speaker, and its text is the placeholder `&bl;{LETTERING_PLACEHOLDERS[0]}&br;`:",
+        "    lowercase, in escaped brackets, standing where the glyphs are. A board of",
+        f"    scrawled equations is `&bl;{LETTERING_PLACEHOLDERS[1]}&br;`. No other wording, and",
+        "    never a sentence in parentheses. What is legible beside the glyphs is",
+        f"    transcribed as usual: `I AM! &bl;{LETTERING_PLACEHOLDERS[0]}&br;`, or the printed",
+        "    translation on the next line. This is not the scribble too small to read",
+        "    above, which gets no group at all.",
         "",
         "speaker — one of:",
     ]

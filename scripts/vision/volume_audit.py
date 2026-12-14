@@ -72,6 +72,11 @@ WARN
   glyphs               a digit inside a word, lowercase in all-capitals lettering, a
                        ``|``, unbalanced brackets, a doubled small word (``THE THE``).
                        Mark OK as ``glyphs-are-right`` when it is what is printed.
+  placeholder          a description standing in for lettering nobody can transcribe,
+                       in a wording other than ``vision_schema.LETTERING_PLACEHOLDERS``:
+                       a bracketed run with lowercase in it, a listed placeholder in
+                       the wrong case, or a parenthesised sentence about symbols or
+                       script. Printed brackets hold capitals and are left alone.
   self-named speaker   a roster speaker whose own name is in their line -- the
                        cheapest sign of a swapped pair, though Barks's characters do
                        announce themselves. Mark OK as ``speaker-names-self``.
@@ -132,6 +137,7 @@ from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
 from barks_ocr.utils.story_cast import story_characters
 from barks_ocr.utils.vision_schema import (
+    LETTERING_PLACEHOLDERS,
     OTHER_PREFIX,
     ROSTER,
     SPEAKER_KEY,
@@ -162,6 +168,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("line_hyphen", "line hyphen", WARN),
     ("near_typo", "near typo", WARN),
     ("glyphs", "glyphs", WARN),
+    ("placeholder", "placeholder", WARN),
     ("self_named", "self-named speaker", WARN),
     ("speaker_type", "speaker/type", WARN),
 )
@@ -216,6 +223,13 @@ TYPO_MIN_ENGLISH_FREQ = (
 TYPO_MIN_CORPUS_COUNT = 3  # ...which the corpus must also use this often
 CAPITALS_SHARE = 0.9  # a group this upper-case is all-capitals lettering
 DIGIT_IN_WORD = re.compile(r"\b(?=[A-Z0-9']*[A-Z])(?=[A-Z0-9']*[0-9])[A-Z0-9']+\b")
+# A run in literal square brackets, and one in parentheses that describes lettering
+# instead of transcribing it. `strip_markup` has turned `&bl;`/`&br;` back into brackets.
+BRACKETED = re.compile(r"\[([^\[\]]*)\]")
+DESCRIBES_LETTERING = re.compile(
+    r"\([^()]*\b(symbols?|glyphs?|script|unintelligible|illegible|hieroglyph\w*|formulas?)\b[^()]*\)",
+    re.IGNORECASE,
+)
 ORDINAL_OR_CODE = re.compile(r"^\d+(ST|ND|RD|TH|S|'S)$|^[A-Z]-?\d+$|^\d+[A-Z]$")
 LOWER_WORD = re.compile(r"\b\w*[a-z]\w*\b")
 MC_NAME = re.compile(r"^Mc[A-Z]")
@@ -450,6 +464,33 @@ def check_glyphs(page: Page) -> list[Finding]:
             if why:
                 out.append(
                     Finding("glyphs", page.volume, page.page, engine, gid, "; ".join(why)[:80])
+                )
+    return out
+
+
+def check_placeholder(page: Page) -> list[Finding]:
+    """Return groups whose stand-in for unreadable lettering is not a listed placeholder."""
+    out = []
+    for engine in page.engines:
+        for gid, group in page.groups(engine).items():
+            text = strip_markup(group.get("ai_text") or "")
+            why = []
+            for inside in BRACKETED.findall(text):
+                wording = " ".join(inside.split())
+                if wording in LETTERING_PLACEHOLDERS:
+                    continue
+                if wording.lower() in LETTERING_PLACEHOLDERS or any(c.islower() for c in wording):
+                    why.append(f"[{wording}] is not a listed placeholder")
+            why += [
+                f"{' '.join(match.group(0).split())} describes lettering"
+                for match in DESCRIBES_LETTERING.finditer(text)
+                if any(c.islower() for c in match.group(0))
+            ]
+            if why:
+                out.append(
+                    Finding(
+                        "placeholder", page.volume, page.page, engine, gid, "; ".join(why)[:120]
+                    )
                 )
     return out
 
@@ -796,6 +837,7 @@ PAGE_CHECKS = (
     check_speaker_type,
     check_self_named,
     check_glyphs,
+    check_placeholder,
 )
 
 
