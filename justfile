@@ -36,8 +36,8 @@ cover-info volume="": (comics::cover-info volume)
 
 # Create whoosh index.
 [group('OCR')]
-create-index ocr_index *extras:
-    {{uv_run}} "barks-ocr-whoosh-index" main --volume 1-31 --ocr-index {{ocr_index}} {{extras}}
+create-index *extras:
+    {{uv_run}} "barks-ocr-whoosh-index" main --volume 1-31 {{extras}}
 
 # Find titles containing words.
 [group('OCR')]

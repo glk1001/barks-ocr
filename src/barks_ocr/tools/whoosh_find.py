@@ -4,13 +4,12 @@ from pathlib import Path
 
 import typer
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
-from barks_fantagraphics.speech_groupers import OCR_TYPE_DICT
 from barks_fantagraphics.speech_speakers import speaker_display_name
 from barks_fantagraphics.whoosh_search_engine import ENTITY_TYPES, SearchEngine
 from comic_utils.common_typer_options import LogLevelArg
 
 from barks_ocr.cli_setup import init_logging
-from barks_ocr.pipeline.whoosh_index import get_volumes_index_dir
+from barks_ocr.pipeline.whoosh_index import INDEX_ENGINE, get_volumes_index_dir
 from barks_ocr.utils.paragraph_wrap import ParagraphWrapper
 
 APP_LOGGING_NAME = "whof"
@@ -19,9 +18,8 @@ app = typer.Typer()
 
 
 @app.command(help="Find words in the Whoosh index")
-def main(  # noqa: PLR0913
+def main(
     words: str = "",
-    ocr_index: int = 1,
     entity_type: str | None = typer.Option(
         None,
         "--entity-type",
@@ -41,9 +39,7 @@ def main(  # noqa: PLR0913
 ) -> None:
     init_logging(APP_LOGGING_NAME, "whoosh-find.log", log_level_str)
 
-    assert ocr_index in OCR_TYPE_DICT
-
-    whoosh_search = SearchEngine(get_volumes_index_dir(ocr_index))
+    whoosh_search = SearchEngine(get_volumes_index_dir())
 
     if entity_type is not None and entity_type not in ENTITY_TYPES:
         print(f"Invalid entity type '{entity_type}'. Must be one of: {', '.join(ENTITY_TYPES)}")
@@ -52,7 +48,7 @@ def main(  # noqa: PLR0913
         print("--speaker filters a word search; it cannot be combined with --entity-type.")
         raise typer.Exit(code=1)
 
-    engine = OCR_TYPE_DICT[ocr_index]
+    engine = INDEX_ENGINE
     text_indenter = ParagraphWrapper(initial_indent="       ", subsequent_indent="            ")
     if entity_type is not None:
         found_text = whoosh_search.find_entities(entity_type, words)

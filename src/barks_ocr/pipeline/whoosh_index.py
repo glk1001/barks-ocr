@@ -10,7 +10,7 @@ from barks_fantagraphics.comic_book_info import NON_COMIC_TITLES
 from barks_fantagraphics.comics_consts import BARKS_ROOT_DIR
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.entity_types import EntityType
-from barks_fantagraphics.speech_groupers import OCR_TYPE_DICT, OcrTypes, SpeechGroups
+from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups
 from barks_fantagraphics.speech_speakers import is_character_speaker
 from barks_fantagraphics.whoosh_barks_terms import (
     ALL_CAPS,
@@ -33,10 +33,15 @@ from barks_ocr.utils.vision_schema import is_valid_speaker
 
 APP_LOGGING_NAME = "whoi"
 
+# The one engine whose prelim files are still edited, and so the one the index is
+# built from. Until the prelim repo's `two-engines-final` tag (2026-12-14) the
+# shipped index was built from paddleocr and an `--ocr-index` option chose.
+INDEX_ENGINE = OcrTypes.EASYOCR
+
 # The last volume the vision pass has finished attributing speakers for. Below
 # this an index without speakers is a broken build; above it, absent speakers
-# are simply work not yet done.
-LAST_SPEAKER_VOLUME = 18
+# are simply work not yet done. Every volume in the library is now below it.
+LAST_SPEAKER_VOLUME = 31
 # Known gaps: a few pages in the finished volumes were never attributed, so the
 # finished band is held to "nearly all" rather than "all".
 SPEAKER_COVERAGE_WARN_PCT = 95.0
@@ -45,21 +50,14 @@ SPEAKER_FILTER_SAMPLE = 3
 SPEAKER_FILTER_TERM = "money"
 
 
-def get_volumes_index_dir(ocr_index: int) -> Path:
-    """Return the reader's index dir for an engine.
-
-    The paddleocr index is the one the reader ships, so it is plain ``Indexes``;
-    the easyocr index sits beside it.
-
-    Args:
-        ocr_index: A key of ``OCR_TYPE_DICT``.
+def get_volumes_index_dir() -> Path:
+    """Return the index dir the reader ships.
 
     Returns:
         The index directory under the reader files.
 
     """
-    indexes_dirname = "Indexes" if ocr_index == 1 else "Indexes-easyocr"
-    return BARKS_ROOT_DIR / ("Compleat Barks Disney Reader/Reader Files/" + indexes_dirname)
+    return BARKS_ROOT_DIR / "Compleat Barks Disney Reader/Reader Files/Indexes"
 
 
 def check_index_integrity(
@@ -313,7 +311,7 @@ def _write_queue_file(all_issues: list[tuple[str, TitleDict]], output_file: Path
                 for speech_info in page_info.speech_info_list:
                     # The engine is the constant written on the line below; `SpeechInfo`
                     # does not carry one.
-                    engine = OcrTypes.PADDLEOCR.value
+                    engine = INDEX_ENGINE.value
                     key = item.fanta_vol, fanta_page, engine, speech_info.group_id
                     if key not in seen:
                         seen.add(key)
@@ -337,7 +335,6 @@ app = typer.Typer()
 def _tag_volumes(
     comics_database: ComicsDatabase,
     volumes: list[int],
-    ocr_index_to_use: OcrTypes,
     entities_dir: Path,
     *,
     skip_missing_pages: bool = False,
@@ -356,7 +353,7 @@ def _tag_volumes(
                 title, skip_missing=skip_missing_pages
             )
             for speech_page in speech_page_groups:
-                if speech_page.ocr_index != ocr_index_to_use:
+                if speech_page.ocr_index != INDEX_ENGINE:
                     continue
                 for group_id, speech_text in speech_page.speech_groups.items():
                     entities = tagger.tag(speech_text.ai_text)
@@ -374,7 +371,6 @@ def _tag_volumes(
 @app.command(help="Build Whoosh index from Gemini AI groups")
 def main(  # noqa: PLR0913
     volumes_str: VolumesArg = "",
-    ocr_index: int = 1,
     do_checks: bool = False,
     checks_output: Path | None = typer.Option(  # noqa: B008
         None,
@@ -403,9 +399,8 @@ def main(  # noqa: PLR0913
 
     volumes = list(intspan(volumes_str))
     comics_database = ComicsDatabase()
-    assert ocr_index in OCR_TYPE_DICT
 
-    volumes_index_dir = get_volumes_index_dir(ocr_index)
+    volumes_index_dir = get_volumes_index_dir()
 
     if do_checks:
         check_index_integrity(comics_database, volumes, checks_output, volumes_index_dir)
@@ -418,7 +413,6 @@ def main(  # noqa: PLR0913
         _tag_volumes(
             comics_database,
             volumes,
-            OCR_TYPE_DICT[ocr_index],
             volumes_index_dir,
             skip_missing_pages=skip_missing_pages,
         )
@@ -426,9 +420,7 @@ def main(  # noqa: PLR0913
             return
 
     entity_provider = get_merged_entity_provider(volumes_index_dir, volumes)
-    whoosh_search = SearchEngineCreator(
-        comics_database, volumes_index_dir, OCR_TYPE_DICT[ocr_index]
-    )
+    whoosh_search = SearchEngineCreator(comics_database, volumes_index_dir, INDEX_ENGINE)
     whoosh_search.index_volumes(
         volumes, entity_provider=entity_provider, skip_missing_pages=skip_missing_pages
     )
@@ -460,7 +452,6 @@ def _report_missing_prelim_pages(comics_database: ComicsDatabase, volumes: list[
 def _discover_entities(
     comics_database: ComicsDatabase,
     volumes: list[int],
-    ocr_index_to_use: OcrTypes,
     output_path: Path,
 ) -> None:
     """Run spaCy tagging and output uncurated entity candidates with context."""
@@ -476,7 +467,7 @@ def _discover_entities(
     for title_str, title in all_speech_groups.get_titles_with_speech(volumes):
         speech_page_groups = all_speech_groups.get_speech_page_groups(title)
         for speech_page in speech_page_groups:
-            if speech_page.ocr_index != ocr_index_to_use:
+            if speech_page.ocr_index != INDEX_ENGINE:
                 continue
             for group_id, speech_text in speech_page.speech_groups.items():
                 entities = tagger.tag(speech_text.ai_text)
@@ -564,7 +555,6 @@ def _write_discover_output(candidates: dict[str, dict], output_path: Path) -> No
 @app.command(help="Discover uncurated spaCy entity candidates for review")
 def discover(
     volumes_str: VolumesArg = "",
-    ocr_index: int = 1,
     output: Path = typer.Option(  # noqa: B008
         "entity-candidates.json",
         "--output",
@@ -577,9 +567,8 @@ def discover(
 
     volumes = list(intspan(volumes_str))
     comics_database = ComicsDatabase()
-    assert ocr_index in OCR_TYPE_DICT
 
-    _discover_entities(comics_database, volumes, OCR_TYPE_DICT[ocr_index], output)
+    _discover_entities(comics_database, volumes, output)
 
 
 if __name__ == "__main__":
