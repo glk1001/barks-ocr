@@ -61,6 +61,11 @@ WARN
                        the ink. Reads every page image: about a minute a volume.
   split word           a rare word that only makes sense joined to its neighbour --
                        a word broken across a line that lost its hyphen, or gained a space.
+  line hyphen          a plain hyphen at a line end inside a word the corpus writes as
+                       one -- ``WOOD-`` / ``CHUCKS``. The house mark for a broken word is
+                       a soft hyphen, which is what lets a search find the joined word;
+                       a plain one indexes it as two. A compound that really is
+                       hyphenated goes in ``rare-word-allow.txt`` as ``OUT-WORN``.
   near typo            a rare word one edit from a common word the corpus uses
                        elsewhere -- ``HORNING`` for MORNING, but also faithful dialect,
                        ``HISSELF``. Add the faithful ones to ``rare-word-allow.txt``.
@@ -82,6 +87,13 @@ and so are dialect ``-IN'`` endings whose ``-ING`` form is a word and runs of th
 repeated letters (a growl). Measured 2026-10-12 over the corpus: 92 split-word
 candidates and 457 near typos, mixed real misreads and faithful dialect.
 
+THE LINE-HYPHEN CHECK uses the same counts but reads every type of group, since a sign
+breaks a word as a balloon does. It reports a break only when the joined word (or its
+plural or singular) is used at least twice elsewhere and the corpus never writes the
+two halves with a hyphen inside a line. That is deliberately narrow: a rare compound
+broken at its own hyphen cannot be told from a broken word, and 60 such were left out
+when the check was built (2026-12-14, after 11 real ones were found and fixed).
+
 Assumes the barks-ocr repo as the working directory, so the barks path dependencies
 and the sibling scripts in ``scripts/vision`` import. The prelim directory is
 ``OCR_PRELIM_DIR``; ``BARKS_OCR_PRELIM_DIR`` moves it.
@@ -92,6 +104,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
 
 import audit_missed_text as missed
@@ -146,6 +159,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("layout", "layout", WARN),
     ("padding", "padding", WARN),
     ("split_word", "split word", WARN),
+    ("line_hyphen", "line hyphen", WARN),
     ("near_typo", "near typo", WARN),
     ("glyphs", "glyphs", WARN),
     ("self_named", "self-named speaker", WARN),
@@ -190,6 +204,11 @@ WORD = re.compile(r"[A-Za-z][A-Za-z']*[A-Za-z]|[A-Za-z]")
 ENTITY = re.compile(r"&[a-z]+;")
 SOFT_HYPHEN_BREAK = re.compile("\u00ad\\s*")  # as `name_grep` joins it
 TRIPLE_LETTER = re.compile(r"(.)\1\1")
+# A word written with hyphens inside one line, and a plain hyphen at a line's end with
+# a letter on each side of the break. `_plain` has already joined the soft-hyphen breaks.
+HYPHENATED = re.compile(r"[A-Za-z']+(?:-[A-Za-z']+)+")
+LINE_END_HYPHEN = re.compile(r"([A-Za-z']+)-\n([A-Za-z']+)")
+LINE_HYPHEN_MIN_JOINED = 2  # the joined word must be used this often elsewhere
 RARE_MAX_COUNT = 2  # a word used this many times or fewer across the corpus is rare
 TYPO_MIN_ENGLISH_FREQ = (
     50_000  # the spellchecker package's frequency of the word it is one edit from...
@@ -447,9 +466,11 @@ class RareWords:
         self._allow = self._load_allow()
         self._english = SpellChecker(distance=1)
         self.counts: Counter[str] = Counter()
+        self.hyphenated: Counter[str] = Counter()  # "WEB-FOOTED", written inside one line
         for path in OCR_PRELIM_DIR.glob(f"*/*-{EASY}{GROUPS_SUFFIX}"):
             for group in json.loads(path.read_text()).get("groups", {}).values():
                 self.counts.update(w for w in self.words(group) if w)
+                self.hyphenated.update(self.hyphen_pairs(group))
 
     @staticmethod
     def _load_allow() -> set[str]:
@@ -462,6 +483,57 @@ class RareWords:
     def words(group: dict) -> list[str]:
         """Return the group's words, upper-cased, apostrophes trimmed at the ends."""
         return [w.strip("'").upper() for w in WORD.findall(_plain(group))]
+
+    @staticmethod
+    def hyphen_pairs(group: dict) -> list[str]:
+        """Return each ``LEFT-RIGHT`` pair the group writes with a hyphen inside a line."""
+        pairs = []
+        for line in _plain(group).split("\n"):
+            for compound in HYPHENATED.findall(line):
+                parts = [part.strip("'").upper() for part in compound.split("-")]
+                pairs += [f"{left}-{right}" for left, right in pairwise(parts)]
+        return pairs
+
+    def joined_count(self, joined: str) -> int:
+        """Return how often the corpus uses the word, its plural or its singular."""
+        other = joined[:-1] if joined.endswith("S") else joined + "S"
+        return self.counts[joined] + self.counts[other]
+
+    def line_hyphens(self, page: Page) -> list[Finding]:
+        """Return the page's words broken at a line end with a plain hyphen.
+
+        Args:
+            page: The page to read.
+
+        Returns:
+            One ``line_hyphen`` finding per break, on any type of group.
+
+        """
+        out = []
+        for engine in page.engines:
+            for gid, group in page.groups(engine).items():
+                for match in LINE_END_HYPHEN.finditer(_plain(group)):
+                    left, right = (part.strip("'").upper() for part in match.groups())
+                    joined = left + right
+                    if left == right or TRIPLE_LETTER.search(joined):
+                        continue  # a reduplication or a growl, not one word
+                    pair = f"{left}-{right}"
+                    if pair in self._allow or self.hyphenated[pair]:
+                        continue
+                    count = self.joined_count(joined)
+                    if count < LINE_HYPHEN_MIN_JOINED:
+                        continue
+                    out.append(
+                        Finding(
+                            "line_hyphen",
+                            page.volume,
+                            page.page,
+                            engine,
+                            gid,
+                            f"{left}- / {right} -> {joined} (joined x{count} elsewhere)",
+                        )
+                    )
+        return out
 
     def known(self, word: str) -> bool:
         """Return whether the word is English, British English, or allowed."""
@@ -741,6 +813,7 @@ def audit_volume(
         for check in PAGE_CHECKS:
             findings += check(page)
         findings += rare.check(page)
+        findings += rare.line_hyphens(page)
 
     by_title = _title_pages(pages)
     configured = set(get_titles(comics_database, [volume], "", exclude_non_comics=True))
