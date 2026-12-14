@@ -22,5 +22,9 @@ UPPANCE     # 118
 # Printed misspellings (reviewer, 2026-12-14, Vol. 27 script-read queue): the artist's or
 # letterer's own slips, checked against the art and kept as printed. The comment gives
 # the word that was meant, so this section is also the list of them.
+# A slip that is itself a word (WERE for WE'RE) cannot be listed here: `printed-slips.txt`.
 EVERBODY    # for EVERYBODY -- Vol. 27 164 g5
 TRADGEDY    # for TRAGEDY -- Vol. 27 166 g7
+AWAYS       # for A WAYS -- Vol. 8 190 g11 (2026-12-15, Vol. 8 script-read queue)
+BEHE        # meant word unknown -- Vol. 8 145 g8
+FLAMBOOZLED # for BAMBOOZLED -- Vol. 8 020 g8

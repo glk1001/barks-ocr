@@ -1,0 +1,30 @@
+# Slips printed in the art whose wrong word is itself a word, kept as printed.
+#
+# The stored text records what is printed, so an artist's or letterer's slip stays in
+# it. A slip that is not a word (EVERBODY) goes in `rare-word-allow.txt`, which stops
+# the rare-word checks offering it. One that IS a word (WERE for WE'RE) cannot go
+# there, because the word is right everywhere else; it goes here, by place.
+#
+# One slip per line:
+#
+#     VOLUME PAGE  PRINTED WORDING -> WORDING THAT WAS MEANT    # comment
+#
+# Give enough words to pin the place -- `IT'S CHARM`, not `IT'S`. A line break in the
+# balloon is a space here. The page is the scan stem, as in a queue file; no group id,
+# because adding or deleting a group renumbers the page.
+#
+# `volume_audit.py`'s `printed slip` row reports an entry whose printed wording is no
+# longer on its page -- most likely because somebody corrected it -- and an entry for a
+# page the volume does not have. Hand this file to anyone reading the scripts for
+# errors (the text-only second reader), so that a slip ruled on once is not raised again.
+#
+# Add an entry only after the wording has been checked against the art.
+
+# Vol. 8 script-read queue (reviewer, 2026-12-15)
+8 157   WERE IN A SPOT -> WE'RE IN A SPOT
+
+# Vol. 27 script-read queue (reviewer, 2026-12-14)
+27 010  IT'S CHARM -> ITS CHARM
+27 069  LIFE'S SAVING -> LIFE'S SAVINGS            # 068 g2 has SAVINGS
+27 126  IT'S KETTLES -> ITS KETTLES                # the same story has ITS on 124
+27 126  IT'S PUFFING PIPES -> ITS PUFFING PIPES

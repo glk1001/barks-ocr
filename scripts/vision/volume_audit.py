@@ -21,7 +21,9 @@ info line). A finding about a page rather than a group
 is parked on the page's first group, as the missed-text queues are.
 
 SILENCING A WARN THAT IS RIGHT. Rare words go in ``rare-word-allow.txt`` and near
-misses in ``missed-text-ignore.txt``. The glyph and self-named checks have no word to
+misses in ``missed-text-ignore.txt``. A printed slip that is itself a word (``WERE`` for
+``WE'RE``) raises no warn at all, and is recorded in ``printed-slips.txt`` so that it
+is neither corrected nor raised again. The glyph and self-named checks have no word to
 list, so they are dismissed on the group instead, with the editor's Mark OK popup
 (``glyphs-are-right``, ``speaker-names-self``), which their queue lines pre-tick.
 
@@ -77,6 +79,11 @@ WARN
                        a bracketed run with lowercase in it, a listed placeholder in
                        the wrong case, or a parenthesised sentence about symbols or
                        script. Printed brackets hold capitals and are left alone.
+  printed slip         an entry in ``printed-slips.txt`` -- an artist's slip kept as
+                       printed -- whose printed wording is no longer on its page, or
+                       whose page the volume does not have. The first usually means
+                       somebody corrected it: put the printed wording back, or delete
+                       the entry if the art turns out to agree with the correction.
   self-named speaker   a roster speaker whose own name is in their line -- the
                        cheapest sign of a swapped pair, though Barks's characters do
                        announce themselves. Mark OK as ``speaker-names-self``.
@@ -109,6 +116,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from functools import cache
 from itertools import pairwise
 from pathlib import Path
 
@@ -149,6 +157,7 @@ from barks_ocr.utils.vision_schema import (
 GROUPS_SUFFIX = "-gemini-prelim-groups.json"
 EASY = OcrTypes.EASYOCR.value  # the one engine whose prelim files are still edited
 ALLOW_FILE = Path(__file__).with_name("rare-word-allow.txt")
+SLIPS_FILE = Path(__file__).with_name("printed-slips.txt")
 BARKS_WORDS = Path(__file__).parents[2] / "src/barks_ocr/resources/batch-ocr-barks-words.txt"
 
 FAIL, WARN = "FAIL", "WARN"
@@ -169,6 +178,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("near_typo", "near typo", WARN),
     ("glyphs", "glyphs", WARN),
     ("placeholder", "placeholder", WARN),
+    ("printed_slip", "printed slip", WARN),
     ("self_named", "self-named speaker", WARN),
     ("speaker_type", "speaker/type", WARN),
 )
@@ -230,6 +240,7 @@ DESCRIBES_LETTERING = re.compile(
     r"\([^()]*\b(symbols?|glyphs?|script|unintelligible|illegible|hieroglyph\w*|formulas?)\b[^()]*\)",
     re.IGNORECASE,
 )
+SLIP_LINE = re.compile(r"(\d+)\s+(\d{3})\s+(\S.*?)\s+->\s+(\S.*)")
 ORDINAL_OR_CODE = re.compile(r"^\d+(ST|ND|RD|TH|S|'S)$|^[A-Z]-?\d+$|^\d+[A-Z]$")
 LOWER_WORD = re.compile(r"\b\w*[a-z]\w*\b")
 MC_NAME = re.compile(r"^Mc[A-Z]")
@@ -493,6 +504,99 @@ def check_placeholder(page: Page) -> list[Finding]:
                     )
                 )
     return out
+
+
+# ── Printed slips ─────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class PrintedSlip:
+    """One slip printed in the art: where it is, what is printed, and what was meant."""
+
+    volume: int
+    page: str
+    printed: str
+    meant: str
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.upper().split())
+
+
+@cache
+def load_printed_slips() -> tuple[PrintedSlip, ...]:
+    """Return every entry of ``printed-slips.txt``.
+
+    Raises:
+        ValueError: A line is not ``VOLUME PAGE  PRINTED -> MEANT``, or says the same
+            thing on both sides of the arrow.
+
+    """
+    if not SLIPS_FILE.is_file():
+        return ()
+    slips = []
+    for number, raw in enumerate(SLIPS_FILE.read_text().splitlines(), start=1):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        match = SLIP_LINE.fullmatch(line)
+        if match is None:
+            msg = f"{SLIPS_FILE.name}:{number}: not 'VOLUME PAGE  PRINTED -> MEANT': {raw!r}"
+            raise ValueError(msg)
+        printed, meant = _one_line(match.group(3)), _one_line(match.group(4))
+        if printed == meant:
+            msg = f"{SLIPS_FILE.name}:{number}: printed and meant wording are the same: {raw!r}"
+            raise ValueError(msg)
+        slips.append(PrintedSlip(int(match.group(1)), match.group(2), printed, meant))
+    return tuple(slips)
+
+
+def _has_wording(text: str, wording: str) -> bool:
+    # Whole words only, so that LIFE'S SAVING is not found inside LIFE'S SAVINGS.
+    return re.search(rf"(?<![A-Z']){re.escape(wording)}(?![A-Z'])", text) is not None
+
+
+def check_printed_slips(page: Page) -> list[Finding]:
+    """Return the listed slips whose printed wording is no longer on this page."""
+    out = []
+    texts: dict[str, str] | None = None
+    for slip in load_printed_slips():
+        if (slip.volume, slip.page) != (page.volume, page.page):
+            continue
+        if texts is None:
+            texts = {gid: _one_line(_plain(g)) for gid, g in page.groups(EASY).items()}
+        if any(_has_wording(text, slip.printed) for text in texts.values()):
+            continue
+        corrected = next((g for g, t in texts.items() if _has_wording(t, slip.meant)), None)
+        state = "the group now reads as meant" if corrected else "it is not on the page"
+        out.append(
+            Finding(
+                "printed_slip",
+                page.volume,
+                page.page,
+                EASY,
+                corrected or page.first_group(),
+                f"{slip.printed} is listed as printed (for {slip.meant}) but {state}",
+            )
+        )
+    return out
+
+
+def slips_on_no_page(volume: int, pages: list[Page]) -> list[Finding]:
+    """Return the listed slips of this volume that name a page it does not have."""
+    on_disk = {page.page for page in pages}
+    return [
+        Finding(
+            "printed_slip",
+            volume,
+            slip.page,
+            None,
+            None,
+            f"{slip.printed}: {SLIPS_FILE.name} names a page Vol. {volume} does not have",
+        )
+        for slip in load_printed_slips()
+        if slip.volume == volume and slip.page not in on_disk
+    ]
 
 
 # ── Rare words ────────────────────────────────────────────────────────────────
@@ -838,6 +942,7 @@ PAGE_CHECKS = (
     check_self_named,
     check_glyphs,
     check_placeholder,
+    check_printed_slips,
 )
 
 
@@ -850,7 +955,7 @@ def audit_volume(
 ) -> list[Finding]:
     """Run every check over one volume and return the findings."""
     pages = load_pages(comics_database, volume)
-    findings: list[Finding] = []
+    findings: list[Finding] = slips_on_no_page(volume, pages)
     for page in pages:
         for check in PAGE_CHECKS:
             findings += check(page)
