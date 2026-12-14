@@ -12,17 +12,15 @@ description = "Scripts for OCR processing of Fantagraphics Carl Barks comic page
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENCE", "NOTICE"]
-# Capped below 3.14 because two dependencies do not run there: Kivy, and paddlepaddle
-# 3.2.1, which ships no 3.14 wheel. Without the cap uv cannot lock at all, since
-# required-environments demands a Linux x86-64 wheel for every Python allowed. Lift it
-# when both support 3.14.
+# Capped below 3.14 because Kivy does not run there. Without the cap uv cannot lock
+# at all, since required-environments demands a Linux x86-64 wheel for every Python
+# allowed. Lift it when Kivy supports 3.14.
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "barks-fantagraphics",
     "barks-kivy-ui",
     "comic-utils",
     "dotenv>=0.9.9",
-    "easyocr>=1.7.2",
     "ebooklib>=0.19",
     "google-genai>=1.32.0",
     "google-generativeai>=0.8.5",
@@ -34,8 +32,6 @@ dependencies = [
     "markdown-it-py>=4.0.0",
     "nltk>=3.9.2",
     "opencv-python>=4.12.0.88",
-    "paddleocr==3.3.2",
-    "paddlepaddle==3.2.1",
     "pillow>=11.3.0",
     "pycountry>=24.6.1",
     "pydantic>=2.11.7",
@@ -46,6 +42,9 @@ dependencies = [
     "screeninfo>=0.8.1",
     "selenium>=4.38.0",
     "sentence-transformers>=5.6.1",
+    # utils/ocr_box.py builds its polygons with it. It used to arrive only as a
+    # dependency of easyocr, so it was never declared.
+    "shapely>=2.1.2",
     "simplemma>=1.1.2",
     "spacy>=3.8.11",
     "thefuzz>=0.22.1",
@@ -54,7 +53,6 @@ dependencies = [
 ]
 
 [project.scripts]
-barks-ocr-batch                = "barks_ocr.pipeline.batch_ocr:app"
 barks-ocr-gemini-batch-job     = "barks_ocr.pipeline.gemini_batch_job:app"
 barks-ocr-gemini-batch-results = "barks_ocr.pipeline.gemini_batch_results:app"
 barks-ocr-gemini-groups        = "barks_ocr.pipeline.gemini_groups:app"
@@ -97,21 +95,15 @@ en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/dow
 required-environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64'"
 ]
-# One OpenCV everywhere. paddlex (via paddleocr) pins opencv-contrib-python==4.10.0.84,
-# while barks-ocr asks for opencv-python and easyocr for opencv-python-headless, both
-# 4.13. All three write the same site-packages/cv2 folder, so whichever installed last
-# supplied the runtime AND the type stubs: the overnight machine got 4.10 contrib, and
-# box_padding failed ty and pyrefly there while passing here (2026-10-12). paddlex and
-# paddleocr use no contrib-only cv2 module (no ximgproc, xfeatures2d, aruco ...).
-override-dependencies = [
-    "opencv-contrib-python==4.13.0.92",
-]
 
 [dependency-groups]
 dev = [
     "einops>=0.8.2",
     "en-core-web-sm",
     "llama-cloud>=1.6.0",
+    # books/src/llama-parse-pdf.py renders PDF pages with it. It used to arrive only
+    # as a dependency of paddleocr, so it was never declared.
+    "pypdfium2>=5.6.0",
     "prek>=0.3.8",
     # Second type checker, and a GATE alongside ty (pre-commit, full-lint.sh). Stricter
     # than ty on nullability, which is most of what it earns us. The gate is a plain 0

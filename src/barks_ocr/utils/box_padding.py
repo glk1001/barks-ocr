@@ -284,9 +284,8 @@ def _ring_in_fill(fill_labels: np.ndarray, component: np.ndarray, fill: int) -> 
     was entirely measurable.
     """
     gap = RING_GAP_PX
-    # Scalars as 1-tuples: OpenCV 4.10's stubs type `Scalar` as a sequence only, and the
-    # lock installs 4.10 (pinned via paddleocr) beside 4.13 (easyocr, barks-ocr) into
-    # one cv2 folder.
+    # Scalars as 1-tuples: some OpenCV stubs (4.10's) type `Scalar` as a sequence only,
+    # and a 1-tuple satisfies every version.
     mask = cv2.copyMakeBorder(component, gap, gap, gap, gap, cv2.BORDER_CONSTANT, value=(0,))
     outside = mask.copy()
     flood_mask = np.zeros((mask.shape[0] + 2, mask.shape[1] + 2), np.uint8)

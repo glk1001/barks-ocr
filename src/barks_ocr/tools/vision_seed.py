@@ -1,12 +1,15 @@
 # ruff: noqa: T201
 """Seed a vision pass on pages that were never grouped: raw OCR boxes in, prelim JSON out.
 
-The ordinary pipeline is OCR (``barks-ocr-batch``) -> Gemini grouping
-(``barks-ocr-gemini-*``) -> a vision pass that judges the groups Gemini made.  A
-page that was never OCRed has no prelim file, so ``vision-prep`` has nothing to
-prep.  This tool lets the vision pass do the grouping itself, in the same reading:
+The ordinary pipeline was OCR -> Gemini grouping (``barks-ocr-gemini-*``) -> a
+vision pass that judges the groups Gemini made.  A page that was never grouped
+has no prelim file, so ``vision-prep`` has nothing to prep.  This tool lets the
+vision pass do the grouping itself, in the same reading:
 
-1. ``barks-ocr-batch --engine easyocr --title T`` writes the raw EasyOCR boxes.
+1. The page's raw EasyOCR boxes are already on disk, ``NNN.easyocr.json`` in the
+   volume's raw OCR directory.  Nothing in this repo writes one any more: the
+   command that ran the engines, ``barks-ocr-batch``, was removed on 2026-12-14
+   with the EasyOCR and PaddleOCR dependencies, once every page had its file.
 2. ``barks-ocr-vision-seed prep --title T`` crops the pages as ``vision-prep``
    does and lists each page's raw boxes -- id, panel, bounds, text -- in
    ``boxes.txt`` (and ``boxes.json``), in place of the groups ``vision-prep``
@@ -281,7 +284,8 @@ def _seed_pages(
     if missing_raw:
         msg = (
             f'No raw easyocr OCR for "{title_str}" page(s) {", ".join(missing_raw)}.'
-            f' Run: barks-ocr-batch --engine easyocr --title "{title_str}"'
+            " Nothing in this repo runs EasyOCR any more: barks-ocr-batch was removed"
+            " on 2026-12-14 (git history has it)."
         )
         raise typer.BadParameter(msg)
     if not pages:
