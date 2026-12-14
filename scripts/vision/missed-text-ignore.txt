@@ -1756,3 +1756,92 @@ HELP KEEP AMERICA STRONG
 
 # 27 043: ignore musical notes
 27 043 ♪
+
+# Vols. 6-23, 2026-12-14: the rest of the same queue, after GLK's second pass over the findings
+# the 2026-12-13 entries left. Nothing on these pages is missing a group; each reason is from the
+# note on its line in the re-review queue. Most are the same class as above -- the capture holds
+# PART of what a group holds -- and can go when the audit reports that class as its own.
+
+# Beagle Boys prison plates, Vols. 12 and 14. GLK's ruling: a plate the art shows only in part is
+# stored as the full plate -- number, BEAGLE BOYS, INC. -- for consistency, so the capture's
+# partial readings (a bare number, a plate without its INC.) never equal a group's text.
+12 029 BEAGLE BOY
+12 030 176-838 BEAGLE BOYS
+12 030 BEAGLE BOYS
+12 030 176-840
+12 030 176-840 BEAGLE
+12 037 176-824
+12 037 176-840
+12 111 176-040 BEAGLE BOYS
+12 113 176-702 BEAGLE BOYS
+12 129 BEAGLE BOYS, INC.
+12 130 176-860 BEAGLE BOYS,
+12 130 176-830 BEAGLE
+12 130 176-070 BEAGLE BOYS
+12 139 BEAGLE BOYS
+12 139 BEAGLE BOYS, INC.
+12 145 176-617
+12 145 176-716 BEAGLE
+12 146 BEAGLE BOYS, INC.
+12 147 176-167 BEAGLE BOYS,
+14 017 176-301
+14 017 176-671
+14 017 176-716
+14 018 176-671
+14 018 176-161 BEAGLE
+
+# Signs the art cuts off, stored whole: 6 123 RADAR (g1), 8 096 THREE BEARS HOUSE (g17), 11 167
+# TRAINS (g1), 14 160 RIVER BELLE twice (g10, g13), 17 150 Donald's car number 313 (g7).
+6 123 RADA
+8 096 BEARS HOUSE
+11 167 TRAIN
+14 160 RIVER
+17 150 13
+
+# 8 101: the art prints $10.00 and it is grouped so (g10); DELIVER is only in the balloons.
+8 101 $10
+8 101 DELIVER
+
+# 8 175: the capture stopped after the caption's first sentence; g2 holds the whole caption.
+8 175 IN A BOSKY DELL A SHORT DISTANCE AHEAD IS THE VILLAGE OF THE MOST PRIMITIVE INDIAN TRIBE IN NORTH AMERICA!
+
+# 10 156: g5 reads BRAINS?!* and is right; the capture left the asterisk off.
+10 156 BRAINS?!
+
+# 13 170: the bottle's label is spelt ELIXER in the art and grouped so (g8); the capture wrote
+# the dictionary spelling, which Scrooge's balloon (g7) also uses.
+13 170 ELIXIR OF YOUTH
+
+# 15 034: inside g15, CAFE EAT A... -- the sign runs off the panel.
+15 034 EAT A
+
+# 21 166: GLK reads the lettering as X-15 and added it so (g5).
+21 166 K-15
+
+# Drawn devices the capture describes in words. Boxed where they are marks a reader reads --
+# 13 017 g2 (! ? !), 13 031 g3 and 13 058 g9 (?) -- and skipped under the standing rules where
+# they are hearts, impact stars or music notes (13 022, 13 026, 13 032, 13 033).
+13 017 exclamation and question marks
+13 031 a question mark
+13 058 a question mark
+13 022 hearts
+13 026 impact stars
+13 032 an impact star
+13 033 musical notes
+13 033 impact stars
+
+# 14 008: not legible enough. 16 010 and 16 026: a lone A, too short to keep.
+14 008 MENU
+16 010 A
+16 026 A
+
+# 14 136: the S of the logo is drawn as a dollar sign and stored as S in the title group (g0),
+# as on 7 069; the only other $ on the page is on a banknote in the coin heap.
+14 136 $
+
+# Counts the audit gets wrong: 14 186's three ! are g3 (two) and g4 (one); 15 008's HIC HIC is
+# g5, with g2 holding HIC HIC A-HIC; 23 126 has one 8 3 (g13), and the audit made a second by
+# joining the single 8 and 3 that g2-g5 box one by one.
+14 186 !
+15 008 HIC HIC
+23 126 8 3
