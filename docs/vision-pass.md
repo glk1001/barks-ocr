@@ -499,6 +499,38 @@ With no speaker data the
 column disappears rather than filling with blanks, so it is useful on the corpus
 as it stands today. Output is `VERBATIM` and stamped local-only in both formats.
 
+### The text-only second read
+
+A reader with no images goes through every title of a volume as a script and
+flags what does not read right: a word that breaks the sentence, a speaker the
+dialogue contradicts, a caption typed as dialogue. On the first volumes
+reviewed, between a third and a half of its flags led to a correction. It is
+run from the `--format json` scripts, one compact file per title, one line per
+group:
+
+```
+page pPANEL gGROUP | speaker [type] | text ( / = line break)
+```
+
+The reader knows only what it is handed, and each of these was learned from a
+flag that should not have been raised:
+
+- **`scripts/vision/printed-slips.txt` and the printed-misspellings section of
+  `scripts/vision/rare-word-allow.txt`.** A slip the reviewer has ruled is
+  printed that way is not raised again.
+- **Each title's tagged cast**, from `story_characters()`. A name in it is
+  written bare (`Bernie`, `The Beagle Boys`); every other story character is
+  behind `other:`. Without the list a correct bare name looks like the odd one
+  out. A name the reader expects bare but finds behind `other:` is still worth
+  a flag: the story may be missing the tag (the `untagged cast` audit row).
+- **Narration and the narrator go together**, both ways. The audit gates it,
+  so the reader need not look for it.
+
+It writes one queue file per volume in the editor's form, the kind being
+`script-wording`, `script-speaker` or `script-type` and the note opening with
+`likely:` or `possible:`. Check every line against the corpus before handing
+the file over -- the group exists, and the note quotes the stored text.
+
 ---
 
 Design decisions worth not re-litigating:
