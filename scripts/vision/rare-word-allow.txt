@@ -28,6 +28,11 @@ TRADGEDY    # for TRAGEDY -- Vol. 27 166 g7
 AWAYS       # for A WAYS -- Vol. 8 190 g11 (2026-12-15, Vol. 8 script-read queue)
 FLAMBOOZLED # for BAMBOOZLED -- Vol. 8 020 g8
 DONT        # for DON'T -- Vol. 11 140 g8 (2026-12-15, Vol. 11 script-read queue)
+THEIR'S     # for THEIRS -- Vol. 3 031 g2 (2026-12-15, Vol. 3 script-read queue)
+TORPEDOS    # for TORPEDOES -- Vol. 3 069 g10
+LIL         # LIL' for LI'L -- Vol. 3 219 g7
+HOWLY       # for HOLY, in HOWLY NIGHT -- Vol. 3 257 g2
+AK          # a cry printed as it stands, not WAK or AWK -- Vol. 3 077 g2, and five other volumes
 
 # Names (reviewer, 2026-12-15): not slips, and not in any dictionary
 BEHE        # the name Donald calls -- Vol. 8 145 g8

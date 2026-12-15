@@ -20,6 +20,10 @@
 #
 # Add an entry only after the wording has been checked against the art.
 
+# Vol. 3 script-read queue (reviewer, 2026-12-15)
+3 076   UNCA DONALD -> UNCA' DONALD                # the volume's only UNCA with no apostrophe
+3 251   PEOPLES' DOORS -> PEOPLE'S DOORS
+
 # Vol. 8 script-read queue (reviewer, 2026-12-15)
 8 157   WERE IN A SPOT -> WE'RE IN A SPOT
 
