@@ -56,13 +56,16 @@ WARN
   end logo             a story whose last page has no ``the End`` group. One-pagers are
                        skipped: a gag page rarely carries the logo, and 18 of Vol. 12's
                        27 hits were one-pagers.
-  census               an off-roster speaker, or one written in a non-canonical form.
+  census               an off-roster speaker, or one written in a non-canonical form;
+                       or a ``REPRINTED_PAGES`` entry whose page is not filed where
+                       the entry says.
   untagged cast        an ``other:`` speaker whose name is a database character tag the
                        story does not carry -- Grandma Duck in a story not tagged with
                        her. The name is right and the tag is missing, so the fix is in
                        the reader's ``barks_tags_data.py``, after which the name is
-                       written bare. A page that reprints another story's page keeps
-                       its warning: it is audited under the title that owns the scan.
+                       written bare. A page that reprints another story's page is
+                       not a missing tag: it goes in ``REPRINTED_PAGES``
+                       (``story_cast.py``), which lends its owner the cast.
   layout               ``ocr_check``'s other issues: fit, line packing, box size, panel
                        overhang, the dismissable checks.
   padding              (``--padding`` only) ``box_too_tight``/``box_too_loose`` against
@@ -155,7 +158,7 @@ from barks_ocr.tools.ocr_check import (
 from barks_ocr.tools.vision_corrections import _text_correction, _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
-from barks_ocr.utils.story_cast import all_character_tags, story_characters
+from barks_ocr.utils.story_cast import REPRINTED_PAGES, all_character_tags, story_characters
 from barks_ocr.utils.vision_schema import (
     LETTERING_PLACEHOLDERS,
     OTHER_PREFIX,
@@ -838,6 +841,25 @@ def check_end_logo(title: str, pages: list[Page]) -> list[Finding]:
     ]
 
 
+def reprints_misfiled(volume: int, pages: list[Page]) -> list[Finding]:
+    """Return this volume's ``REPRINTED_PAGES`` entries whose page is not filed as they say."""
+    filed = {page.page: page.title for page in pages}
+    return [
+        Finding(
+            "census",
+            volume,
+            entry.page,
+            None,
+            None,
+            f"REPRINTED_PAGES files this page under {entry.filed_under.name}, "
+            f"but it is {filed.get(entry.page) or 'not a page of the volume'}",
+        )
+        for entry in REPRINTED_PAGES
+        if entry.volume == volume
+        and STR_TITLE_TO_ENUM.get(filed.get(entry.page, "")) != entry.filed_under
+    ]
+
+
 @cache
 def _character_tags() -> dict[str, str]:
     """Return every character name the database tags, keyed by its case-folded form."""
@@ -997,7 +1019,7 @@ def audit_volume(
 ) -> list[Finding]:
     """Run every check over one volume and return the findings."""
     pages = load_pages(comics_database, volume)
-    findings: list[Finding] = slips_on_no_page(volume, pages)
+    findings: list[Finding] = slips_on_no_page(volume, pages) + reprints_misfiled(volume, pages)
     for page in pages:
         for check in PAGE_CHECKS:
             findings += check(page)

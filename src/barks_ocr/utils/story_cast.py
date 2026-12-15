@@ -17,6 +17,8 @@ nearly every story, so tagging them would be noise.  The tags are the tail, and
 the roster is the head; the closed set is the union.
 """
 
+from dataclasses import dataclass
+
 from barks_fantagraphics.barks_tags import (
     BARKS_TAG_CATEGORIES,
     BARKS_TAGGED_TITLES,
@@ -37,6 +39,40 @@ CHARACTER_TAG_GROUPS: tuple[TagGroups, ...] = (
     TagGroups.SECONDARY_CHARACTERS,
     TagGroups.ONE_OFF_CHARACTERS,
     TagGroups.PIG_VILLAINS,
+)
+
+
+@dataclass(frozen=True)
+class ReprintedPage:
+    """A scan page that prints another story's page a second time.
+
+    Attributes:
+        volume: The Fantagraphics volume holding the second printing.
+        page: The scan page's name ("235").
+        filed_under: The story whose page map owns that scan page.
+        reprints: The story the page really is.
+
+    """
+
+    volume: int
+    page: str
+    filed_under: Titles
+    reprints: Titles
+
+
+# Fantagraphics prints a few pages twice, and the second printing is filed under
+# whichever story's page map takes the scan in -- so its characters are judged
+# against the wrong story's tags. Vol. 16 235 is the gag *Luncheon Lament* (home:
+# Vol. 14 145) printed again after *The Lost Crown of Genghis Khan!*, and Grandma
+# Duck, tagged on the gag, stayed behind ``other:`` there for want of a tag the
+# long story has no business carrying.
+#
+# The reprinted story's cast is granted to the whole owning story, not to the one
+# page: every consumer -- the roster a pass is handed, the editor's radios, the
+# audit, the index -- asks by title. ``volume_audit.py`` checks that each entry's
+# page is still filed where this says.
+REPRINTED_PAGES: tuple[ReprintedPage, ...] = (
+    ReprintedPage(16, "235", Titles.LOST_CROWN_OF_GENGHIS_KHAN_THE, Titles.LUNCHEON_LAMENT),
 )
 
 
@@ -69,7 +105,9 @@ def story_characters(title: Titles) -> list[str]:
     """Return the named characters the database tags as appearing in *title*.
 
     Roster names are excluded: they are always available, so repeating them
-    would only pad the list the vision pass has to read.
+    would only pad the list the vision pass has to read. A story that owns a
+    scan page reprinting another story (``REPRINTED_PAGES``) has that story's
+    characters too.
 
     Args:
         title: The story to look up.
@@ -79,8 +117,11 @@ def story_characters(title: Titles) -> list[str]:
         character tags, which is common and not an error.
 
     """
+    titles = {title} | {r.reprints for r in REPRINTED_PAGES if r.filed_under == title}
     tagged = {
-        _canonical(tag) for tag in _character_tags() if title in BARKS_TAGGED_TITLES.get(tag, [])
+        _canonical(tag)
+        for tag in _character_tags()
+        if titles.intersection(BARKS_TAGGED_TITLES.get(tag, []))
     }
     return sorted(tagged - ROSTER)
 
