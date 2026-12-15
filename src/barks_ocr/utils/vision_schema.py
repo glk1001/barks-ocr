@@ -260,6 +260,31 @@ GROUP_TYPE_NOTES: dict[str, str] = {
 
 TYPE_KEY = "type"
 
+# Narration and the narrator go together, in both directions: a caption box is the
+# narrator's whoever's voice it is written in, and the narrator has no balloons,
+# noises or signs. Ruled by the reviewer on 2026-12-15, when 37 groups in 17 volumes
+# broke it and every one of them turned out to be wrong -- 22 were a character's
+# balloon typed `narration`. `vision_apply` refuses the mismatch and
+# `volume_audit`'s `narration` row fails a volume that holds one.
+NARRATION_TYPE = "narration"
+NARRATOR_SPEAKER = "narrator"
+
+
+def narration_mismatch(group_type: str | None, speaker: str | None) -> bool:
+    """Return whether a group pairs narration with a non-narrator, or the reverse.
+
+    Args:
+        group_type: The group's ``type``.
+        speaker: The group's ``speaker``; missing counts as not the narrator.
+
+    Returns:
+        True when exactly one of "the type is narration" and "the speaker is the
+        narrator" holds.
+
+    """
+    return (group_type == NARRATION_TYPE) != (speaker == NARRATOR_SPEAKER)
+
+
 # The superseded type, written only when the pass changes one -- the same
 # bargain `speaker_was` strikes, and for the same reason: a group carrying
 # `type_was` is a correction, one without it was never disputed. Without it a
@@ -467,7 +492,7 @@ CAPTURE_RULES_KEY = "capture_rules"
 # different rule set, which is the single ambiguity the number exists to prevent.
 # A version costs nothing; a version that means two things costs the whole
 # scheme. An empty cohort simply never appears in the status report.
-CAPTURE_PROMPT_VERSION = 8
+CAPTURE_PROMPT_VERSION = 9
 
 # The rules in force that change what the pass does, newest last.  Add an entry and bump the version
 # above in the same commit.
@@ -517,6 +542,9 @@ CAPTURE_RULES: tuple[str, ...] = (
     # had grown up over the volumes; eight groups were rewritten to the commonest
     # on 2026-12-14 and `volume_audit`'s placeholder row holds the rest to it.
     "script-placeholder",
+    # `narration` and `narrator` go together in both directions, and apply refuses a
+    # result that pairs one without the other. See `narration_mismatch`.
+    "narration-is-the-narrator",
 )
 
 # What stands in for lettering that cannot be transcribed, stored in escaped square
@@ -861,6 +889,12 @@ def roster_text(story_characters: Iterable[str] = (), story_things: Iterable[str
         "    LAST page, look at the last panel's bottom corner; if the logo is there,",
         "    add a seed group with a `text_box` and no box ids, `the\\nEnd`, and put",
         "    `the End` in `visible_text`. Eleven Vol. 30 titles went out without it.",
+        "  - NARRATION AND THE NARRATOR GO TOGETHER, both ways, with no exception: a",
+        "    group typed `narration` has speaker `narrator`, and `narrator` speaks",
+        "    nothing else. A box holding a character's own words is still the",
+        "    narrator's caption; a balloon with a tail is `dialogue` and takes the",
+        "    character. If the stored type is `narration` and you name a character,",
+        "    send the corrected `type` with it -- apply refuses the pair otherwise.",
         "  And four house rules the corpus already keeps:",
         "  - An em dash is spaced on both sides, `WORD —` and `— WORD`; build refuses",
         "    one touching a letter.",

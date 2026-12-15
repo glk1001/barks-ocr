@@ -87,9 +87,15 @@ WARN
   self-named speaker   a roster speaker whose own name is in their line -- the
                        cheapest sign of a swapped pair, though Barks's characters do
                        announce themselves. Mark OK as ``speaker-names-self``.
-  speaker/type         dialogue or thought with no speaker, ``none`` or ``narrator``;
-                       narration spoken by anyone but the narrator; a sound effect,
-                       sign or title given to the narrator. Read pages only.
+  speaker/type         dialogue or thought with no speaker, or with ``none``. Narration
+                       against the narrator is the ``narration`` FAIL row instead.
+                       Read pages only.
+
+``narration`` is the one speaker/type pairing that FAILS: a group typed narration whose
+speaker is not the narrator, or the narrator on any other type. The reviewer ruled on
+2026-12-15 that the two always go together, after all 37 groups that broke it proved
+wrong. Fix it in the editor -- the caption takes the narrator, or the balloon takes
+``dialogue`` -- and ``vision_apply`` refuses the pair from a new pass. Read pages only.
 
 THE RARE-WORD CHECKS count words over the WHOLE corpus, not the volume asked for, so
 a word is rare only if Barks rarely uses it. Dictionary: enchant ``en_US`` and
@@ -151,6 +157,7 @@ from barks_ocr.utils.vision_schema import (
     SPEAKER_KEY,
     SPEAKER_REVIEWED_KEY,
     VISION_NOTE_KEY,
+    narration_mismatch,
     normalize_speaker,
 )
 
@@ -168,6 +175,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("unreviewed", "unreviewed speakers", FAIL),
     ("missed", "missed text", FAIL),
     ("structure", "structure", FAIL),
+    ("narration", "narration", FAIL),
     ("near_missed", "near-missed text", WARN),
     ("end_logo", "end logo", WARN),
     ("census", "census", WARN),
@@ -202,8 +210,7 @@ PADDING_ISSUES = frozenset({"box_too_tight", "box_too_tight_deep", "box_too_loos
 
 BALLOON_TYPES = frozenset({"dialogue", "thought", "narration"})
 SPOKEN_TYPES = frozenset({"dialogue", "thought"})
-STYLIZED_TYPES = frozenset({"sound_effect", "background", "title"})
-NARRATOR, NO_SPEAKER = "narrator", "none"
+NO_SPEAKER = "none"
 
 # The names a roster speaker could be addressed by in their own line.
 SELF_NAMES: dict[str, tuple[str, ...]] = {
@@ -401,22 +408,24 @@ def check_speaker_type(page: Page) -> list[Finding]:
     for engine in page.engines:
         for gid, group in page.groups(engine).items():
             kind, speaker = group.get("type"), group.get(SPEAKER_KEY) or ""
-            bad = (
-                (kind in SPOKEN_TYPES and speaker in ("", NO_SPEAKER, NARRATOR))
-                or (kind == "narration" and speaker != NARRATOR)
-                or (kind in STYLIZED_TYPES and speaker == NARRATOR)
-            )
-            if bad:
-                out.append(
-                    Finding(
-                        "speaker_type",
-                        page.volume,
-                        page.page,
-                        engine,
-                        gid,
-                        f"{kind} by {speaker or '(no speaker)'}",
-                    )
+            # Narration against the narrator, either way round, is a rule with no
+            # exception and fails the volume; the rest is doubtful and only warns.
+            if narration_mismatch(kind, speaker):
+                check = "narration"
+            elif kind in SPOKEN_TYPES and speaker in ("", NO_SPEAKER):
+                check = "speaker_type"
+            else:
+                continue
+            out.append(
+                Finding(
+                    check,
+                    page.volume,
+                    page.page,
+                    engine,
+                    gid,
+                    f"{kind} by {speaker or '(no speaker)'}",
                 )
+            )
     return out
 
 

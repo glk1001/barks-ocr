@@ -89,6 +89,8 @@ from barks_ocr.utils.vision_schema import (
     IDENTIFIED_BY_KEY,
     IDENTIFIED_BY_SET,
     MAX_OBJECTS,
+    NARRATION_TYPE,
+    NARRATOR_SPEAKER,
     NEPHEW_NAMES,
     OBJECTS_KEY,
     OTHER_PREFIX,
@@ -126,6 +128,7 @@ from barks_ocr.utils.vision_schema import (
     invalid_identified_by,
     is_valid_setting,
     is_valid_speaker,
+    narration_mismatch,
     nephew_needs_collective,
     normalize_setting,
     normalize_speaker,
@@ -260,6 +263,24 @@ def _check_emphasis(markup: Any, ai_text: str, where: str, errors: list[str]) ->
         )
 
 
+def _check_narration(group_type: Any, speaker: Any, where: str, errors: list[str]) -> None:  # noqa: ANN401
+    """Refuse narration that is not the narrator's, and a narrator who is not narrating.
+
+    ``group_type`` is the type the group will carry once applied: the result's own
+    where it sends one, the stored one otherwise. Either may be malformed here, which
+    its own check reports; this one speaks only when both are strings.
+    """
+    if not isinstance(group_type, str) or not isinstance(speaker, str):
+        return
+    if narration_mismatch(group_type, speaker):
+        errors.append(
+            f'{where}: {TYPE_KEY} "{group_type}" with speaker "{speaker}" -- {NARRATION_TYPE}'
+            f" and {NARRATOR_SPEAKER} go together. A caption box is the {NARRATOR_SPEAKER}'s"
+            f" and is typed {NARRATION_TYPE}; a balloon takes its character and is not."
+            f" Send the corrected {TYPE_KEY} or the corrected speaker."
+        )
+
+
 def _validate_group(  # noqa: PLR0913
     gid: str,
     entry: dict,
@@ -267,6 +288,7 @@ def _validate_group(  # noqa: PLR0913
     where: str,
     errors: list[str],
     cast: frozenset[str] = frozenset(),
+    stored_type: str | None = None,
 ) -> None:
     speaker = entry.get("speaker")
     confidence = entry.get("speaker_confidence")
@@ -287,6 +309,7 @@ def _validate_group(  # noqa: PLR0913
         errors.append(f'{where}: cap_colour "{cap}" is not one of {sorted(CAP_COLOUR_SET)}.')
     _check_identified_by(entry.get("identified_by"), speaker, cap, where, errors)
     _check_group_type(entry.get(TYPE_KEY), where, errors)
+    _check_narration(entry.get(TYPE_KEY) or stored_type, speaker, where, errors)
     _check_emphasis(entry.get(EMPHASIS_MARKUP_KEY), ai_text, where, errors)
     if not entry.get(RESULT_TEXT_OK_KEY) and not entry.get(RESULT_CORRECTED_TEXT_KEY):
         errors.append(f"{where}: text_ok is false but no corrected_text was supplied.")
@@ -452,6 +475,7 @@ def _validate_added_group(
         )
 
     _check_speaker(entry.get(SPEAKER_KEY), where, errors, cast)
+    _check_narration(group_type, entry.get(SPEAKER_KEY), where, errors)
     if entry.get(SPEAKER_CONFIDENCE_KEY) not in CONFIDENCES:
         errors.append(f"{where}: {SPEAKER_CONFIDENCE_KEY} must be one of {sorted(CONFIDENCES)}.")
     if entry.get(RESULT_TEXT_OK_KEY) is not True:
@@ -1603,7 +1627,13 @@ def _resolve_and_validate(
                 errors.append(f"{where}: group id does not exist in the prelim JSON.")
                 continue
             _validate_group(
-                gid, entry, json_groups[gid].get("ai_text") or "", where, errors, casts[title_str]
+                gid,
+                entry,
+                json_groups[gid].get("ai_text") or "",
+                where,
+                errors,
+                casts[title_str],
+                json_groups[gid].get(TYPE_KEY),
             )
 
         placed = _resolve_additions(
