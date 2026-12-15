@@ -65,7 +65,19 @@ WARN
                        the reader's ``barks_tags_data.py``, after which the name is
                        written bare. A page that reprints another story's page is
                        not a missing tag: it goes in ``REPRINTED_PAGES``
-                       (``story_cast.py``), which lends its owner the cast.
+                       (``story_cast.py``), which lends its owner the cast. An unnamed
+                       member of a troop (``other:a Junior Woodchuck``) in a story not
+                       tagged with the troop is reported here too.
+  hidden cast          an ``other:`` speaker that is one of this story's tagged cast
+                       give or take a title or an article -- ``other:Professor
+                       McFiendy`` in a story tagged Argus McFiendy -- or an unnamed
+                       member of a troop the story is tagged with (``other:a Junior
+                       Woodchuck``; ``vision_schema.TROOPS``). Write the tag's name
+                       plain. A label that says more than the name
+                       (``other:Magica's raven``) is somebody else and is not listed,
+                       and neither is a character behind a description that never
+                       uses the name (``other:the firebug cop``): only reading the
+                       dialogue finds that one.
   layout               ``ocr_check``'s other issues: fit, line packing, box size, panel
                        overhang, the dismissable checks.
   padding              (``--padding`` only) ``box_too_tight``/``box_too_loose`` against
@@ -166,8 +178,10 @@ from barks_ocr.utils.vision_schema import (
     SPEAKER_KEY,
     SPEAKER_REVIEWED_KEY,
     VISION_NOTE_KEY,
+    hidden_cast_name,
     narration_mismatch,
     normalize_speaker,
+    troop_of_member,
 )
 
 GROUPS_SUFFIX = "-gemini-prelim-groups.json"
@@ -189,6 +203,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("end_logo", "end logo", WARN),
     ("census", "census", WARN),
     ("untagged_cast", "untagged cast", WARN),
+    ("hidden_cast", "hidden cast", WARN),
     ("layout", "layout", WARN),
     ("padding", "padding", WARN),
     ("split_word", "split word", WARN),
@@ -867,10 +882,13 @@ def _character_tags() -> dict[str, str]:
 
 
 def check_census(title: str, pages: list[Page]) -> list[Finding]:
-    """Return speakers off the roster and story cast, written non-canonically, or untagged.
+    """Return speakers off the roster and story cast, non-canonical, hidden or untagged.
 
-    The last is an ``other:`` name that is a character tag somewhere in the database
-    but not on this story. A name in this story's own cast never reaches it:
+    Hidden is an ``other:`` label that is one of this story's cast give or take a
+    title or an article, or an unnamed member of a troop the story is tagged with.
+    Untagged is an ``other:`` name that is a character tag somewhere in the database
+    but not on this story, or a troop member in a story not tagged with the troop. A
+    name in this story's own cast written exactly never reaches either:
     ``normalize_speaker`` unwraps that one, and it is reported as non-canonical.
     """
     cast = frozenset(story_characters(STR_TITLE_TO_ENUM[title]))
@@ -907,10 +925,22 @@ def check_census(title: str, pages: list[Page]) -> list[Finding]:
                             f"{speaker!r} -> {canonical!r}",
                         )
                     )
+                elif hidden := hidden_cast_name(speaker, cast):
+                    out.append(
+                        Finding(
+                            "hidden_cast",
+                            page.volume,
+                            page.page,
+                            engine,
+                            gid,
+                            f"{speaker!r} is {hidden}, tagged on {title}: write the name plain",
+                        )
+                    )
                 elif speaker.startswith(OTHER_PREFIX) and (
                     tagged := _character_tags().get(
                         speaker.removeprefix(OTHER_PREFIX).strip().casefold()
                     )
+                    or troop_of_member(speaker)
                 ):
                     out.append(
                         Finding(

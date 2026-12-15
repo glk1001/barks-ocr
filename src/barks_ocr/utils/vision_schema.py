@@ -10,6 +10,7 @@ See ``docs/vision-pass.md`` for what each field means.
 
 import re
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from enum import StrEnum
 
 # The speaker vocabulary is defined reader-side, in `barks_fantagraphics.speech_speakers`:
@@ -79,9 +80,55 @@ SPEAKER_NOTES: dict[str, str] = {
     "unknown": "the speaker could not be placed at all",
 }
 
-# A story-cast group tag that covers one member as well as the gang -- see
-# `roster_text`, which renders the rule only where the story is tagged with it.
+# Story-cast tags that name a troop rather than a person. The tag says the troop is in
+# the story; as a speaker its plain name is the troop speaking together AND any one
+# unnamed member, and only a member with an identity of his own -- a name, a rank, a
+# role -- keeps the prefix. See `roster_text`, which renders the rule only where the
+# story is tagged with the troop, and `hidden_cast_name`, which finds the labels that
+# break it.
 BEAGLE_BOYS = "The Beagle Boys"
+JUNIOR_WOODCHUCKS = "Junior Woodchucks"
+
+
+@dataclass(frozen=True)
+class Troop:
+    """A story-cast tag that covers one unnamed member as well as the whole troop.
+
+    Attributes:
+        name: The tag, which is the speaker value for the troop and for one member.
+        members: What one unnamed member gets called behind the prefix, singular
+            and without an article. A plural or an article makes no difference.
+        one: The member, as the roster's rule names him.
+        kept: Who keeps the prefix, as the roster's rule lists them.
+
+    """
+
+    name: str
+    members: tuple[str, ...]
+    one: str
+    kept: str
+
+
+TROOPS: tuple[Troop, ...] = (
+    # Ruled 2026-10-07: the tag was being kept for the gang only, with
+    # `other:a Beagle Boy` for one member, and 1,168 groups were swept back.
+    Troop(
+        BEAGLE_BOYS,
+        ("Beagle Boy", "Beagle"),
+        "BEAGLE",
+        "a Beagle with his own identity keeps\n"
+        f"    `{OTHER_PREFIX}` (Blackheart, Grandpa, the outcast Beagle Boy)",
+    ),
+    # Ruled 2026-12-15, on the same footing. The nephews are Woodchucks too and are
+    # still written as themselves.
+    Troop(
+        JUNIOR_WOODCHUCKS,
+        ("Junior Woodchuck", "Woodchuck trooper", "Woodchuck"),
+        "UNNAMED WOODCHUCK",
+        "a Woodchuck with a rank or a role keeps\n"
+        f"    `{OTHER_PREFIX}` (the chief, the commander, the bugler); the nephews stay themselves",
+    ),
+)
 
 CONFIDENCES: frozenset[str] = frozenset(CONFIDENCE_OPTIONS)
 
@@ -926,14 +973,12 @@ def roster_text(story_characters: Iterable[str] = (), story_things: Iterable[str
             "  and, tagged in the database as appearing in THIS story:",
             *[f"    {name}" for name in extra],
         ]
-    if BEAGLE_BOYS in extra:
-        # Ruled 2026-10-07: the tag was being kept for the gang only, with
-        # `other:a Beagle Boy` for one member, and 1,168 groups were swept back.
-        lines += [
-            f"  `{BEAGLE_BOYS}` ALSO NAMES ONE BEAGLE SPEAKING ALONE: never",
-            f"    `{OTHER_PREFIX}a Beagle Boy`. Only a Beagle with his own identity keeps",
-            f"    `{OTHER_PREFIX}` (Blackheart, Grandpa, the outcast Beagle Boy).",
-        ]
+    for troop in TROOPS:
+        if troop.name in extra:
+            lines += [
+                f"  `{troop.name}` ALSO NAMES ONE {troop.one} SPEAKING ALONE: never",
+                f"    `{OTHER_PREFIX}a {troop.members[0]}`. Only {troop.kept}.",
+            ]
     lines += [
         f'  anyone else goes behind the prefix: "{OTHER_PREFIX}the shopkeeper".',
         "  The name after the colon must not be empty.",
@@ -1358,6 +1403,103 @@ def roster_text(story_characters: Iterable[str] = (), story_things: Iterable[str
         "    every panel; only where the framing is what makes the panel notable.",
     ]
     return "\n".join(lines) + "\n"
+
+
+_NAME_WORD = re.compile(r"[a-z0-9']+")
+_ARTICLES = frozenset({"a", "an", "the", "one", "some", "another"})
+# Words too common to tie a label to a cast name on their own: `other:a duck` is not
+# Grandma Duck, and `other:the general` is not General Snozzie.
+_WEAK_NAME_WORDS = _ARTICLES | frozenset(
+    {
+        "big",
+        "black",
+        "captain",
+        "de",
+        "doctor",
+        "dr",
+        "duck",
+        "general",
+        "king",
+        "little",
+        "madame",
+        "miss",
+        "mister",
+        "mr",
+        "mrs",
+        "of",
+        "old",
+        "prof",
+        "professor",
+        "queen",
+        "sir",
+    }
+)
+
+
+def _name_words(name: str) -> list[str]:
+    return _NAME_WORD.findall(name.casefold())
+
+
+def _member_form(name: str) -> str:
+    # `the Junior Woodchucks`, `a Junior Woodchuck` and `Junior Woodchuck` are one form.
+    words = [word for word in _name_words(name) if word not in _ARTICLES]
+    return " ".join(words).removesuffix("s")
+
+
+_TROOP_BY_MEMBER: dict[str, str] = {
+    _member_form(form): troop.name for troop in TROOPS for form in (troop.name, *troop.members)
+}
+
+
+def troop_of_member(speaker: str) -> str | None:
+    """Return the troop an ``other:`` label for an unnamed member belongs to.
+
+    ``other:a Junior Woodchuck``, ``other:the Junior Woodchucks`` and
+    ``other:a Woodchuck trooper`` are all the troop; ``other:the Junior Woodchucks
+    chief`` has a rank and is nobody's unnamed member.
+
+    Args:
+        speaker: The speaker value as stored.
+
+    Returns:
+        The troop's tag name, or ``None`` when *speaker* is not such a label.
+
+    """
+    if not speaker.startswith(OTHER_PREFIX):
+        return None
+    return _TROOP_BY_MEMBER.get(_member_form(speaker.removeprefix(OTHER_PREFIX)))
+
+
+def hidden_cast_name(speaker: str, story_characters: Iterable[str]) -> str | None:
+    """Return the story-cast name an ``other:`` label is hiding, if it hides one.
+
+    :func:`normalize_speaker` unwraps a cast name written exactly behind the prefix.
+    This finds the near forms it cannot: a person's name with a title or an article
+    (``other:Professor McFiendy`` for Argus McFiendy, ``other:the Black Mask Burglar``),
+    and an unnamed member of a troop the story is tagged with
+    (``other:a Junior Woodchuck``). A label that says anything more than the name --
+    ``other:Magica's raven``, ``other:Herbert the husband`` -- is somebody else.
+
+    Args:
+        speaker: The speaker value as stored.
+        story_characters: The story's extra cast names, from its database tags.
+
+    Returns:
+        The cast name to write plain, or ``None``.
+
+    """
+    if not speaker.startswith(OTHER_PREFIX):
+        return None
+    cast = set(story_characters)
+    if (troop := troop_of_member(speaker)) in cast:
+        return troop
+    words = set(_name_words(speaker.removeprefix(OTHER_PREFIX)))
+    troops = {troop.name for troop in TROOPS}
+    for name in sorted(cast - troops):
+        name_words = set(_name_words(name))
+        if words <= name_words | _WEAK_NAME_WORDS and (words & name_words) - _WEAK_NAME_WORDS:
+            return name
+    return None
 
 
 def is_valid_speaker(speaker: str, story_characters: Iterable[str] = ()) -> bool:

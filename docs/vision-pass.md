@@ -523,6 +523,18 @@ flag that should not have been raised:
   behind `other:`. Without the list a correct bare name looks like the odd one
   out. A name the reader expects bare but finds behind `other:` is still worth
   a flag: the story may be missing the tag (the `untagged cast` audit row).
+  A tagged character behind a label that never uses the name -- `other:the
+  firebug cop` for Benzene Banzoony -- is the reader's to find from the
+  dialogue; one behind his name with a title or an article
+  (`other:Professor McFiendy`) is the `hidden cast` audit row's.
+- **A troop tag names the troop, not a person** (`vision_schema.TROOPS`: The
+  Beagle Boys, Junior Woodchucks). The tag says the troop is in the story. As a
+  speaker its plain name is the troop speaking together and any one unnamed
+  member; only a member with a name, a rank or a role keeps `other:`
+  (`other:Grandpa Beagle`, `other:the Junior Woodchucks chief`). The nephews
+  are Woodchucks and are still written as themselves. The `hidden cast` row
+  lists `other:a Junior Woodchuck` in a tagged story, and `untagged cast`
+  lists it in a story that lacks the tag.
 - **Narration and the narrator go together**, both ways. The audit gates it,
   so the reader need not look for it.
 
