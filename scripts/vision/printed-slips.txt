@@ -23,6 +23,9 @@
 # Vol. 8 script-read queue (reviewer, 2026-12-15)
 8 157   WERE IN A SPOT -> WE'RE IN A SPOT
 
+# Vol. 17 script-read queue (reviewer, 2026-12-15)
+17 118  WHO'S RESOLUTION -> WHOSE RESOLUTION
+
 # Vol. 27 script-read queue (reviewer, 2026-12-14)
 27 010  IT'S CHARM -> ITS CHARM
 27 069  LIFE'S SAVING -> LIFE'S SAVINGS            # 068 g2 has SAVINGS
