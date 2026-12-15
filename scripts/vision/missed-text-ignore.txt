@@ -1845,3 +1845,7 @@ HELP KEEP AMERICA STRONG
 14 186 !
 15 008 HIC HIC
 23 126 8 3
+
+# 20 133: the sign under the logo is the story's name, and the reviewer merged it into the
+# title group (g0) on 2026-12-15, so it is boxed there and has no group of its own.
+20 133 INVENTOR OF ANYTHING
