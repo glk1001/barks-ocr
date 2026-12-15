@@ -26,6 +26,9 @@
 # Vol. 17 script-read queue (reviewer, 2026-12-15)
 17 118  WHO'S RESOLUTION -> WHOSE RESOLUTION
 
+# Vol. 20 script-read queue (reviewer, 2026-12-15)
+20 031  IT'S CALL -> ITS CALL
+
 # Vol. 27 script-read queue (reviewer, 2026-12-14)
 27 010  IT'S CHARM -> ITS CHARM
 27 069  LIFE'S SAVING -> LIFE'S SAVINGS            # 068 g2 has SAVINGS
