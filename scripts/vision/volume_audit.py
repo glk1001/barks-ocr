@@ -57,6 +57,12 @@ WARN
                        skipped: a gag page rarely carries the logo, and 18 of Vol. 12's
                        27 hits were one-pagers.
   census               an off-roster speaker, or one written in a non-canonical form.
+  untagged cast        an ``other:`` speaker whose name is a database character tag the
+                       story does not carry -- Grandma Duck in a story not tagged with
+                       her. The name is right and the tag is missing, so the fix is in
+                       the reader's ``barks_tags_data.py``, after which the name is
+                       written bare. A page that reprints another story's page keeps
+                       its warning: it is audited under the title that owns the scan.
   layout               ``ocr_check``'s other issues: fit, line packing, box size, panel
                        overhang, the dismissable checks.
   padding              (``--padding`` only) ``box_too_tight``/``box_too_loose`` against
@@ -149,7 +155,7 @@ from barks_ocr.tools.ocr_check import (
 from barks_ocr.tools.vision_corrections import _text_correction, _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
-from barks_ocr.utils.story_cast import story_characters
+from barks_ocr.utils.story_cast import all_character_tags, story_characters
 from barks_ocr.utils.vision_schema import (
     LETTERING_PLACEHOLDERS,
     OTHER_PREFIX,
@@ -179,6 +185,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("near_missed", "near-missed text", WARN),
     ("end_logo", "end logo", WARN),
     ("census", "census", WARN),
+    ("untagged_cast", "untagged cast", WARN),
     ("layout", "layout", WARN),
     ("padding", "padding", WARN),
     ("split_word", "split word", WARN),
@@ -831,8 +838,19 @@ def check_end_logo(title: str, pages: list[Page]) -> list[Finding]:
     ]
 
 
+@cache
+def _character_tags() -> dict[str, str]:
+    """Return every character name the database tags, keyed by its case-folded form."""
+    return {name.casefold(): name for name in all_character_tags()}
+
+
 def check_census(title: str, pages: list[Page]) -> list[Finding]:
-    """Return speakers off the roster and story cast, or written non-canonically."""
+    """Return speakers off the roster and story cast, written non-canonically, or untagged.
+
+    The last is an ``other:`` name that is a character tag somewhere in the database
+    but not on this story. A name in this story's own cast never reaches it:
+    ``normalize_speaker`` unwraps that one, and it is reported as non-canonical.
+    """
     cast = frozenset(story_characters(STR_TITLE_TO_ENUM[title]))
     out = []
     for page in pages:
@@ -865,6 +883,21 @@ def check_census(title: str, pages: list[Page]) -> list[Finding]:
                             engine,
                             gid,
                             f"{speaker!r} -> {canonical!r}",
+                        )
+                    )
+                elif speaker.startswith(OTHER_PREFIX) and (
+                    tagged := _character_tags().get(
+                        speaker.removeprefix(OTHER_PREFIX).strip().casefold()
+                    )
+                ):
+                    out.append(
+                        Finding(
+                            "untagged_cast",
+                            page.volume,
+                            page.page,
+                            engine,
+                            gid,
+                            f"{speaker!r}: {title} does not carry the {tagged} tag",
                         )
                     )
     return out

@@ -2627,12 +2627,17 @@ class EditorApp(App):
     def _story_cast(self) -> frozenset[str]:
         """Return the current story's extra cast names, cached per title.
 
-        The speaker radios offer the GLOBAL roster only, so a story-tagged name
-        like ``Goldie O'Gilt`` can only be typed into the free-text box -- which
-        prepends ``other:``. Handing the cast to ``normalize_speaker`` is what
-        unwraps it again, the same way a typed ``other:Donald`` is unwrapped.
-        Without it one story ends up with two speakers for one character, which
-        is what happened on Back to the Klondike 073 g1.
+        Each name gets a radio of its own after the global roster (see
+        ``_build_speaker_rows``), and the cast is also handed to
+        ``normalize_speaker``: a story-tagged name like ``Goldie O'Gilt`` typed
+        into the free-text box has ``other:`` prepended, and that is what unwraps
+        it again, the same way a typed ``other:Donald`` is unwrapped. Without it
+        one story ends up with two speakers for one character, which is what
+        happened on Back to the Klondike 073 g1.
+
+        A character the story is NOT tagged with has no radio and stays behind
+        ``other:`` -- the ``untagged cast`` row of ``volume_audit.py`` lists
+        those, and the fix is the tag, in the reader's ``barks_tags_data.py``.
         """
         title = getattr(self, "_title", None)
         if title is None:
