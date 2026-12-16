@@ -36,3 +36,6 @@ AK          # a cry printed as it stands, not WAK or AWK -- Vol. 3 077 g2, and f
 
 # Names (reviewer, 2026-12-15): not slips, and not in any dictionary
 BEHE        # the name Donald calls -- Vol. 8 145 g8
+
+# Sung or stretched syllables (reviewer, 2026-12-16): a word lettered with its own hyphens
+MEM         # MEM-O-REE, sung -- Vol. 6 065 g27
