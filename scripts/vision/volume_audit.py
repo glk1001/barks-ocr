@@ -249,14 +249,19 @@ SELF_NAMES: dict[str, tuple[str, ...]] = {
     "Gyro": ("GYRO", "GEARLOOSE"),
 }
 
-WORD = re.compile(r"[A-Za-z][A-Za-z']*[A-Za-z]|[A-Za-z]")
+# A Latin letter, accented ones too: an ASCII class cuts a Spanish word at its accent
+# (Vol. 14 016 g7), and the split-word check then offers the front half joined to the
+# back. Not `\w` less the digits, which also takes the subscript in `CO₂` and the Greek
+# in a sum.
+_L = r"[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F]"
+WORD = re.compile(rf"{_L}(?:{_L}|')*{_L}|{_L}")
 ENTITY = re.compile(r"&[a-z]+;")
 SOFT_HYPHEN_BREAK = re.compile("\u00ad\\s*")  # as `name_grep` joins it
 TRIPLE_LETTER = re.compile(r"(.)\1\1")
 # A word written with hyphens inside one line, and a plain hyphen at a line's end with
 # a letter on each side of the break. `_plain` has already joined the soft-hyphen breaks.
-HYPHENATED = re.compile(r"[A-Za-z']+(?:-[A-Za-z']+)+")
-LINE_END_HYPHEN = re.compile(r"([A-Za-z']+)-\n([A-Za-z']+)")
+HYPHENATED = re.compile(rf"(?:{_L}|')+(?:-(?:{_L}|')+)+")
+LINE_END_HYPHEN = re.compile(rf"((?:{_L}|')+)-\n((?:{_L}|')+)")
 LINE_HYPHEN_MIN_JOINED = 2  # the joined word must be used this often elsewhere
 RARE_MAX_COUNT = 2  # a word used this many times or fewer across the corpus is rare
 TYPO_MIN_ENGLISH_FREQ = (

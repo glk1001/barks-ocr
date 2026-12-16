@@ -39,3 +39,6 @@ BEHE        # the name Donald calls -- Vol. 8 145 g8
 
 # Sung or stretched syllables (reviewer, 2026-12-16): a word lettered with its own hyphens
 MEM         # MEM-O-REE, sung -- Vol. 6 065 g27
+
+# Spanish, lettered with its accent (2026-12-16)
+SÍ          # Vol. 25 115 g1
