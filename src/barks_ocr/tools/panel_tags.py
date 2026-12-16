@@ -35,6 +35,17 @@ is not a framed rectangle (slanted or cut, round, or borderless)? It is measured
 page image, not the segments boxes, which are rectangles even round a triangular panel.
 ``irregular-label`` records a review of a volume's sheet by fanta page number; a page
 labelled ``no`` leaves the list for good, since re-measuring never touches a label.
+
+``rebox`` brings tags back into step with segments that were made again. Every row keeps
+its panel's box, so a page whose segments changed stops loading until its rows are moved
+onto the new boxes - which happens to every panel of a page that is given outlines, and
+to any page a bounds override is edited for. Old boxes are paired with new ones by how
+much they share (``comic_utils.panel_segmentation.match_panels``). It only reports unless
+``--write`` is given, which moves the rows of pages whose panels all kept their places.
+A page that gained a panel, or whose panels are read in another order, has its rows
+renumbered, and that is written only with ``--renumber`` as well: whatever else names
+that page's panels by number (the OCR groups, a page capture) has to be renumbered to
+match. A page that lost a panel is never written, as the row has nowhere to go.
 """
 
 # ruff: noqa: T201
@@ -55,6 +66,7 @@ from barks_fantagraphics.comics_consts import PageType
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.fanta_comics_info import FIRST_VOLUME_NUMBER, LAST_VOLUME_NUMBER
 from comic_utils.common_typer_options import LogLevelArg, TitleArg, VolumesArg
+from comic_utils.panel_segmentation import PanelMatch, match_panels
 from intspan import intspan
 from loguru import logger
 
@@ -359,9 +371,67 @@ def load_tags(page: PagePanels) -> list[dict[str, Any]]:
         return [{"index": i, "box": box, "tags": {}} for i, box in enumerate(boxes, start=1)]
     rows = json.loads(page.tags_file.read_text())["panels"]
     if [r["box"] for r in rows] != boxes:
-        msg = f'"{page.tags_file}" boxes no longer match "{page.segments_file}"; re-match by box.'
+        msg = (
+            f'"{page.tags_file}" boxes no longer match "{page.segments_file}";'
+            ' run "barks-ocr-panel-tags rebox" to see what moved.'
+        )
         raise RuntimeError(msg)
     return rows
+
+
+def row_labels(row: dict[str, Any]) -> list[str]:
+    """Return what somebody has decided about a panel: the part of a row not to lose.
+
+    Scores can be measured again. A label is a person's answer.
+    """
+    tags = row.get("tags", {})
+    labels = [f"{name}={tag['label']}" for name, tag in tags.items() if tag.get("label")]
+    labels += [
+        f"{thing}={label}" for thing, label in tags.get("things", {}).get("labels", {}).items()
+    ]
+    return labels
+
+
+def rows_on_new_boxes(
+    rows: list[dict[str, Any]], boxes: list[list[int]]
+) -> tuple[list[dict[str, Any]] | None, PanelMatch]:
+    """Move a page's tag rows onto the boxes its segments have now.
+
+    Args:
+        rows: The page's rows, each on the box its panel had.
+        boxes: The page's boxes as its segments file has them now.
+
+    Returns:
+        The rows in the new order, each with its panel's new box and number and a panel
+        the page did not have before given an empty row - or None if some old row's
+        panel is none of the new ones - and how the panels paired off.
+
+    """
+    match = match_panels([row["box"] for row in rows], boxes)
+    if match.unmatched_old:
+        return None, match
+
+    new_rows = [
+        {"index": index, "box": box, "tags": {}}
+        if old_at is None
+        else {**rows[old_at], "index": index, "box": box}
+        for index, (old_at, box) in enumerate(zip(match.old_for_new, boxes, strict=True), start=1)
+    ]
+    return new_rows, match
+
+
+def describe_match(rows: list[dict[str, Any]], match: PanelMatch) -> str:
+    """Return how a page's panels were renumbered, old>new, for a person to check."""
+    moves = [
+        f"new>{new}" if old_at is None else f"{rows[old_at]['index']}>{new}"
+        for new, old_at in enumerate(match.old_for_new, start=1)
+    ]
+    lost = [
+        f"{rows[old_at]['index']}>nothing"
+        + (f" (labels: {', '.join(labels)})" if (labels := row_labels(rows[old_at])) else "")
+        for old_at in match.unmatched_old
+    ]
+    return " ".join(moves + lost)
 
 
 def load_page_tags(page: PagePanels) -> dict[str, Any]:
@@ -1429,3 +1499,93 @@ def remaining(
 
 if __name__ == "__main__":
     app()
+
+
+def tags_and_segments_files(
+    comics_database: ComicsDatabase, tags_root: Path, volumes_str: str, title_str: str
+) -> list[tuple[str, Path, Path]]:
+    """List the tags files in scope, each with its page's name and its segments file.
+
+    By what is on disk under each volume and not by title, so a page no title owns - a
+    one-pager kept in the collection - is still reached. A title narrows it to its pages.
+    """
+    if title_str:
+        return [
+            (f'"{title_str}" {page.fanta_page}', page.tags_file, page.segments_file)
+            for page in title_pages(comics_database, title_str, tags_root)
+            if page.tags_file.is_file()
+        ]
+
+    files = []
+    for volume in intspan(volumes_str or f"{FIRST_VOLUME_NUMBER}-{LAST_VOLUME_NUMBER}"):
+        volume_dir = tags_root / comics_database.get_fantagraphics_volume_title(volume)
+        segments_dir = comics_database.get_fantagraphics_panel_segments_volume_dir(volume)
+        files += [
+            (f"Vol. {volume} {tags_file.stem}", tags_file, segments_dir / tags_file.name)
+            for tags_file in sorted(volume_dir.glob("[0-9][0-9][0-9].json"))
+        ]
+    return files
+
+
+@app.command(help="Move tags onto the boxes of segments that were made again (a dry run).")
+def rebox(
+    volumes_str: VolumesArg = "",
+    title_str: TitleArg = "",
+    write: bool = typer.Option(
+        default=False, help="Write the pages whose panels all kept their places."
+    ),
+    renumber: bool = typer.Option(
+        default=False, help="With --write, also write the pages whose rows are renumbered."
+    ),
+    log_level_str: LogLevelArg = "INFO",
+) -> None:
+    """Report, and with --write fix, tags whose boxes no longer match their segments."""
+    init_logging(APP_LOGGING_NAME, "panel-tags.log", log_level_str)
+    comics_database = ComicsDatabase()
+    tags_root = get_panel_tags_root(comics_database)
+
+    counts = dict.fromkeys(
+        ("in step", "with boxes moved", "renumbered", "that lost a panel", "without segments"), 0
+    )
+    written = 0
+    for name, tags_file, segments_file in tags_and_segments_files(
+        comics_database, tags_root, volumes_str, title_str
+    ):
+        if not segments_file.is_file():
+            print(f'{name}: no segments file "{segments_file}": left alone.')
+            counts["without segments"] += 1
+            continue
+
+        data = json.loads(tags_file.read_text())
+        rows = data["panels"]
+        boxes = load_segments(segments_file)
+        if [row["box"] for row in rows] == boxes:
+            counts["in step"] += 1
+            continue
+
+        new_rows, match = rows_on_new_boxes(rows, boxes)
+        panels = f"{len(rows)} -> {len(boxes)} panels" if len(rows) != len(boxes) else "same panels"
+        if new_rows is None:
+            counts["that lost a panel"] += 1
+            print(f"{name}: {panels}: {describe_match(rows, match)}: left alone, fix by hand.")
+            continue
+
+        if match.is_unchanged:
+            counts["with boxes moved"] += 1
+            wanted = write
+            print(f"{name}: boxes moved: {'written' if wanted else 'dry run, needs --write'}.")
+        else:
+            counts["renumbered"] += 1
+            wanted = write and renumber
+            how = "written" if wanted else "not written, needs --write --renumber"
+            print(f"{name}: {panels}: {describe_match(rows, match)}: {how}.")
+
+        if wanted:
+            data["panels"] = new_rows
+            tags_file.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+            logger.info(f'Wrote "{tags_file}".')
+            written += 1
+
+    print(
+        "Pages: " + ", ".join(f"{n} {what}" for what, n in counts.items()) + f". Wrote {written}."
+    )
