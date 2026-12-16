@@ -84,6 +84,10 @@ WARN
                        the ink. Reads every page image: about a minute a volume.
   split word           a rare word that only makes sense joined to its neighbour --
                        a word broken across a line that lost its hyphen, or gained a space.
+                       Two halves lettered with a hyphen on one line (``GATE-CRASHERS``)
+                       are a spelling, not a break, and pass -- unless the corpus writes
+                       the joined word elsewhere, which is how ``ELE-PHANT`` still shows.
+                       A faithful one of those goes in ``rare-word-allow.txt`` as the pair.
   line hyphen          a plain hyphen at a line end inside a word the corpus writes as
                        one -- ``WOOD-`` / ``CHUCKS``. The house mark for a broken word is
                        a soft hyphen, which is what lets a search find the joined word;
@@ -760,6 +764,7 @@ class RareWords:
                 if group.get("type") not in BALLOON_TYPES:
                     continue
                 words = self.words(group)
+                lettered = set(self.hyphen_pairs(group))
                 for i, word in enumerate(words):
                     if not self.rare_unknown(word):
                         continue
@@ -768,19 +773,19 @@ class RareWords:
                     if (before and self.known(before + word)) or (
                         after and self.known(word + after)
                     ):
-                        joined = (
-                            before + word if before and self.known(before + word) else word + after
+                        left, right = (
+                            (before, word)
+                            if before and self.known(before + word)
+                            else (word, after)
                         )
-                        out.append(
-                            Finding(
-                                "split_word",
-                                page.volume,
-                                page.page,
-                                engine,
-                                gid,
-                                f"{word} -> {joined}",
-                            )
-                        )
+                        joined = left + right
+                        why = f"{word} -> {joined}"
+                        if (pair := f"{left}-{right}") in lettered:
+                            count = self.joined_count(joined)
+                            if pair in self._allow or count < LINE_HYPHEN_MIN_JOINED:
+                                continue  # a hyphenated spelling, not a broken word
+                            why += f" (hyphenated here, joined x{count} elsewhere)"
+                        out.append(Finding("split_word", page.volume, page.page, engine, gid, why))
                     elif (typo := self.typo_for(word)) is not None:
                         out.append(
                             Finding(
