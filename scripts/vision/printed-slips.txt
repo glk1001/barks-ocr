@@ -20,6 +20,11 @@
 #
 # Add an entry only after the wording has been checked against the art.
 
+# Vol. 2 script-read queue (reviewer, 2026-12-16)
+2 055   THROUGH' DONALDS FLOWERS -> THROUGH DONALD'S FLOWERS   # the apostrophe sits on the wrong word
+2 060   LITTLE SCAMPS RUNNING -> LITTLE SCAMP'S RUNNING    # the balloon has no apostrophes at all
+2 060   KIDS HOUSE -> KIDS' HOUSE
+
 # Vol. 3 script-read queue (reviewer, 2026-12-15)
 3 076   UNCA DONALD -> UNCA' DONALD                # the volume's only UNCA with no apostrophe
 3 251   PEOPLES' DOORS -> PEOPLE'S DOORS

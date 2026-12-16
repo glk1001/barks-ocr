@@ -39,6 +39,11 @@ WAC         # Donald's squawk, WAK elsewhere -- Vol. 1 055 g2
 BROUSING    # for BROWSING -- Vol. 1 063 g2
 TOMATOS     # for TOMATOES, on a garden label -- Vol. 1 082 g4
 MUHEN'S     # for MUDHEN'S, on the sign -- Vol. 1 100 g7
+GOIN        # GOIN' with no apostrophe -- Vol. 2 060 g5 (2026-12-16, Vol. 2 script-read queue)
+DOIN        # DOIN' with no apostrophe -- Vol. 2 097 g2
+CENT'S      # for CENTS' -- Vol. 2 173, TEN CENT'S WORTH
+OUR'S       # for OURS -- Vol. 2 198
+HAMELN      # for HAMELIN -- Vol. 2 214 g9
 
 # Names (reviewer, 2026-12-15): not slips, and not in any dictionary
 BEHE        # the name Donald calls -- Vol. 8 145 g8
