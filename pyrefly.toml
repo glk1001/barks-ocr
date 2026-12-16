@@ -14,10 +14,11 @@
 
 # Mirror ty.toml's `[environment] root`: the package plus the separate `books`
 # tree. Listing them explicitly keeps `experiments/`, `scraps/`, `logs/` and
-# `graphify-out/` out of scope. There is no `tests/` directory in this repo.
+# `graphify-out/` out of scope. `tests/` is in scope, as it is for ty, which checks `.`.
 project-includes = [
     "src",
     "books/src",
+    "tests",
 ]
 
 search-path = [

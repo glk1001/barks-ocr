@@ -10,7 +10,7 @@
 # Unlike the sibling barks-comic-building this repo has no deptry, vulture or
 # import-linter configuration, so those are absent here rather than silently skipped.
 #
-# Static checks only - this does not run any tests (this repo has no test suite).
+# Static checks only - this does not run the tests. Use `uv run pytest` for those.
 
 set -uo pipefail
 

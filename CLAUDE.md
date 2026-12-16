@@ -12,7 +12,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 bash scripts/full-lint.sh
 ```
-It does not run tests — this repo has no test suite.
+It does not run the tests — use `uv run pytest` for those.
+
+**Tests.** `tests/` is small and new (2026-12-16), and covers what is easy to break without
+noticing and cheap to pin on made-up pages: which panel a piece of text is in, asked of each
+caller, and how panel-tag rows move onto new boxes. Most of this repo is pipelines against paid
+services and a library on disk, and is still checked by running it. Geometry shared with the
+other repos is tested where it lives, in `../barks-compleat-reader/src/comic-utils`.
 
 **Type-check (two checkers).** `ty` is the primary; **pyrefly** is gated alongside it and is stricter on nullability, which is most of what it earns us. Config and rationale live in `pyrefly.toml`.
 
