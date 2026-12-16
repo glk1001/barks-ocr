@@ -33,6 +33,12 @@ TORPEDOS    # for TORPEDOES -- Vol. 3 069 g10
 LIL         # LIL' for LI'L -- Vol. 3 219 g7
 HOWLY       # for HOLY, in HOWLY NIGHT -- Vol. 3 257 g2
 AK          # a cry printed as it stands, not WAK or AWK -- Vol. 3 077 g2, and five other volumes
+HYGENIC     # for HYGIENIC -- Vol. 1 016 g0 and g2 (2026-12-16, Vol. 1 script-read queue)
+M'AM        # for MA'AM -- Vol. 1 023 g4
+WAC         # Donald's squawk, WAK elsewhere -- Vol. 1 055 g2
+BROUSING    # for BROWSING -- Vol. 1 063 g2
+TOMATOS     # for TOMATOES, on a garden label -- Vol. 1 082 g4
+MUHEN'S     # for MUDHEN'S, on the sign -- Vol. 1 100 g7
 
 # Names (reviewer, 2026-12-15): not slips, and not in any dictionary
 BEHE        # the name Donald calls -- Vol. 8 145 g8
