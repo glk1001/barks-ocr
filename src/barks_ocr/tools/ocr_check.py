@@ -33,6 +33,7 @@ from barks_fantagraphics.speech_groupers import (
 )
 from barks_fantagraphics.speech_markup import has_markup, strip_markup
 from comic_utils.common_typer_options import LogLevelArg, TitleArg, VolumesArg
+from comic_utils.panel_segmentation import get_distance_outside_outline, get_rect_area_in_outline
 from comic_utils.pil_image_utils import load_pil_image_for_reading
 from intspan import intspan
 from loguru import logger
@@ -888,13 +889,25 @@ def _panel_overhang(text_box: PointList, panel_box: PanelBox) -> tuple[float, fl
     Returns:
         (fraction of the text_box's area lying outside the panel, the worst
         single-edge overhang in pixels). Both are 0.0 for a box wholly inside
-        the panel, and for a degenerate box with no area.
+        the panel, and for a degenerate box with no area. Against a panel that
+        has an outline both are measured from the outline, and the overhang is
+        how far the box's furthest corner is from it.
 
     """
     x0, y0, x1, y1 = points_bbox(OcrBox(text_box, "", 0, "").min_rotated_rectangle)
     width, height = x1 - x0, y1 - y0
     if width <= 0 or height <= 0:
         return 0.0, 0.0
+
+    outline = panel_box.outline
+    if outline is not None:
+        # A panel with an outline is its outline. Its box also takes in parts of its
+        # neighbours, so text sitting in the next panel would count as inside.
+        inside = get_rect_area_in_outline((x0, y0, x1, y1), outline)
+        furthest_out = max(
+            get_distance_outside_outline(x, y, outline) for x in (x0, x1) for y in (y0, y1)
+        )
+        return min(1.0, max(0.0, 1.0 - inside / (width * height))), furthest_out
 
     px0, py0 = panel_box.x0, panel_box.y0
     px1, py1 = px0 + panel_box.w, py0 + panel_box.h
