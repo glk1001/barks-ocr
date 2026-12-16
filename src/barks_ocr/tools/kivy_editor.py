@@ -37,6 +37,12 @@ from barks_ocr.utils.group_checks import (
     DISMISSABLE_PREDICATES,
     panels_with_no_groups,
 )
+from barks_ocr.utils.panel_frames import (
+    Point,
+    get_frame_points,
+    get_label_anchor,
+    get_panel_outlines_from_file,
+)
 from barks_ocr.utils.story_cast import story_characters
 from barks_ocr.utils.vision_schema import (
     CAP_COLOUR_KEY,
@@ -479,6 +485,9 @@ class BoundingBoxCanvas(Widget):
         # Set when panel_num is -1: all panels drawn as numbered overlays
         self._all_panel_bounds_local: list[tuple[int, int, int, int]] | None = None
         self._empty_panels_local: list[tuple[int, tuple[int, int, int, int]]] | None = None
+        # The real shape of each panel that has one, by panel number. A panel not here
+        # is framed by its box.
+        self._panel_outlines_local: dict[int, list[Point]] = {}
 
         self._on_box_changed = on_box_changed
 
@@ -513,6 +522,7 @@ class BoundingBoxCanvas(Widget):
         all_panel_bounds_full_page: list[tuple[int, int, int, int]] | None = None,
         panel_num: int | None = None,
         empty_panels_full_page: list[tuple[int, tuple[int, int, int, int]]] | None = None,
+        panel_outlines_full_page: dict[int, list[Point]] | None = None,
     ) -> None:
         """Load a new image + bounding box.  All coords in full-page PIL space.
 
@@ -525,6 +535,11 @@ class BoundingBoxCanvas(Widget):
         is to see the empty panel next to the one the group is in. It carries
         its own numbers because it is a subset of the page's panels, so a label
         taken from list position would name the wrong panel.
+
+        panel_outlines_full_page, by panel number, is the real shape of each panel
+        that has one. Every overlay frames such a panel by its outline: its box
+        takes in parts of the panels beside it. The bounds are still wanted for
+        it, as they are what the crop was cut from.
         """
         self._img_w, self._img_h = pil_image.size
         self._crop_offset = crop_offset
@@ -550,6 +565,10 @@ class BoundingBoxCanvas(Widget):
         else:
             self._empty_panels_local = None
         self._panel_num = panel_num
+        self._panel_outlines_local = {
+            num: [(x - ox, y - oy) for x, y in outline]
+            for num, outline in (panel_outlines_full_page or {}).items()
+        }
 
         buf = BytesIO()
         pil_image.save(buf, format="png")
@@ -626,14 +645,22 @@ class BoundingBoxCanvas(Widget):
     # re-reading the `... | None` attribute: the caller above has already established
     # it is set, and passing it makes that precondition explicit instead of relying on
     # a narrowing the type checkers cannot carry across the call.
+    def _screen_frame(
+        self, panel_num: int | None, bounds: tuple[int, int, int, int]
+    ) -> tuple[list[float], tuple[float, float]]:
+        """Return the closed line round a panel and where its number hangs, on screen.
+
+        By the panel's outline where it has one, else by its box.
+        """
+        outline = None if panel_num is None else self._panel_outlines_local.get(panel_num)
+        points = [self._local_to_screen(x, y) for x, y in get_frame_points(bounds, outline)]
+        line = [coord for point in [*points, points[0]] for coord in point]
+        return line, self._local_to_screen(*get_label_anchor(bounds, outline))
+
     def _draw_panel_bounds(self, g: InstructionGroup, bounds: tuple[int, int, int, int]) -> None:
-        pl, pt, pr, pb = bounds
-        tl = self._local_to_screen(pl, pt)
-        tr = self._local_to_screen(pr, pt)
-        br = self._local_to_screen(pr, pb)
-        bl = self._local_to_screen(pl, pb)
+        frame, tl = self._screen_frame(self._panel_num, bounds)
         g.add(Color(0.2, 0.5, 1.0, 0.8))
-        g.add(Line(points=[*tl, *tr, *br, *bl, *tl], width=2, dash_offset=6, dash_length=12))
+        g.add(Line(points=frame, width=2, dash_offset=6, dash_length=12))
         if self._panel_num is not None:
             lbl = CoreLabel(text=str(self._panel_num), font_size=26, bold=True)
             lbl.refresh()
@@ -665,13 +692,10 @@ class BoundingBoxCanvas(Widget):
         would label panel 3 as "1".
         """
         outline_color, label_color = colors
-        for num, (pl, pt, pr, pb) in panels:
-            tl = self._local_to_screen(pl, pt)
-            tr = self._local_to_screen(pr, pt)
-            br = self._local_to_screen(pr, pb)
-            bl = self._local_to_screen(pl, pb)
+        for num, bounds in panels:
+            frame, tl = self._screen_frame(num, bounds)
             g.add(Color(*outline_color))
-            g.add(Line(points=[*tl, *tr, *br, *bl, *tl], width=1.5, dash_offset=4, dash_length=8))
+            g.add(Line(points=frame, width=1.5, dash_offset=4, dash_length=8))
             # Draw panel number in the top-left corner of each panel
             lbl = CoreLabel(text=str(num), font_size=18, bold=True)
             lbl.refresh()
@@ -1015,6 +1039,7 @@ class EditorApp(App):
 
         full_img = load_pil_image_for_reading(self._srce_image_file)
         img_w, img_h = full_img.size
+        panel_outlines = get_panel_outlines_from_file(self._panel_segments_file)
 
         if panel_num <= 0:
             # Unknown panel: show wider crop and overlay all panel outlines
@@ -1030,6 +1055,7 @@ class EditorApp(App):
                 crop_offset=(crop_l, crop_t),
                 panel_bounds_full_page=None,
                 all_panel_bounds_full_page=all_panel_bounds or None,
+                panel_outlines_full_page=panel_outlines,
             )
         else:
             panel_bounds = get_panel_bounds_from_file(self._panel_segments_file, panel_num)
@@ -1045,6 +1071,7 @@ class EditorApp(App):
                 panel_bounds_full_page=panel_bounds,
                 panel_num=panel_num,
                 empty_panels_full_page=empty_panels or None,
+                panel_outlines_full_page=panel_outlines,
             )
             logger.debug(
                 f"Panel {panel_num}: text_box = {text_box}, panel_bounds = {panel_bounds}."
