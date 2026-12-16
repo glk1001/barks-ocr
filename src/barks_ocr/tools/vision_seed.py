@@ -68,6 +68,7 @@ from barks_fantagraphics.ocr_file_paths import OCR_PRELIM_BACKUP_DIR, OCR_PRELIM
 from barks_fantagraphics.panel_boxes import PagePanelBoxes, TitlePanelBoxes
 from barks_fantagraphics.speech_groupers import OcrTypes
 from barks_fantagraphics.speech_markup import strip_markup
+from comic_utils.panel_segmentation import is_point_in_outline
 from loguru import logger
 from PIL import Image
 
@@ -202,7 +203,10 @@ def _raw_boxes(raw_file: Path) -> list[dict[str, Any]]:
 def _panel_info(panel_boxes: PagePanelBoxes) -> tuple[dict, list[int]]:
     """Return the panel list in the segments-file shape, and each entry's panel number."""
     ordered = sorted(panel_boxes.panel_boxes, key=lambda b: b.panel_num)
-    info = {"panels": [[b.x0, b.y0, b.w, b.h] for b in ordered]}
+    info: dict = {"panels": [[b.x0, b.y0, b.w, b.h] for b in ordered]}
+    if all(b.outline is not None for b in ordered):
+        # A page with outlines: the rule goes by them, as its boxes overlap.
+        info["outlines"] = [[list(point) for point in b.outline or ()] for b in ordered]
     return info, [b.panel_num for b in ordered]
 
 
@@ -221,7 +225,8 @@ def _panel_of(quad: list, panel_boxes: PagePanelBoxes) -> int:
     cx = sum(xs) / 4
     cy = sum(ys) / 4
     for b in panel_boxes.panel_boxes:
-        if b.x0 <= cx <= b.x0 + b.w and b.y0 <= cy <= b.y0 + b.h:
+        in_its_box = b.x0 <= cx <= b.x0 + b.w and b.y0 <= cy <= b.y0 + b.h
+        if in_its_box and (b.outline is None or is_point_in_outline(cx, cy, b.outline)):
             return b.panel_num
     return -1
 

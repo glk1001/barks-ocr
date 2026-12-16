@@ -8,7 +8,12 @@ import typer
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_helpers import get_titles
-from barks_fantagraphics.panel_boxes import PagePanelBoxes, TitlePagesPanelBoxes, TitlePanelBoxes
+from barks_fantagraphics.panel_boxes import (
+    PagePanelBoxes,
+    TitlePagesPanelBoxes,
+    TitlePanelBoxes,
+    get_enclosing_panel_position,
+)
 from barks_fantagraphics.speech_groupers import SpeechGroups, SpeechPageGroup
 from barks_fantagraphics.speech_markup import has_markup, strip_markup
 from comic_utils.common_typer_options import TitleArg, VolumesArg
@@ -173,26 +178,22 @@ class PageCleaner:
         box = ocr_box.min_rotated_rectangle
         bottom_left = box[0]
         top_right = box[1]
-        box_rect = Rect(
+        # Still made into a `Rect`, for what that refuses: a box with no width or no height.
+        Rect(
             bottom_left[0],
             bottom_left[1],
             top_right[0] - bottom_left[0],
             top_right[1] - bottom_left[1],
         )
-        # print("box_rect", "XX", box_rect, "XX")
 
-        for i, panel_box in enumerate(self._page_panel_boxes.panel_boxes):
-            top_left_x = panel_box.x0
-            top_left_y = panel_box.y0
-            w = panel_box.w
-            h = panel_box.h
-            panel_rect = Rect(top_left_x, top_left_y, w, h)
-            # print("panel_rect", i, "YY", panel_rect, "YY")
-            if panel_rect.is_rect_inside_rect(box_rect):
-                # print(f"Is inside: {i+1}.")
-                return i + 1
+        # By the panel's real shape - its outline where the page has outlines. The rule
+        # is shared with the grouper and the checker.
+        position = get_enclosing_panel_position(
+            self._page_panel_boxes.panel_boxes,
+            (bottom_left[0], bottom_left[1], top_right[0], top_right[1]),
+        )
 
-        return -1
+        return -1 if position == -1 else position + 1
 
     def _get_replace_text(self, group_id: str, group: dict) -> tuple[bool, str]:
         """Apply the substitution to one group's ai_text.

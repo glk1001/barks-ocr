@@ -14,6 +14,7 @@ from barks_fantagraphics.ocr_file_paths import (
     get_ocr_predicted_groups_filename,
     get_ocr_prelim_groups_json_filename,
 )
+from comic_utils.panel_segmentation import get_enclosing_panel, get_panel_outlines
 from loguru import logger
 
 from barks_ocr.utils.common import ProcessResult
@@ -56,27 +57,39 @@ def get_enclosing_box(boxes: list[PointList]) -> PointList:
 
 
 def get_enclosing_panel_num(box: PointList, panel_segment_info) -> int:  # noqa: ANN001
+    """Return the number of the panel a text box is wholly inside, or -1 if none is.
+
+    By the panel's real shape: its outline on a page that has outlines, its box on one
+    that does not. The rule itself is ``comic_utils.panel_segmentation.get_enclosing_panel``
+    and is shared with everything else that asks which panel a piece of text is in.
+
+    Args:
+        box: The text box's corner points.
+        panel_segment_info: The page's parsed panel segments.
+
+    Returns:
+        The panel's 1-based place in the segments, or -1.
+
+    """
     ocr_box = OcrBox(box, "", 0, "")
     box = ocr_box.min_rotated_rectangle
     bottom_left = box[0]
     top_right = box[1]
-    box_rect = Rect(
+    # Still made into a `Rect`, for what that refuses: a box with no width or no height.
+    Rect(
         bottom_left[0],
         bottom_left[1],
         top_right[0] - bottom_left[0],
         top_right[1] - bottom_left[1],
     )
 
-    for i, panel_box in enumerate(panel_segment_info["panels"]):
-        top_left_x = panel_box[0]
-        top_left_y = panel_box[1]
-        w = panel_box[2]
-        h = panel_box[3]
-        panel_rect = Rect(top_left_x, top_left_y, w, h)
-        if panel_rect.is_rect_inside_rect(box_rect):
-            return i + 1
+    position = get_enclosing_panel(
+        panel_segment_info["panels"],
+        get_panel_outlines(panel_segment_info),
+        (bottom_left[0], bottom_left[1], top_right[0], top_right[1]),
+    )
 
-    return -1
+    return -1 if position == -1 else position + 1
 
 
 class GeminiAiGrouper:

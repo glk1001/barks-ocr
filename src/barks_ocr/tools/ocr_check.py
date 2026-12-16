@@ -21,6 +21,7 @@ from barks_fantagraphics.panel_boxes import (
     PanelBox,
     TitlePagesPanelBoxes,
     TitlePanelBoxes,
+    get_enclosing_panel_position,
 )
 from barks_fantagraphics.speech_groupers import (
     SpeechGroups,
@@ -858,15 +859,18 @@ def _get_reduced_text_box(text_box: PointList, reduce_by: int) -> tuple[bool, Po
 
 
 def _get_enclosing_panel_num(box: PointList, page_panel_boxes: PagePanelBoxes) -> int:
+    """Return the number of the panel a text box is wholly inside, or -1 if none is.
+
+    By the panel's real shape - its outline where the page has outlines - which is
+    `get_enclosing_panel_position`'s rule and the one the grouper assigns by.
+    """
     x0, y0, x1, y1 = points_bbox(OcrBox(box, "", 0, "").min_rotated_rectangle)
-    box_rect = Rect(x0, y0, x1 - x0, y1 - y0)
+    # Still made into a `Rect`, for what that refuses: a box with no width or no height.
+    Rect(x0, y0, x1 - x0, y1 - y0)
 
-    for i, panel_box in enumerate(page_panel_boxes.panel_boxes):
-        panel_rect = Rect(panel_box.x0, panel_box.y0, panel_box.w, panel_box.h)
-        if panel_rect.is_rect_inside_rect(box_rect):
-            return i + 1
+    position = get_enclosing_panel_position(page_panel_boxes.panel_boxes, (x0, y0, x1, y1))
 
-    return -1
+    return -1 if position == -1 else position + 1
 
 
 def _panel_overhang(text_box: PointList, panel_box: PanelBox) -> tuple[float, float]:
