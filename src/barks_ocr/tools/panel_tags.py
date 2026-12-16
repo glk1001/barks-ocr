@@ -46,6 +46,12 @@ A page that gained a panel, or whose panels are read in another order, has its r
 renumbered, and that is written only with ``--renumber`` as well: whatever else names
 that page's panels by number (the OCR groups, a page capture) has to be renumbered to
 match. A page that lost a panel is never written, as the row has nowhere to go.
+
+A leftover row is usually not a lost panel but a piece of one: a panel the segmenter split in
+two, which a bounds override has since made whole. Its row is merged into the whole
+panel's, keeping the piece's labels and clearing the scores, which were measured on a
+piece. That renumbers the page, so it too is written only with ``--renumber``. The rules
+are in ``barks_ocr.utils.panel_tag_rows``.
 """
 
 # ruff: noqa: T201
@@ -66,7 +72,6 @@ from barks_fantagraphics.comics_consts import PageType
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.fanta_comics_info import FIRST_VOLUME_NUMBER, LAST_VOLUME_NUMBER
 from comic_utils.common_typer_options import LogLevelArg, TitleArg, VolumesArg
-from comic_utils.panel_segmentation import PanelMatch, match_panels
 from intspan import intspan
 from loguru import logger
 
@@ -78,13 +83,13 @@ from barks_ocr.utils.panel_review import (
     ReviewSession,
     run_review,
 )
+from barks_ocr.utils.panel_tag_rows import SILHOUETTE, describe_match, rows_on_new_boxes
 from barks_ocr.utils.typesafe_jev import JevClient, NoulAnswers
 
 APP_LOGGING_NAME = "ptag"
 
 PANEL_TAGS_DIRNAME = "Fantagraphics-restored-panel-tags"
 SHEETS_SUBDIR = "sheets"
-SILHOUETTE = "silhouette"
 
 # Pixel score: a silhouette is a large, THICK, flat near-black region, where line art is
 # thin black strokes. Panels are resized to a fixed width so the thresholds are scale-free.
@@ -377,61 +382,6 @@ def load_tags(page: PagePanels) -> list[dict[str, Any]]:
         )
         raise RuntimeError(msg)
     return rows
-
-
-def row_labels(row: dict[str, Any]) -> list[str]:
-    """Return what somebody has decided about a panel: the part of a row not to lose.
-
-    Scores can be measured again. A label is a person's answer.
-    """
-    tags = row.get("tags", {})
-    labels = [f"{name}={tag['label']}" for name, tag in tags.items() if tag.get("label")]
-    labels += [
-        f"{thing}={label}" for thing, label in tags.get("things", {}).get("labels", {}).items()
-    ]
-    return labels
-
-
-def rows_on_new_boxes(
-    rows: list[dict[str, Any]], boxes: list[list[int]]
-) -> tuple[list[dict[str, Any]] | None, PanelMatch]:
-    """Move a page's tag rows onto the boxes its segments have now.
-
-    Args:
-        rows: The page's rows, each on the box its panel had.
-        boxes: The page's boxes as its segments file has them now.
-
-    Returns:
-        The rows in the new order, each with its panel's new box and number and a panel
-        the page did not have before given an empty row - or None if some old row's
-        panel is none of the new ones - and how the panels paired off.
-
-    """
-    match = match_panels([row["box"] for row in rows], boxes)
-    if match.unmatched_old:
-        return None, match
-
-    new_rows = [
-        {"index": index, "box": box, "tags": {}}
-        if old_at is None
-        else {**rows[old_at], "index": index, "box": box}
-        for index, (old_at, box) in enumerate(zip(match.old_for_new, boxes, strict=True), start=1)
-    ]
-    return new_rows, match
-
-
-def describe_match(rows: list[dict[str, Any]], match: PanelMatch) -> str:
-    """Return how a page's panels were renumbered, old>new, for a person to check."""
-    moves = [
-        f"new>{new}" if old_at is None else f"{rows[old_at]['index']}>{new}"
-        for new, old_at in enumerate(match.old_for_new, start=1)
-    ]
-    lost = [
-        f"{rows[old_at]['index']}>nothing"
-        + (f" (labels: {', '.join(labels)})" if (labels := row_labels(rows[old_at])) else "")
-        for old_at in match.unmatched_old
-    ]
-    return " ".join(moves + lost)
 
 
 def load_page_tags(page: PagePanels) -> dict[str, Any]:
@@ -1535,7 +1485,8 @@ def rebox(
         default=False, help="Write the pages whose panels all kept their places."
     ),
     renumber: bool = typer.Option(
-        default=False, help="With --write, also write the pages whose rows are renumbered."
+        default=False,
+        help="With --write, also write the pages whose rows are renumbered or merged.",
     ),
     log_level_str: LogLevelArg = "INFO",
 ) -> None:
@@ -1545,7 +1496,15 @@ def rebox(
     tags_root = get_panel_tags_root(comics_database)
 
     counts = dict.fromkeys(
-        ("in step", "with boxes moved", "renumbered", "that lost a panel", "without segments"), 0
+        (
+            "in step",
+            "with boxes moved",
+            "renumbered",
+            "with a split panel made whole",
+            "that lost a panel",
+            "without segments",
+        ),
+        0,
     )
     written = 0
     for name, tags_file, segments_file in tags_and_segments_files(
@@ -1563,22 +1522,23 @@ def rebox(
             counts["in step"] += 1
             continue
 
-        new_rows, match = rows_on_new_boxes(rows, boxes)
+        new_rows, match, merged_into = rows_on_new_boxes(rows, boxes)
         panels = f"{len(rows)} -> {len(boxes)} panels" if len(rows) != len(boxes) else "same panels"
+        moves = describe_match(rows, match, merged_into)
         if new_rows is None:
             counts["that lost a panel"] += 1
-            print(f"{name}: {panels}: {describe_match(rows, match)}: left alone, fix by hand.")
+            print(f"{name}: {panels}: {moves}: left alone, fix by hand.")
             continue
 
-        if match.is_unchanged:
+        if match.is_unchanged and not merged_into:
             counts["with boxes moved"] += 1
             wanted = write
             print(f"{name}: boxes moved: {'written' if wanted else 'dry run, needs --write'}.")
         else:
-            counts["renumbered"] += 1
+            counts["with a split panel made whole" if merged_into else "renumbered"] += 1
             wanted = write and renumber
             how = "written" if wanted else "not written, needs --write --renumber"
-            print(f"{name}: {panels}: {describe_match(rows, match)}: {how}.")
+            print(f"{name}: {panels}: {moves}: {how}.")
 
         if wanted:
             data["panels"] = new_rows

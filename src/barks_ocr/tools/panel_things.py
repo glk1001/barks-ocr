@@ -87,10 +87,10 @@ from barks_ocr.utils.panel_review import (
     ReviewSession,
     run_review,
 )
+from barks_ocr.utils.panel_tag_rows import THINGS
 from barks_ocr.utils.typesafe_jev import JevClient, NoulAnswers
 
 APP_LOGGING_NAME = "things"
-THINGS = "things"
 DEFAULT_WORKERS = 8
 THINGS_LIST_FILE = "things-panels.tsv"
 
