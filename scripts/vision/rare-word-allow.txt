@@ -42,3 +42,14 @@ MEM         # MEM-O-REE, sung -- Vol. 6 065 g27
 
 # Spanish, lettered with its accent (2026-12-16)
 SÍ          # Vol. 25 115 g1
+
+# Split-word findings ruled right as lettered (reviewer, 2026-12-16, small audit queue).
+# A word here is one half of a compound lettered with a space or across a line; a pair
+# is a compound lettered with a hyphen that the corpus also writes joined.
+DOBE        # 'DOBE for ADOBE -- Vol. 10 132 g6
+BONS        # BON BONS -- Vol. 13 022 g3
+CUBBY       # CUBBY HOLE -- Vol. 14 211 g6, 212 g6
+FLAM        # FLIM FLAM -- Vol. 16 178 g6
+CRISS       # CRISS- / CROSS, the compound's own hyphen at a line end -- Vol. 21 129 g9
+PANTY-WAIST # Vol. 25 057 g11
+HAR-RUMPH   # Vol. 27 170 g14
