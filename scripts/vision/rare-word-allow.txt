@@ -44,6 +44,11 @@ DOIN        # DOIN' with no apostrophe -- Vol. 2 097 g2
 CENT'S      # for CENTS' -- Vol. 2 173, TEN CENT'S WORTH
 OUR'S       # for OURS -- Vol. 2 198
 HAMELN      # for HAMELIN -- Vol. 2 214 g9
+GUAGE       # for GAUGE, on a label -- Vol. 4 071 g3 (2026-12-16, Vol. 4 script-read queue)
+SQUATTY     # for SQUATTIE, the breed's name everywhere else -- Vol. 4 084 g9, 090 g11
+SQUARK      # radio static, printed beside SQUAWK -- Vol. 4 096 g2, g7
+MOOST'NT    # for MOOSTN'T -- Vol. 4 158 g6
+TUP         # printed as it stands in SNAP IT UP, TUP! -- Vol. 4 176 g5
 
 # Names (reviewer, 2026-12-15): not slips, and not in any dictionary
 BEHE        # the name Donald calls -- Vol. 8 145 g8

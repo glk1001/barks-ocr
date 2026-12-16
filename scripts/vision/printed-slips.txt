@@ -29,6 +29,10 @@
 3 076   UNCA DONALD -> UNCA' DONALD                # the volume's only UNCA with no apostrophe
 3 251   PEOPLES' DOORS -> PEOPLE'S DOORS
 
+# Vol. 4 script-read queue (reviewer, 2026-12-16)
+4 008   A STUB OF PENCIL -> A STUB OF A PENCIL             # 008 g3 and 031 have the article
+4 034   WAS A QUITE A TRIP -> WAS QUITE A TRIP
+
 # Vol. 8 script-read queue (reviewer, 2026-12-15)
 8 157   WERE IN A SPOT -> WE'RE IN A SPOT
 
