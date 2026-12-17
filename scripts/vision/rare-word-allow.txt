@@ -51,6 +51,7 @@ MOOST'NT    # for MOOSTN'T -- Vol. 4 158 g6
 TUP         # printed as it stands in SNAP IT UP, TUP! -- Vol. 4 176 g5
 GOOODNESS   # for GOODNESS, or drawn out -- Vol. 5 075 g2 (2026-12-17, Vol. 5 script-read queue)
 UHUH        # for UH HUH, a yes -- Vol. 5 078 g5
+CALLICO     # for CALICO -- Vol. 6 203 g2 (2026-12-17, Vol. 6 script-read queue)
 
 # Names (reviewer, 2026-12-15): not slips, and not in any dictionary
 BEHE        # the name Donald calls -- Vol. 8 145 g8

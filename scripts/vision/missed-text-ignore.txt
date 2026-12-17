@@ -1849,3 +1849,7 @@ HELP KEEP AMERICA STRONG
 # 20 133: the sign under the logo is the story's name, and the reviewer merged it into the
 # title group (g0) on 2026-12-15, so it is boxed there and has no group of its own.
 20 133 INVENTOR OF ANYTHING
+
+# 6 044: the review split HELP! (g7) from the two impacts (g5) on 2026-12-17, so the capture
+# still holds the three as one piece. All of it is boxed.
+6 044 BAM! BIFF! HELP!
