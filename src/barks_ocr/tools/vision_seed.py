@@ -340,9 +340,20 @@ def _prep_page(  # noqa: PLR0913 -- one page's inputs, all distinct.
     oversized = []
     if _write_overview(page_image, page_dir / "page.png") > MAX_IMAGE_BYTES:
         oversized.append("page.png")
+    boxes = _raw_boxes(raw_file)
+    for box in boxes:
+        box["panel_num"] = _panel_of(box["quad"], panel_boxes)
+
     panel_files: list[str] = []
     for panel_box in panel_boxes.panel_boxes:
-        panel = _crop_panel(page_image, panel_box, CROP_PAD_PX)
+        # The raw boxes placed in this panel: kept at full strength where they overhang
+        # its outline, while the rest of what lies outside it is washed out.
+        own_text = [
+            [(point[0], point[1]) for point in box["quad"]]
+            for box in boxes
+            if box["panel_num"] == panel_box.panel_num
+        ]
+        panel = _crop_panel(page_image, panel_box, CROP_PAD_PX, own_text)
         names, size = _write_panel(panel, page_dir, panel_box.panel_num)
         if size > MAX_IMAGE_BYTES:
             oversized.append(names[0])
@@ -351,9 +362,6 @@ def _prep_page(  # noqa: PLR0913 -- one page's inputs, all distinct.
         msg = f"Page {page}: image(s) over {MAX_IMAGE_BYTES // 1024}KB: {', '.join(oversized)}."
         raise typer.BadParameter(msg)
 
-    boxes = _raw_boxes(raw_file)
-    for box in boxes:
-        box["panel_num"] = _panel_of(box["quad"], panel_boxes)
     (page_dir / BOXES_JSON).write_text(json.dumps(boxes, indent=2) + "\n")
     (page_dir / BOXES_TXT).write_text(_boxes_txt(page, boxes, panel_boxes))
 

@@ -183,6 +183,17 @@ recompressed. Panels (median 891x636) pass through at native resolution, so the
 36px lettering survives. The page overview is sent too, but only for cross-panel
 context — reading order, who is in frame.
 
+**A panel crop is its padded box, and on a page with outlines the box holds more
+than the panel.** Slanted gutters or an L-shaped panel put corners of the panels
+beside it inside the rectangle, lettering and all: on volume 9 page 076, five of
+the seven crops showed another panel's words, two of them a whole balloon. Cutting
+the crop to the panel's outline is the wrong cure, because lettering overhangs
+gutters — the same page's "SPLAT!" loses the foot of its S. So nothing is cut:
+what lies outside the outline is washed out to 30% of its own colour, and the
+groups the OCR places in the panel are kept at full strength wherever they lie
+(`barks_ocr.utils.panel_crops`). A page without outlines, which is nearly all of
+them, gets the crops it always did.
+
 **So the two image files in a page directory are not in the same coordinate
 space, and tracing a tail means knowing which is which.** `panel-NN.png` is at
 source resolution; `page.png` is the downscaled overview — about half, 1087x1500

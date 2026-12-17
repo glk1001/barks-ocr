@@ -2,13 +2,18 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
+from PIL import Image
 
 from barks_ocr.tools.panel_tags import PagePanels, only_pages
+from barks_ocr.tools.vision_prep import _crop_panel
 from barks_ocr.utils.panel_crops import (
+    FADE_KEPT,
     crop_page_panel,
     crop_panel,
+    crop_panel_for_reading,
     get_panel_outline,
     get_paper_colour,
     get_segments_size,
@@ -120,6 +125,111 @@ class TestCropPanel:
         assert _colours(crop) == {LEFT_INK, PAPER}
 
 
+PAD = 4
+TEXT_PAD = 2
+MIN_LEGIBLE_DIFFERENCE = 60  # of 255, between washed-out black and the paper
+# Lettering of the left panel that runs over the gutter into the right panel, near the
+# top where the left panel's box does not reach: x 100..140 is past the gutter (about
+# 108 at this height) from 111 on.
+OVERHANGING_TEXT = [(100, 36), (118, 36), (118, 44), (100, 44)]
+
+
+def _faded(colour: tuple[int, int, int]) -> tuple[int, ...]:
+    return tuple(
+        round(c * FADE_KEPT + p * (1 - FADE_KEPT)) for c, p in zip(colour, PAPER, strict=True)
+    )
+
+
+class TestCropPanelForReading:
+    def test_without_an_outline_it_is_the_padded_box(self) -> None:
+        page = _page()
+        x, y, w, h = LEFT_BOX
+
+        crop = crop_panel_for_reading(page, LEFT_BOX, None, [], PAD, TEXT_PAD)
+
+        assert (crop == page[y - PAD : y + h + PAD, x - PAD : x + w + PAD]).all()
+
+    def test_with_an_outline_it_is_the_same_size(self) -> None:
+        page = _page()
+
+        by_box = crop_panel_for_reading(page, LEFT_BOX, None, [], PAD, TEXT_PAD)
+        by_outline = crop_panel_for_reading(page, LEFT_BOX, LEFT_OUTLINE, [], PAD, TEXT_PAD)
+
+        assert by_outline.shape == by_box.shape
+
+    def test_the_panel_beside_it_is_washed_out_and_not_cut_away(self) -> None:
+        crop = crop_panel_for_reading(_page(), LEFT_BOX, LEFT_OUTLINE, [], PAD, TEXT_PAD)
+
+        colours = _colours(crop)
+        assert _faded(RIGHT_INK) in colours
+        assert LEFT_INK in colours
+        # A sliver of the other panel is within the pad of the outline, at full strength.
+        at_full_strength = (crop == np.array(RIGHT_INK)).all(axis=2).sum()
+        washed_out = (crop == np.array(_faded(RIGHT_INK))).all(axis=2).sum()
+        assert washed_out > 5 * at_full_strength
+
+    def test_the_panel_itself_is_untouched(self) -> None:
+        page = _page()
+
+        by_box = crop_panel_for_reading(page, LEFT_BOX, None, [], PAD, TEXT_PAD)
+        by_outline = crop_panel_for_reading(page, LEFT_BOX, LEFT_OUTLINE, [], PAD, TEXT_PAD)
+
+        is_left_ink = (by_box == np.array(LEFT_INK)).all(axis=2)
+        assert is_left_ink.any()
+        assert (by_outline[is_left_ink] == by_box[is_left_ink]).all()
+
+    def test_washed_out_ink_can_still_be_told_from_paper(self) -> None:
+        washed_out = np.array(_faded((0, 0, 0)), dtype=int)
+
+        assert np.abs(washed_out - np.array(PAPER)).max() > MIN_LEGIBLE_DIFFERENCE
+
+    def test_the_panels_own_lettering_stays_at_full_strength(self) -> None:
+        page = _page()
+        x, y, _w, _h = LEFT_BOX
+        (x0, y0), _, (x1, y1), _ = OVERHANGING_TEXT
+        rows = slice(y0 - (y - PAD), y1 - (y - PAD) + 1)
+        columns = slice(x0 - (x - PAD), x1 - (x - PAD) + 1)
+
+        without = crop_panel_for_reading(page, LEFT_BOX, LEFT_OUTLINE, [], PAD, TEXT_PAD)
+        with_text = crop_panel_for_reading(
+            page, LEFT_BOX, LEFT_OUTLINE, [OVERHANGING_TEXT], PAD, TEXT_PAD
+        )
+        as_on_the_page = crop_panel_for_reading(page, LEFT_BOX, None, [], PAD, TEXT_PAD)
+
+        assert _faded(RIGHT_INK) in _colours(without[rows, columns])
+        assert (with_text[rows, columns] == as_on_the_page[rows, columns]).all()
+        assert RIGHT_INK in _colours(with_text[rows, columns])
+
+    def test_only_the_lettering_is_brought_back(self) -> None:
+        page = _page()
+
+        without = crop_panel_for_reading(page, LEFT_BOX, LEFT_OUTLINE, [], PAD, TEXT_PAD)
+        with_text = crop_panel_for_reading(
+            page, LEFT_BOX, LEFT_OUTLINE, [OVERHANGING_TEXT], PAD, TEXT_PAD
+        )
+
+        changed = (without != with_text).any(axis=2).sum()
+        text_area = (18 + 2 * TEXT_PAD + 1) * (8 + 2 * TEXT_PAD + 1)
+        assert 0 < changed <= text_area
+
+    def test_the_pad_stops_at_the_edge_of_the_page(self) -> None:
+        page = _page()
+        box = [0, 0, 60, 50]
+        outline = [(0, 0), (59, 0), (59, 49), (0, 49)]
+
+        crop = crop_panel_for_reading(page, box, outline, [], PAD, TEXT_PAD)
+
+        assert crop.shape[:2] == (50 + PAD, 60 + PAD)
+
+    def test_the_page_is_not_written_on(self) -> None:
+        page = _page()
+        before = page.copy()
+
+        crop_panel_for_reading(page, LEFT_BOX, LEFT_OUTLINE, [OVERHANGING_TEXT], PAD, TEXT_PAD)
+
+        assert (page == before).all()
+
+
 class TestPaperColour:
     def test_it_is_the_colour_of_the_corners(self) -> None:
         assert tuple(int(v) for v in get_paper_colour(_page())) == PAPER
@@ -186,3 +296,41 @@ class TestOnlyPages:
 
     def test_a_page_the_title_does_not_have_keeps_nothing(self) -> None:
         assert only_pages(self._pages("075", "076"), "24") == []
+
+
+class TestVisionPrepCrop:
+    """The vision pass's crop of a panel, as the prep and seed tools make it."""
+
+    @staticmethod
+    def _box(box: list[int], outline: list[tuple[int, int]] | None) -> SimpleNamespace:
+        x, y, w, h = box
+        return SimpleNamespace(x0=x, y0=y, w=w, h=h, outline=outline)
+
+    def test_a_panel_without_an_outline_is_the_padded_box(self) -> None:
+        page = Image.fromarray(_page())
+        x, y, w, h = LEFT_BOX
+
+        crop = _crop_panel(page, self._box(LEFT_BOX, None), PAD)
+
+        assert crop.tobytes() == page.crop((x - PAD, y - PAD, x + w + PAD, y + h + PAD)).tobytes()
+
+    def test_a_panel_with_an_outline_has_the_rest_washed_out(self) -> None:
+        page = Image.fromarray(_page())
+
+        by_box = _crop_panel(page, self._box(LEFT_BOX, None), PAD)
+        by_outline = _crop_panel(page, self._box(LEFT_BOX, LEFT_OUTLINE), PAD)
+
+        assert by_outline.size == by_box.size
+        assert by_outline.mode == "RGB"
+        assert _faded(RIGHT_INK) in _colours(np.asarray(by_outline))
+
+    def test_its_own_lettering_is_not_washed_out(self) -> None:
+        page = Image.fromarray(_page())
+        box = self._box(LEFT_BOX, LEFT_OUTLINE)
+
+        without = np.asarray(_crop_panel(page, box, PAD))
+        with_text = np.asarray(_crop_panel(page, box, PAD, [OVERHANGING_TEXT]))
+
+        brought_back = (without != with_text).any(axis=2)
+        assert brought_back.any()
+        assert _colours(with_text[brought_back]) == {RIGHT_INK}

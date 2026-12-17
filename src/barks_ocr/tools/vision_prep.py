@@ -38,12 +38,23 @@ split into overlapping full-resolution tiles.  Shrinking would cost the 36px
 lettering and the cap-colour fidelity that are precisely what the pass is weakest
 at reading, so resolution and palette are the last things to give up, not the
 first.  See ``TILE_OVERLAP_FRACTION``.
+
+On a page whose panels have **outlines** (slanted gutters, an L-shaped panel) a
+panel's box takes in parts of the panels beside it, lettering included: five of
+the seven crops of volume 9 page 076 showed another panel's words, two of them a
+whole balloon.  The crop is still the padded box, and nothing in it is cut away,
+because lettering overhangs gutters and a word cut in two is worse than a word
+too many.  What lies outside the panel's outline is **washed out** towards the
+paper instead, and the groups the OCR places in the panel are left at full
+strength wherever they lie.  Washed-out lettering belongs to another panel.
 """
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated, Any
 
+import numpy as np
 import typer
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
 from barks_fantagraphics.comic_book_info import ONE_PAGERS, get_one_pager_file
@@ -55,6 +66,7 @@ from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups
 from loguru import logger
 from PIL import Image
 
+from barks_ocr.utils.panel_crops import crop_panel_for_reading
 from barks_ocr.utils.story_cast import story_characters, story_things
 from barks_ocr.utils.title_selection import title_pages
 from barks_ocr.utils.vision_schema import (
@@ -93,6 +105,9 @@ PALETTE_SIZE = 256
 # under MAX_IMAGE_BYTES -- see `_write_overview`.
 OVERVIEW_LONG_EDGES = (1500, 1350, 1200, 1050, 900)
 CROP_PAD_PX = 8
+# Round a panel's own lettering where it overhangs the panel's outline: kept at full
+# strength this far out, so a stroke's edge and its bold weight are not washed out.
+OWN_TEXT_PAD_PX = 12
 
 # A handful of panels are too big to fit under MAX_IMAGE_BYTES even quantized:
 # "The Big Bin on Killmotor Hill" has four, of which two do not fit at any
@@ -153,13 +168,43 @@ def _save_image(image: Image.Image, out_file: Path) -> int:
     return _save_quantized(image, out_file)
 
 
-def _crop_panel(page_image: Image.Image, box: Any, pad: int) -> Image.Image:  # noqa: ANN401
-    """Crop one padded panel, clipped to the page."""
-    x0 = max(0, box.x0 - pad)
-    y0 = max(0, box.y0 - pad)
-    x1 = min(page_image.width, box.x0 + box.w + pad)
-    y1 = min(page_image.height, box.y0 + box.h + pad)
-    return page_image.crop((x0, y0, x1, y1))
+def _crop_panel(
+    page_image: Image.Image,
+    box: Any,  # noqa: ANN401
+    pad: int,
+    own_text: Sequence[Sequence[tuple[float, float]]] = (),
+) -> Image.Image:
+    """Crop one padded panel, clipped to the page.
+
+    A panel that has an outline keeps what lies outside it, washed out, and keeps its own
+    lettering (``own_text``, each piece's corner points) at full strength: see
+    ``barks_ocr.utils.panel_crops``.
+    """
+    if box.outline is None:
+        x0 = max(0, box.x0 - pad)
+        y0 = max(0, box.y0 - pad)
+        x1 = min(page_image.width, box.x0 + box.w + pad)
+        y1 = min(page_image.height, box.y0 + box.h + pad)
+        return page_image.crop((x0, y0, x1, y1))
+
+    crop = crop_panel_for_reading(
+        np.asarray(page_image),
+        (box.x0, box.y0, box.w, box.h),
+        box.outline,
+        own_text,
+        pad,
+        OWN_TEXT_PAD_PX,
+    )
+    return Image.fromarray(crop)
+
+
+def _own_text(page_group: Any, panel_num: int) -> list[list[tuple[float, float]]]:  # noqa: ANN401
+    """Return the corner points of each group the OCR places in a panel."""
+    return [
+        [(point[0], point[1]) for point in group.text_box]
+        for group in page_group.speech_groups.values()
+        if group.panel_num == panel_num and group.text_box
+    ]
 
 
 def _tile_images(panel: Image.Image, count: int) -> list[Image.Image]:
@@ -306,7 +351,8 @@ def _prep_page(  # noqa: PLR0913
 
     panel_files: list[str] = []
     for panel_box in page_panel_boxes.panel_boxes:
-        panel = _crop_panel(page_image, panel_box, CROP_PAD_PX)
+        own_text = _own_text(page_group, panel_box.panel_num)
+        panel = _crop_panel(page_image, panel_box, CROP_PAD_PX, own_text)
         names, size = _write_panel(panel, page_dir, panel_box.panel_num)
         if size > MAX_IMAGE_BYTES:
             oversized.append(f"{names[0]} ({size // 1024}KB)")

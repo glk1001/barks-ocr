@@ -260,6 +260,19 @@ Two things from it that govern the whole run:
   and answers better than the eye — it is what caught two caps printing an
   identical `#0a9e9c`. Load a panel for **tails and figures** only.
 
+### A washed-out part of a panel crop is another panel
+
+On a page with slanted gutters or an L-shaped panel, a panel's rectangle takes in
+corners of the panels beside it. Nothing is cut out of the crop, because lettering
+overhangs gutters, but whatever lies outside the panel's own outline is **washed
+out** towards the paper. Lettering that is washed out belongs to the panel beside
+it: do not give it to this one. The panel's own groups are at full strength
+wherever they lie, so a sound effect that runs over the gutter reads whole.
+
+Lettering that is washed out *and* in no group of any panel is the one case to
+look at twice: it may be overhang the OCR missed. Settle it on `page.png`.
+Most pages have no such panels and their crops are untouched.
+
 **Report the image count and the per-page rate in the close-out**, next to the
 correction counts. That number is the only way the next run knows whether the
 budget held, and going over 5 on a cap-dense title is a thing to say out loud

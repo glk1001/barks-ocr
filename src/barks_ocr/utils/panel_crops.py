@@ -7,6 +7,12 @@ an outline is therefore cut to it: the crop keeps the box's size, so anything me
 it (a box Jev draws round a small object, say) stays in the same coordinates, and what
 lies outside the outline is painted the page's paper colour.
 
+A crop made for reading lettering (:func:`crop_panel_for_reading`) is different. Lettering
+overhangs gutters - a sound effect most of all - and painting over it would cut words in
+two. There, what lies outside the outline is kept but washed out towards the paper, and
+the panel's own known lettering is left at full strength wherever it lies. Nothing is cut;
+a balloon of the panel beside it is still there to be seen, and plainly not this panel's.
+
 A panel without an outline, which is most panels, is cut by its box exactly as before.
 """
 
@@ -19,6 +25,10 @@ import numpy as np
 from comic_utils.panel_segmentation import get_panel_outlines
 
 Point = tuple[float, float]
+
+# How much of its own colour a pixel outside the panel keeps in a crop made for reading;
+# the rest is paper. At 0.3 black lettering is a mid grey: legible, and nothing like ink.
+FADE_KEPT = 0.3
 
 
 def get_segments_size(segments_file: Path) -> tuple[int, int]:
@@ -115,3 +125,63 @@ def crop_page_panel(page_rgb: np.ndarray, segments_file: Path, box: Sequence[int
         box,
         get_panel_outline(segments_file, box),
     )
+
+
+def _grown(mask: np.ndarray, by: int) -> np.ndarray:
+    """Return a mask spread outwards by a number of pixels."""
+    if by <= 0:
+        return mask
+    return cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * by + 1, 2 * by + 1)))
+
+
+def _filled(shape: tuple[int, int], points: Sequence[Point], left: int, top: int) -> np.ndarray:
+    """Return a mask of a crop, set inside a polygon given in page coordinates."""
+    mask = np.zeros(shape, dtype=np.uint8)
+    polygon = np.array([[round(x) - left, round(y) - top] for x, y in points], dtype=np.int32)
+    cv2.fillPoly(mask, [polygon], 255)
+    return mask
+
+
+def crop_panel_for_reading(  # noqa: PLR0913 -- a crop's inputs, all distinct.
+    page_rgb: np.ndarray,
+    box: Sequence[int],
+    outline: Sequence[Point] | None,
+    own_text: Sequence[Sequence[Point]],
+    pad: int,
+    text_pad: int,
+) -> np.ndarray:
+    """Cut a padded panel out of a page for its lettering to be read.
+
+    The box, outline and lettering are in the page image's own coordinates.
+
+    Args:
+        page_rgb: The page, RGB uint8.
+        box: The panel's box, [x, y, w, h].
+        outline: The points round the panel, or None to cut by the box alone.
+        own_text: The corner points of each piece of lettering known to be this panel's.
+        pad: The pixels kept round the box, and round the outline at full strength, so
+            the frame line is whole.
+        text_pad: The pixels kept at full strength round each piece of the panel's own
+            lettering.
+
+    Returns:
+        The padded box, clipped to the page. Without an outline it is a view of the
+        page. With one it is a copy in which whatever is outside both the outline and
+        the panel's own lettering is washed out towards the paper colour.
+
+    """
+    x, y, w, h = box
+    left, top = max(0, x - pad), max(0, y - pad)
+    right, bottom = min(page_rgb.shape[1], x + w + pad), min(page_rgb.shape[0], y + h + pad)
+    crop = page_rgb[top:bottom, left:right]
+    if outline is None:
+        return crop
+
+    shape = (crop.shape[0], crop.shape[1])
+    is_panel = _grown(_filled(shape, outline, left, top), pad)
+    for text in own_text:
+        is_panel |= _grown(_filled(shape, text, left, top), text_pad)
+
+    paper = get_paper_colour(page_rgb).astype(np.float32)
+    faded = crop.astype(np.float32) * FADE_KEPT + paper * (1.0 - FADE_KEPT)
+    return np.where(is_panel[..., None] > 0, crop, np.round(faded)).astype(np.uint8)
