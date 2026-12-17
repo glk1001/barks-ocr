@@ -1,0 +1,236 @@
+"""Bring what names a page's panels by number into step with panels that were renumbered.
+
+A page segmented again can gain a panel, or have two pieces made one, and every panel
+after it takes a new number. Two things in the OCR tree name a panel by its number and
+nothing else, and so go on naming the old one:
+
+- each **group** of a page's prelim groups file, in ``panel_num``;
+- each entry of a page capture's ``panels_of_note``, a ``[panel, phrase]`` pair.
+
+This module works out the new numbers. It reads and writes no files, so it can be tested
+on groups made up by hand; ``barks-ocr-panel-tags rebox`` applies it, because the panel
+tags are what still hold the old boxes and so are what the old and new panels are paired
+by.
+
+Two rules, in this order:
+
+1. A panel that is still on the page takes its number with it: what named old panel 6
+   names whatever panel old panel 6 now is. A piece that was merged into a whole panel
+   takes the whole panel's number. This keeps a number somebody set by hand - lettering
+   that overhangs a gutter is given to its panel by a person or a vision pass, and
+   nothing here second-guesses that.
+2. A panel the page did not have before has no old number to follow. Lettering that lies
+   wholly inside it is its own: on volume 21 page 024 an inset was read as part of the
+   L-shaped panel round it until it became a panel itself, and its one balloon had to
+   move to it. Nothing else moves to a new panel.
+
+A capture's notes cannot follow rule 2, as a note has no place on the page: the note
+about that inset said panel 5 and had to say 6, and only its words showed it. Such notes
+are not changed. They are listed for a person to read.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from comic_utils.panel_segmentation import (
+    PanelMatch,
+    RawOutline,
+    RawPanel,
+    get_enclosing_panel,
+)
+
+NO_PANEL = -1
+PANELS_OF_NOTE_KEY = "panels_of_note"
+_NOTE_LENGTH = 2  # [panel, phrase]
+# How much of a new panel must lie in an old panel's box for the old panel's notes to be
+# worth a second reading.
+MIN_PART_OF_OLD_PANEL = 0.5
+
+
+@dataclass(frozen=True, slots=True)
+class PanelNumbers:
+    """How a page's panel numbers changed.
+
+    Attributes:
+        new_for_old: The number each old panel has now. A panel that is gone is not in it.
+        gained: The numbers of the panels the page did not have before.
+
+    """
+
+    new_for_old: dict[int, int]
+    gained: tuple[int, ...]
+
+    @property
+    def is_unchanged(self) -> bool:
+        """Return whether every panel kept its number and none was gained."""
+        return not self.gained and all(old == new for old, new in self.new_for_old.items())
+
+
+@dataclass(slots=True)
+class Renumbering:
+    """What renumbering did to one file's worth of panel numbers.
+
+    Attributes:
+        changes: One line per number that changed, for a person to check.
+        to_review: One line per number that could not be settled and was left as it was.
+
+    """
+
+    changes: list[str] = field(default_factory=list)
+    to_review: list[str] = field(default_factory=list)
+
+
+def get_panel_numbers(match: PanelMatch, merged_into: dict[int, int]) -> PanelNumbers:
+    """Return each old panel's new number, from how the old and new panels paired off.
+
+    Args:
+        match: How the panels paired off, from ``match_panels``.
+        merged_into: The new panel each merged piece went into, by position, from
+            ``find_absorbing_panels``.
+
+    Returns:
+        The numbers, counted from 1 as panels are.
+
+    """
+    new_for_old = {
+        old_at + 1: new_at + 1
+        for new_at, old_at in enumerate(match.old_for_new)
+        if old_at is not None
+    }
+    new_for_old |= {old_at + 1: new_at + 1 for old_at, new_at in merged_into.items()}
+    gained = tuple(new_at + 1 for new_at, old_at in enumerate(match.old_for_new) if old_at is None)
+    return PanelNumbers(dict(sorted(new_for_old.items())), gained)
+
+
+def _upright(text_box: Sequence[Sequence[float]]) -> tuple[float, float, float, float] | None:
+    """Return the upright rectangle round a group's text box, or None if it has none."""
+    try:
+        xs = [float(point[0]) for point in text_box]
+        ys = [float(point[1]) for point in text_box]
+    except (TypeError, ValueError, IndexError):
+        return None
+    if not xs:
+        return None
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _gained_panel_holding(
+    group: dict[str, Any],
+    numbers: PanelNumbers,
+    panels: Sequence[RawPanel],
+    outlines: Sequence[RawOutline | None],
+) -> int | None:
+    """Return the number of the new panel a group's lettering lies wholly inside, if any."""
+    rect = _upright(group.get("text_box") or ())
+    if rect is None:
+        return None
+    for number in numbers.gained:
+        if get_enclosing_panel([panels[number - 1]], [outlines[number - 1]], rect) == 0:
+            return number
+    return None
+
+
+def renumber_groups(
+    groups: dict[str, dict[str, Any]],
+    numbers: PanelNumbers,
+    panels: Sequence[RawPanel],
+    outlines: Sequence[RawOutline | None],
+) -> Renumbering:
+    """Give each of a page's groups the number its panel has now.
+
+    Only ``panel_num`` is changed. The groups keep their ids and their order; putting
+    them back in reading order is for whoever saves them.
+
+    Args:
+        groups: The page's groups by id, changed in place.
+        numbers: How the page's panel numbers changed.
+        panels: The page's boxes as they are now, each ``[x, y, w, h]``.
+        outlines: Each of those panels' outline, or None for a panel that is its box.
+
+    Returns:
+        What changed, and the groups whose panel is gone, which are left as they were.
+
+    """
+    result = Renumbering()
+    for group_id, group in groups.items():
+        old = int(group.get("panel_num", NO_PANEL))
+        if old == NO_PANEL:
+            continue
+
+        text = " ".join(str(group.get("ai_text", "")).split())[:30]
+        if old not in numbers.new_for_old:
+            result.to_review.append(
+                f"group {group_id} ({text!r}) is in panel {old}, which is gone: left as it was"
+            )
+            continue
+
+        new = numbers.new_for_old[old]
+        gained = _gained_panel_holding(group, numbers, panels, outlines)
+        why = ""
+        if gained is not None:
+            new, why = gained, ", a new panel its lettering lies inside"
+        if new != old:
+            group["panel_num"] = new
+            result.changes.append(f"group {group_id} ({text!r}): panel {old} -> {new}{why}")
+
+    return result
+
+
+def renumber_capture(
+    capture: dict[str, Any],
+    numbers: PanelNumbers,
+    old_panels: Sequence[RawPanel],
+    panels: Sequence[RawPanel],
+) -> Renumbering:
+    """Give each of a page capture's notes the number its panel has now.
+
+    Args:
+        capture: The page's capture record, changed in place.
+        numbers: How the page's panel numbers changed.
+        old_panels: The page's boxes as they were, each ``[x, y, w, h]``.
+        panels: The page's boxes as they are now.
+
+    Returns:
+        What changed, and what a person has to read: a note on a panel that is gone, and
+        a note on a panel that a new panel was cut out of, which may be about the new one.
+
+    """
+    result = Renumbering()
+    notes = capture.get(PANELS_OF_NOTE_KEY)
+    if not isinstance(notes, list):
+        return result
+
+    for note in notes:
+        if not (isinstance(note, list) and len(note) == _NOTE_LENGTH):
+            continue
+        old, phrase = note
+        if not isinstance(old, int):
+            continue
+        if old not in numbers.new_for_old:
+            result.to_review.append(f"note on panel {old}, which is gone: {phrase!r}")
+            continue
+
+        new = numbers.new_for_old[old]
+        if new != old:
+            note[0] = new
+            result.changes.append(f"note {phrase!r}: panel {old} -> {new}")
+        result.to_review += [
+            f"note on panel {new} may be about new panel {gained}, which was part of it: {phrase!r}"
+            for gained in numbers.gained
+            if _was_part_of(panels[gained - 1], old_panels[old - 1])
+        ]
+
+    return result
+
+
+def _was_part_of(gained: RawPanel, old: RawPanel) -> bool:
+    """Return whether most of a new panel lies inside an old panel's box.
+
+    Most, and not any: the boxes of panels side by side can share a few pixels.
+    """
+    gx, gy, gw, gh = gained
+    ox, oy, ow, oh = old
+    width = min(gx + gw, ox + ow) - max(gx, ox)
+    height = min(gy + gh, oy + oh) - max(gy, oy)
+    return max(0, width) * max(0, height) > MIN_PART_OF_OLD_PANEL * gw * gh

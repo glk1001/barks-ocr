@@ -43,9 +43,12 @@ to any page a bounds override is edited for. Old boxes are paired with new ones 
 much they share (``comic_utils.panel_segmentation.match_panels``). It only reports unless
 ``--write`` is given, which moves the rows of pages whose panels all kept their places.
 A page that gained a panel, or whose panels are read in another order, has its rows
-renumbered, and that is written only with ``--renumber`` as well: whatever else names
-that page's panels by number (the OCR groups, a page capture) has to be renumbered to
-match. A page that lost a panel is never written, as the row has nowhere to go.
+renumbered, and that is written only with ``--renumber`` as well, because the page's OCR
+groups and page capture name its panels by number and are renumbered in the same step
+(``barks_ocr.utils.panel_renumber``). It has to be the same step: the tags' rows are what
+still hold the old boxes, and once they are moved nothing says which panel was which. A
+note in a capture that may be about a new panel is listed for a person to read. A page
+that lost a panel is never written, as the row has nowhere to go.
 
 A leftover row is usually not a lost panel but a piece of one: a panel the segmenter split in
 two, which a bounds override has since made whole. Its row is merged into the whole
@@ -84,6 +87,8 @@ from loguru import logger
 
 from barks_ocr.cli_setup import get_comic_titles, init_logging
 from barks_ocr.utils.panel_crops import crop_page_panel
+from barks_ocr.utils.panel_renumber import get_panel_numbers
+from barks_ocr.utils.panel_renumber_files import renumber_page_ocr
 from barks_ocr.utils.panel_review import (
     DEFAULT_PORT,
     DEFAULT_REVIEW_LIMIT,
@@ -1475,34 +1480,67 @@ if __name__ == "__main__":
     app()
 
 
-def tags_and_segments_files(
-    comics_database: ComicsDatabase, tags_root: Path, volumes_str: str, title_str: str
-) -> list[tuple[str, Path, Path]]:
-    """List the tags files in scope, each with its page's name and its segments file.
+@dataclass(frozen=True)
+class TagsFilePage:
+    """A page that has a tags file: where it is, and its segments file."""
+
+    name: str
+    volume: int
+    fanta_page: str
+    tags_file: Path
+    segments_file: Path
+
+
+def tagged_pages(
+    comics_database: ComicsDatabase,
+    tags_root: Path,
+    volumes_str: str,
+    title_str: str,
+    pages_str: str = "",
+) -> list[TagsFilePage]:
+    """List the pages in scope that have a tags file, each with its segments file.
 
     By what is on disk under each volume and not by title, so a page no title owns - a
-    one-pager kept in the collection - is still reached. A title narrows it to its pages.
+    one-pager kept in the collection - is still reached. A title narrows it to its pages,
+    and ``pages_str`` (volume page numbers, e.g. "24,62-64") to the ones named.
     """
     if title_str:
-        return [
-            (f'"{title_str}" {page.fanta_page}', page.tags_file, page.segments_file)
+        volume = comics_database.get_fanta_volume_int(title_str)
+        pages = [
+            TagsFilePage(
+                f'"{title_str}" {page.fanta_page}',
+                volume,
+                page.fanta_page,
+                page.tags_file,
+                page.segments_file,
+            )
             for page in title_pages(comics_database, title_str, tags_root)
             if page.tags_file.is_file()
         ]
+    else:
+        pages = []
+        for volume in intspan(volumes_str or f"{FIRST_VOLUME_NUMBER}-{LAST_VOLUME_NUMBER}"):
+            volume_dir = tags_root / comics_database.get_fantagraphics_volume_title(volume)
+            segments_dir = comics_database.get_fantagraphics_panel_segments_volume_dir(volume)
+            pages += [
+                TagsFilePage(
+                    f"Vol. {volume} {tags_file.stem}",
+                    volume,
+                    tags_file.stem,
+                    tags_file,
+                    segments_dir / tags_file.name,
+                )
+                for tags_file in sorted(volume_dir.glob("[0-9][0-9][0-9].json"))
+            ]
 
-    files = []
-    for volume in intspan(volumes_str or f"{FIRST_VOLUME_NUMBER}-{LAST_VOLUME_NUMBER}"):
-        volume_dir = tags_root / comics_database.get_fantagraphics_volume_title(volume)
-        segments_dir = comics_database.get_fantagraphics_panel_segments_volume_dir(volume)
-        files += [
-            (f"Vol. {volume} {tags_file.stem}", tags_file, segments_dir / tags_file.name)
-            for tags_file in sorted(volume_dir.glob("[0-9][0-9][0-9].json"))
-        ]
-    return files
+    if not pages_str:
+        return pages
+    wanted = intspan(pages_str)
+    return [p for p in pages if p.fanta_page.isdigit() and int(p.fanta_page) in wanted]
 
 
 @app.command(help="Move tags onto the boxes of segments that were made again (a dry run).")
-def rebox(
+def rebox(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
     volumes_str: VolumesArg = "",
     title_str: TitleArg = "",
     write: bool = typer.Option(
@@ -1510,7 +1548,11 @@ def rebox(
     ),
     renumber: bool = typer.Option(
         default=False,
-        help="With --write, also write the pages whose rows are renumbered or merged.",
+        help="With --write, also write the pages whose rows are renumbered or merged,"
+        " and renumber their OCR groups and page captures to match.",
+    ),
+    pages_str: str = typer.Option(
+        "", "--page", help="Only these pages of the volume, e.g. 76 or 24,62-64."
     ),
     log_level_str: LogLevelArg = "INFO",
 ) -> None:
@@ -1531,9 +1573,8 @@ def rebox(
         0,
     )
     written = 0
-    for name, tags_file, segments_file in tags_and_segments_files(
-        comics_database, tags_root, volumes_str, title_str
-    ):
+    for page in tagged_pages(comics_database, tags_root, volumes_str, title_str, pages_str):
+        name, tags_file, segments_file = page.name, page.tags_file, page.segments_file
         if not segments_file.is_file():
             print(f'{name}: no segments file "{segments_file}": left alone.')
             counts["without segments"] += 1
@@ -1563,6 +1604,17 @@ def rebox(
             wanted = write and renumber
             how = "written" if wanted else "not written, needs --write --renumber"
             print(f"{name}: {panels}: {moves}: {how}.")
+            # The OCR groups and the page capture name these panels by number too.
+            for line in renumber_page_ocr(
+                comics_database,
+                page.volume,
+                page.fanta_page,
+                get_panel_numbers(match, merged_into),
+                [row["box"] for row in rows],
+                segments_file,
+                write=wanted,
+            ):
+                print(f"    {line}")
 
         if wanted:
             data["panels"] = new_rows
