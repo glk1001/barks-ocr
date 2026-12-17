@@ -67,19 +67,20 @@ from barks_ocr.tools.panel_tags import (
     SHEETS_SUBDIR,
     GridSection,
     PagePanels,
+    PagesOpt,
     checked_pages,
-    crop_panel,
     get_panel_tags_root,
     load_rgb,
     load_tags,
+    only_pages,
     paginate_sections,
     panel_image,
     review_caption,
     save_tags,
-    segments_size,
     selected_titles,
     write_grid_sheet,
 )
+from barks_ocr.utils.panel_crops import crop_page_panel
 from barks_ocr.utils.panel_review import (
     DEFAULT_PORT,
     DEFAULT_REVIEW_LIMIT,
@@ -325,8 +326,7 @@ class PanelCrops:
 
     def crop(self, page: PagePanels, row: dict[str, Any]) -> np.ndarray:
         """Return a panel's crop from its (preloaded) page."""
-        size = segments_size(page.segments_file)
-        return crop_panel(self._pages[page.image_file], size, row["box"])
+        return crop_page_panel(self._pages[page.image_file], page.segments_file, row["box"])
 
 
 Asked = tuple[PagePanels, dict[str, Any], list[str]]
@@ -684,6 +684,7 @@ def jev(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
     things_str: str = ThingsOpt,
     workers: int = typer.Option(DEFAULT_WORKERS, "--workers", help="Concurrent requests."),
     force: bool = typer.Option(default=False, help="Re-ask things already answered."),
+    pages_str: str = PagesOpt,
     log_level_str: LogLevelArg = "INFO",
 ) -> None:
     """Score each title's panels for the things, asking only what is missing."""
@@ -698,6 +699,8 @@ def jev(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
     total_panels = total_tokens = 0
     for title in titles:
         if (pages := checked_pages(comics_database, title, tags_root)) is None:
+            continue
+        if not (pages := only_pages(pages, pages_str)):
             continue
         n, tokens = jev_title(pages, client, wanted, workers, force=force)
         total_panels += n

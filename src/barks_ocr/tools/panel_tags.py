@@ -52,6 +52,13 @@ two, which a bounds override has since made whole. Its row is merged into the wh
 panel's, keeping the piece's labels and clearing the scores, which were measured on a
 piece. That renumbers the page, so it too is written only with ``--renumber``. The rules
 are in ``barks_ocr.utils.panel_tag_rows``.
+
+A panel is shown, and put to Jev, cut to its outline where it has one
+(``barks_ocr.utils.panel_crops``): the box round a slanted panel holds corners of the
+panels beside it, and a camera in the next panel is not in this one. Giving a page
+outlines moves no label and no score, so its scores are then of the old box crops.
+``jev --page N --force``, here and in ``barks-ocr-panel-things``, asks again about just
+that page.
 """
 
 # ruff: noqa: T201
@@ -76,6 +83,7 @@ from intspan import intspan
 from loguru import logger
 
 from barks_ocr.cli_setup import get_comic_titles, init_logging
+from barks_ocr.utils.panel_crops import crop_page_panel
 from barks_ocr.utils.panel_review import (
     DEFAULT_PORT,
     DEFAULT_REVIEW_LIMIT,
@@ -427,22 +435,9 @@ def load_page(image_file: Path) -> np.ndarray:
     return load_rgb(image_file)
 
 
-def crop_panel(page_rgb: np.ndarray, segments_size: tuple[int, int], box: list[int]) -> np.ndarray:
-    """Cut a panel out of a page, scaling the box if the image and segments sizes differ."""
-    fx, fy = page_rgb.shape[1] / segments_size[0], page_rgb.shape[0] / segments_size[1]
-    x, y, w, h = box
-    return page_rgb[round(y * fy) : round((y + h) * fy), round(x * fx) : round((x + w) * fx)]
-
-
-def segments_size(segments_file: Path) -> tuple[int, int]:
-    """Return the page size a segments file's boxes were measured on."""
-    w, h = json.loads(segments_file.read_text())["size"]
-    return int(w), int(h)
-
-
 def panel_image(page: PagePanels, box: list[int], width: int | None = None) -> np.ndarray:
     """Return a copy of a panel's crop from its (cached) page, narrowed to width if wider."""
-    panel = crop_panel(load_page(page.image_file), segments_size(page.segments_file), box)
+    panel = crop_page_panel(load_page(page.image_file), page.segments_file, box)
     if width is not None and panel.shape[1] > width:
         new_size = (width, round(panel.shape[0] * width / panel.shape[1]))
         return cv2.resize(panel, new_size, interpolation=cv2.INTER_AREA)
@@ -460,12 +455,12 @@ def score_title(pages: list[PagePanels]) -> int:
     for page in pages:
         rows = load_tags(page)
         page_rgb = load_rgb(page.image_file)
-        size = segments_size(page.segments_file)
         for row in rows:
             tag = row["tags"].setdefault(
                 SILHOUETTE, {"label": None, "source": None, "pixel_score": None, "note": ""}
             )
-            tag["pixel_score"] = round(silhouette_score(crop_panel(page_rgb, size, row["box"])), 4)
+            crop = crop_page_panel(page_rgb, page.segments_file, row["box"])
+            tag["pixel_score"] = round(silhouette_score(crop), 4)
             count += 1
         save_tags(page, rows)
     return count
@@ -573,8 +568,7 @@ def build_sheet(title: str, sections: list[tuple[str, list[SheetItem]]], out_fil
             page = item.page
             if page.image_file not in cache:
                 cache[page.image_file] = load_rgb(page.image_file)
-            size = segments_size(page.segments_file)
-            return crop_panel(cache[page.image_file], size, item.row["box"])
+            return crop_page_panel(cache[page.image_file], page.segments_file, item.row["box"])
 
         return crop
 
@@ -692,7 +686,7 @@ def jev_title(pages: list[PagePanels], client: JevClient, workers: int, *, force
 
     def ask(item: tuple[PagePanels, dict[str, Any]]) -> NoulAnswers:
         page, row = item
-        crop = crop_panel(cache[page.image_file], segments_size(page.segments_file), row["box"])
+        crop = crop_page_panel(cache[page.image_file], page.segments_file, row["box"])
         return client.ask_image_questions(crop, JEV_QUESTIONS)
 
     tokens = 0
@@ -709,6 +703,33 @@ def jev_title(pages: list[PagePanels], client: JevClient, workers: int, *, force
         save_tags(page, rows)
     logger.info(f"Jev scored {len(todo)} panels for {tokens} input tokens.")
     return tokens
+
+
+PagesOpt = typer.Option(
+    "",
+    "--page",
+    help="Only these pages of the volume, e.g. 76 or 24,62-64. With --force, re-asks them.",
+)
+
+
+def only_pages(pages: list[PagePanels], pages_str: str) -> list[PagePanels]:
+    """Narrow a title's pages to the ones named, by their volume page number.
+
+    For asking again about a page whose panels were cut differently, without paying for
+    the rest of its title.
+
+    Args:
+        pages: The title's pages.
+        pages_str: Volume page numbers, e.g. "76" or "24,62-64"; empty for every page.
+
+    Returns:
+        The pages named, in story order; all of them if none is named.
+
+    """
+    if not pages_str:
+        return pages
+    wanted = intspan(pages_str)
+    return [p for p in pages if p.fanta_page.isdigit() and int(p.fanta_page) in wanted]
 
 
 def checked_pages(
@@ -1248,6 +1269,7 @@ def jev(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
     title_str: TitleArg = "",
     workers: int = typer.Option(DEFAULT_JEV_WORKERS, "--workers", help="Concurrent requests."),
     force: bool = typer.Option(default=False, help="Re-ask panels already scored."),
+    pages_str: str = PagesOpt,
     near_misses: int = NearMissesOpt,
     log_level_str: LogLevelArg = "INFO",
 ) -> None:
@@ -1259,6 +1281,8 @@ def jev(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
     total = 0
     for title in titles:
         if (pages := checked_pages(comics_database, title, tags_root)) is None:
+            continue
+        if not (pages := only_pages(pages, pages_str)):
             continue
         tokens = jev_title(pages, client, workers, force=force)
         total += tokens
