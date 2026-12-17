@@ -33,6 +33,12 @@
 4 008   A STUB OF PENCIL -> A STUB OF A PENCIL             # 008 g3 and 031 have the article
 4 034   WAS A QUITE A TRIP -> WAS QUITE A TRIP
 
+# Vol. 5 script-read queue (reviewer, 2026-12-17)
+5 066   HE EES ARRESTED, SENOR -> HE EES ARRESTED, SEÑOR   # SEÑOR everywhere else in the story
+5 066   COUNCIL -> COUNSEL                                 # a courtroom sign
+5 161   WHAT'S MAKIN' OVER THERE -> WHAT'S MAKIN' IT OVER THERE    # the creaking, g7
+5 197   WE FEEL WE'D BE BETTER -> WE FEEL IT'D BE BETTER
+
 # Vol. 8 script-read queue (reviewer, 2026-12-15)
 8 157   WERE IN A SPOT -> WE'RE IN A SPOT
 

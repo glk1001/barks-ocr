@@ -49,6 +49,8 @@ SQUATTY     # for SQUATTIE, the breed's name everywhere else -- Vol. 4 084 g9, 0
 SQUARK      # radio static, printed beside SQUAWK -- Vol. 4 096 g2, g7
 MOOST'NT    # for MOOSTN'T -- Vol. 4 158 g6
 TUP         # printed as it stands in SNAP IT UP, TUP! -- Vol. 4 176 g5
+GOOODNESS   # for GOODNESS, or drawn out -- Vol. 5 075 g2 (2026-12-17, Vol. 5 script-read queue)
+UHUH        # for UH HUH, a yes -- Vol. 5 078 g5
 
 # Names (reviewer, 2026-12-15): not slips, and not in any dictionary
 BEHE        # the name Donald calls -- Vol. 8 145 g8
