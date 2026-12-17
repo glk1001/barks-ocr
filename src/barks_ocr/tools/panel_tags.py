@@ -1625,3 +1625,9 @@ def rebox(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
     print(
         "Pages: " + ", ".join(f"{n} {what}" for what, n in counts.items()) + f". Wrote {written}."
     )
+    # Asked to write, a page still out of step is a failure, so that whatever ran this as
+    # one step of several stops there and does not build on tags that will not load.
+    out_of_step = sum(counts.values()) - counts["in step"] - counts["without segments"]
+    if write and out_of_step > written:
+        print(f"{out_of_step - written} page(s) are still out of step with their segments.")
+        raise typer.Exit(1)
