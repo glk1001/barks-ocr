@@ -121,6 +121,17 @@ class TestRenumberGroups:
         )
         assert result.changes == [expected]
 
+    def test_a_given_place_in_the_panel_goes_with_a_renumbered_panel_only(self) -> None:
+        # Panel 3 is panel 4 now, and the same panel. The inset is another one.
+        followed = _group(3, 1300, 900) | {"order_in_panel": 1}
+        moved = _group(2, 850, 850, "IN!") | {"order_in_panel": 2}
+
+        renumber_groups({"0": moved, "1": followed}, _numbers(OLD, NEW), NEW, NEW_OUTLINES)
+
+        assert (followed["panel_num"], followed["order_in_panel"]) == (4, 1)
+        assert moved["panel_num"] == 3  # noqa: PLR2004 -- the inset
+        assert "order_in_panel" not in moved
+
     def test_lettering_only_partly_in_a_gained_panel_stays_with_its_own(self) -> None:
         # Its box starts in the L and runs into the inset: somebody gave it to the L.
         groups = {"0": _group(2, 700, 850)}

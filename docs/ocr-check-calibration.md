@@ -703,6 +703,14 @@ silent on a page holding a malformed `text_box`, because `renumber_groups()` rai
 on one and `_check_page_group` skips the page — an entry telling the reviewer to
 re-run the fixer would not be true there.
 
+Position is not always the reading order. A caption half way down the side of its panel
+is read first, and the balloon above it would go before it. Such a group can be given its
+place by hand, `"order_in_panel": 1` in its prelim JSON, counted from 1 within the panel.
+The sort takes the groups of a panel that have one first, in that order, and the rest by
+position; so the check, the fixer, the editor's save and the speech script all keep it.
+Moving the group to another panel drops it. There is no widget for it. First used on
+vol 3 page 085, panel 11.
+
 Corpus: **951 page/engine entries** across vols 1-29, one `--fix-groups-order` pass
 from being cleared. Vol 6 page 113 is the shape of it — keys `0…9, 12, 10, 11`,
 a group added later and numbered last.

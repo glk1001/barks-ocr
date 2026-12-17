@@ -21,6 +21,7 @@ from barks_fantagraphics.speech_groupers import (
     SpeechPageGroup,
     SpeechText,
     get_speech_page_group,
+    move_group_to_panel,
 )
 from barks_fantagraphics.speech_speakers import speaker_call_from_group
 from comic_utils.common_typer_options import LogLevelArg
@@ -1208,7 +1209,7 @@ class EditorApp(App):
             instance.text = str(current)
             return
         if new_num != current and json_group is not None:
-            json_group["panel_num"] = new_num
+            move_group_to_panel(json_group, new_num)
             self._load_canvas_content(pane)
             self._has_changes = True
 
@@ -1264,7 +1265,7 @@ class EditorApp(App):
         """Update panel_num in the JSON dict and the panel_num input widget."""
         json_group = pane.json_group()
         if json_group is not None:
-            json_group["panel_num"] = panel_num
+            move_group_to_panel(json_group, panel_num)
         if pane.panel_num_input is not None:
             pane.panel_num_input.text = str(panel_num)
 

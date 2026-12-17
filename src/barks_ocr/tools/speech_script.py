@@ -27,7 +27,13 @@ from typing import Annotated
 import typer
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
 from barks_fantagraphics.comics_database import ComicsDatabase
-from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups, SpeechPageGroup, SpeechText
+from barks_fantagraphics.speech_groupers import (
+    OcrTypes,
+    SpeechGroups,
+    SpeechPageGroup,
+    SpeechText,
+    _group_sort_key,
+)
 from comic_utils.common_typer_options import TitleArg, VolumesArg
 from loguru import logger
 
@@ -35,18 +41,9 @@ from barks_ocr.utils.title_selection import resolve_titles
 
 app = typer.Typer()
 
-# Mirrors `speech_groupers._group_sort_key`, which is the canonical reading order
-# for this corpus and which `renumber_groups` writes to disk.  Bubbles whose tops
-# land in the same band count as one row and read left-to-right.  Kept in step
-# with that function by hand: it is private, and duplicating one constant beats
-# reaching across the package boundary for it.
-Y_BUCKET_PX = 100
-
 # `panel_num` for a group the grouper could not place in any panel.  These are
 # real lines and must appear in the script; they sort to the end of their page.
 UNPLACED_PANEL = -1
-# The sentinel `speech_groupers._group_sort_key` uses to push those groups last.
-UNPLACED_SORTS_AFTER = 999
 
 # Types that are not someone speaking. Shown as a marker so a script reads
 # honestly rather than turning a shop sign into a character's line.
@@ -86,13 +83,6 @@ class Line:
         return self.panel_num != UNPLACED_PANEL
 
 
-def _within_panel_key(speech: SpeechText) -> tuple[float, float]:
-    """Return the (banded y, x) sort key that orders bubbles inside one panel."""
-    min_y = min(point[1] for point in speech.text_box)
-    min_x = min(point[0] for point in speech.text_box)
-    return round(min_y / Y_BUCKET_PX) * Y_BUCKET_PX, min_x
-
-
 def _page_lines(page_group: SpeechPageGroup) -> list[Line]:
     """Return one page's groups in reading order.
 
@@ -104,19 +94,20 @@ def _page_lines(page_group: SpeechPageGroup) -> list[Line]:
         page_group: The page to read.
 
     Returns:
-        The page's lines, ordered by panel, then top-to-bottom, then left-to-right.
+        The page's lines, ordered by panel, then by the place a person gave them in it,
+        then top-to-bottom, then left-to-right.
 
     """
     any_speaker = any(speech.speaker for speech in page_group.speech_groups.values())
 
-    def sort_key(speech: SpeechText) -> tuple[int, float, float]:
-        # An unplaced group has no panel to sort within, so it goes after every
-        # placed one. Matches `speech_groupers._group_sort_key`, which uses the
-        # same sentinel.
-        panel = speech.panel_num if speech.panel_num != UNPLACED_PANEL else UNPLACED_SORTS_AFTER
-        return (panel, *_within_panel_key(speech))
-
-    ordered = sorted(page_group.speech_groups.values(), key=sort_key)
+    # `_group_sort_key` is the corpus's reading order, and what `renumber_groups` writes to
+    # disk: imported and not copied, as `ocr_check` does, so that the two cannot drift. It
+    # puts an unplaced group after every placed one.
+    json_groups = page_group.speech_page_json["groups"]
+    ordered = sorted(
+        page_group.speech_groups.values(),
+        key=lambda speech: _group_sort_key(json_groups[speech.group_id]),
+    )
 
     return [
         Line(

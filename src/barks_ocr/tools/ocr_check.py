@@ -735,7 +735,7 @@ def _line_height_ratio(group: dict, page_median: float | None) -> float | None:
     return line_height / page_median
 
 
-def _reading_order_key(group: dict) -> tuple[float, float, float]:
+def _reading_order_key(group: dict) -> tuple[float, float, float, float]:
     """Return ``_group_sort_key``'s position for a group, tolerating a bad box.
 
     ``_group_sort_key`` raises on a text_box it cannot read. That box is
@@ -746,11 +746,11 @@ def _reading_order_key(group: dict) -> tuple[float, float, float]:
         group: One group's JSON dict.
 
     Returns:
-        (panel, banded y, x), sorting an unreadable box last.
+        (panel, given place, banded y, x), sorting an unreadable box last.
 
     """
     if text_box_problem(group.get("text_box")) is not None:
-        return math.inf, math.inf, math.inf
+        return math.inf, math.inf, math.inf, math.inf
     return _group_sort_key(group)
 
 

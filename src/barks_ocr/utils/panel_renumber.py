@@ -37,6 +37,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from barks_fantagraphics.speech_groupers import move_group_to_panel
 from comic_utils.panel_segmentation import (
     PanelMatch,
     RawOutline,
@@ -190,8 +191,9 @@ def renumber_groups(
 ) -> Renumbering:
     """Give each of a page's groups the number its panel has now.
 
-    Only ``panel_num`` is changed. The groups keep their ids and their order; putting
-    them back in reading order is for whoever saves them.
+    Only ``panel_num`` is changed, but that a group which goes to a gained panel loses any
+    place it was given by hand in the old one's reading order. The groups keep their ids
+    and their order; putting them back in reading order is for whoever saves them.
 
     Args:
         groups: The page's groups by id, changed in place.
@@ -222,7 +224,10 @@ def renumber_groups(
         if gained is not None:
             new, why = gained[0], f", {gained[1]}"
         if new != old:
-            group["panel_num"] = new
+            if gained is None:
+                group["panel_num"] = new
+            else:
+                move_group_to_panel(group, new)
             result.changes.append(f"group {group_id} ({text!r}): panel {old} -> {new}{why}")
 
     return result
