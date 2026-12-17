@@ -22,7 +22,11 @@ Two rules, in this order:
 2. A panel the page did not have before has no old number to follow. Lettering that lies
    wholly inside it is its own: on volume 21 page 024 an inset was read as part of the
    L-shaped panel round it until it became a panel itself, and its one balloon had to
-   move to it. Nothing else moves to a new panel.
+   move to it. So is lettering that lies mostly inside it and hardly at all inside the
+   panel it would otherwise follow: on volume 1 page 099 the new panel is round, and the
+   corners of a balloon's box stick out of a circle that holds the balloon. Nothing else
+   moves to a new panel; lettering that lies partly in one and partly in its own stays
+   with its own, as somebody gave it to that one.
 
 A capture's notes cannot follow rule 2, as a note has no place on the page: the note
 about that inset said panel 5 and had to say 6, and only its words showed it. Such notes
@@ -38,9 +42,15 @@ from comic_utils.panel_segmentation import (
     RawOutline,
     RawPanel,
     get_enclosing_panel,
+    get_rect_area_in_outline,
 )
 
 NO_PANEL = -1
+# Lettering goes to a new panel that holds more of it than the first of these, if its own
+# panel holds less of it than the second: a corner of a box that grazes the panel next to
+# it is not in that panel.
+MIN_SHARE_IN_NEW_PANEL = 0.5
+MAX_SHARE_LEFT_IN_OWN_PANEL = 0.05
 PANELS_OF_NOTE_KEY = "panels_of_note"
 _NOTE_LENGTH = 2  # [panel, phrase]
 # How much of a new panel must lie in an old panel's box for the old panel's notes to be
@@ -115,19 +125,60 @@ def _upright(text_box: Sequence[Sequence[float]]) -> tuple[float, float, float, 
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def _share_inside(
+    rect: tuple[float, float, float, float], panel: RawPanel, outline: RawOutline | None
+) -> float:
+    """Return how much of a rectangle lies inside a panel, by the panel's real shape."""
+    x0, y0, x1, y1 = rect
+    area = (x1 - x0) * (y1 - y0)
+    if area <= 0:
+        return 0.0
+    if outline is not None:
+        return get_rect_area_in_outline(rect, outline) / area
+    x, y, width, height = panel
+    shared_width = max(0.0, min(x1, x + width) - max(x0, x))
+    shared_height = max(0.0, min(y1, y + height) - max(y0, y))
+    return shared_width * shared_height / area
+
+
 def _gained_panel_holding(
     group: dict[str, Any],
+    own: int,
     numbers: PanelNumbers,
     panels: Sequence[RawPanel],
     outlines: Sequence[RawOutline | None],
-) -> int | None:
-    """Return the number of the new panel a group's lettering lies wholly inside, if any."""
+) -> tuple[int, str] | None:
+    """Return the new panel a group's lettering belongs to, and why, if there is one.
+
+    Args:
+        group: The group.
+        own: The number its own panel has now.
+        numbers: How the page's panel numbers changed.
+        panels: The page's boxes as they are now.
+        outlines: Each of those panels' outline, or None.
+
+    Returns:
+        The new panel's number and the reason to give, or None for lettering that stays
+        with its own panel.
+
+    """
     rect = _upright(group.get("text_box") or ())
     if rect is None:
         return None
     for number in numbers.gained:
         if get_enclosing_panel([panels[number - 1]], [outlines[number - 1]], rect) == 0:
-            return number
+            return number, "a new panel its lettering lies inside"
+
+    if not 1 <= own <= len(panels):
+        return None
+    if _share_inside(rect, panels[own - 1], outlines[own - 1]) > MAX_SHARE_LEFT_IN_OWN_PANEL:
+        return None
+    for number in numbers.gained:
+        share = _share_inside(rect, panels[number - 1], outlines[number - 1])
+        if share > MIN_SHARE_IN_NEW_PANEL:
+            return number, (
+                f"a new panel that holds most of its lettering, which panel {own} does not"
+            )
     return None
 
 
@@ -166,10 +217,10 @@ def renumber_groups(
             continue
 
         new = numbers.new_for_old[old]
-        gained = _gained_panel_holding(group, numbers, panels, outlines)
+        gained = _gained_panel_holding(group, new, numbers, panels, outlines)
         why = ""
         if gained is not None:
-            new, why = gained, ", a new panel its lettering lies inside"
+            new, why = gained[0], f", {gained[1]}"
         if new != old:
             group["panel_num"] = new
             result.changes.append(f"group {group_id} ({text!r}): panel {old} -> {new}{why}")

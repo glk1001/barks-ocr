@@ -95,6 +95,32 @@ class TestRenumberGroups:
             "group 0 ('IN!'): panel 2 -> 3, a new panel its lettering lies inside"
         ]
 
+    def test_lettering_in_a_round_gained_panel_moves_to_it(self) -> None:
+        # The inset has cut corners, as a round panel has, and a corner of the balloon's
+        # box sticks out of it and grazes the L: not wholly inside, but hardly anywhere else.
+        cut_corners = [
+            (860, 800),
+            (1040, 800),
+            (1099, 860),
+            (1099, 990),
+            (1040, 1049),
+            (860, 1049),
+            (800, 990),
+            (800, 860),
+        ]
+        groups = {"0": _group(2, 788, 805, "IN!")}
+
+        result = renumber_groups(
+            groups, _numbers(OLD, NEW), NEW, [None, BOTTOM_L_OUTLINE, cut_corners, None]
+        )
+
+        assert groups["0"]["panel_num"] == 3  # noqa: PLR2004 -- the inset
+        expected = (
+            "group 0 ('IN!'): panel 2 -> 3, a new panel that holds most of its lettering,"
+            " which panel 2 does not"
+        )
+        assert result.changes == [expected]
+
     def test_lettering_only_partly_in_a_gained_panel_stays_with_its_own(self) -> None:
         # Its box starts in the L and runs into the inset: somebody gave it to the L.
         groups = {"0": _group(2, 700, 850)}
