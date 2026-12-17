@@ -165,3 +165,29 @@ def describe_match(
         for old_at in match.unmatched_old
     ]
     return " ".join(moves + leftover)
+
+
+def describe_out_of_step(rows: list[dict[str, Any]], boxes: list[list[int]]) -> str | None:
+    """Return what is wrong between a page's tag rows and its panels, or None if nothing is.
+
+    Args:
+        rows: The page's rows, each on the box its panel had.
+        boxes: The page's boxes as its segments file has them now.
+
+    Returns:
+        One line for a person to read, or None for a page in step: every row on its
+        panel's box, and numbered by its place. The number is looked at as well because
+        one changed by hand leaves the boxes matching.
+
+    """
+    if [row["box"] for row in rows] == boxes:
+        indexes = [row["index"] for row in rows]
+        if indexes == list(range(1, len(rows) + 1)):
+            return None
+        return f"the boxes match but the rows are numbered {indexes}"
+
+    new_rows, match, merged_into = rows_on_new_boxes(rows, boxes)
+    if new_rows is not None and match.is_unchanged and not merged_into:
+        return "the panels' boxes moved"
+    counts = f"{len(rows)} tagged, {len(boxes)} on the page"
+    return f"{counts}: {describe_match(rows, match, merged_into)}"

@@ -49,6 +49,15 @@ FAIL
                        ``missed-text-ignore.txt``.
   structure            ``ocr_check``'s structural faults: a malformed box, an invalid
                        type or markup, empty text, groups out of order, a bad panel_num.
+  panel tags           a page whose panel tags are not on the panels it has now: its
+                       segments were made again, or a panel was renumbered by hand, and
+                       the tags did not follow. Nothing in the editor fixes it, so it
+                       is not written to the queue. Run ``barks-ocr-panel-tags rebox
+                       --volume N --write --renumber``, which moves the page's OCR
+                       groups and capture notes too, and can only do so while the tags
+                       still hold the old boxes. It leaves alone a page that lost a
+                       panel and rows numbered wrongly on the right boxes: those are
+                       put right by hand. A volume with no tags has nothing to find.
 
 WARN
   near-missed text     capture lettering a group nearly matches -- usually the capture
@@ -171,9 +180,11 @@ from barks_ocr.tools.ocr_check import (
     OcrChecker,
     _page_median_line_height,
 )
+from barks_ocr.tools.panel_tags import get_panel_tags_root, load_segments, tagged_pages
 from barks_ocr.tools.vision_corrections import _text_correction, _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
+from barks_ocr.utils.panel_tag_rows import describe_out_of_step
 from barks_ocr.utils.story_cast import REPRINTED_PAGES, all_character_tags, story_characters
 from barks_ocr.utils.vision_schema import (
     LETTERING_PLACEHOLDERS,
@@ -203,6 +214,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("missed", "missed text", FAIL),
     ("structure", "structure", FAIL),
     ("narration", "narration", FAIL),
+    ("panel_tags", "panel tags", FAIL),
     ("near_missed", "near-missed text", WARN),
     ("end_logo", "end logo", WARN),
     ("census", "census", WARN),
@@ -642,6 +654,28 @@ def slips_on_no_page(volume: int, pages: list[Page]) -> list[Finding]:
     ]
 
 
+# ── Panel tags ────────────────────────────────────────────────────────────────
+
+
+def check_panel_tags(comics_database: ComicsDatabase, volume: int) -> list[Finding]:
+    """Return the volume's pages whose panel tags are not on the panels they have now.
+
+    By the tags files on disk and not by the groups files, so a page with tags and no
+    lettering is looked at too.
+    """
+    out = []
+    tags_root = get_panel_tags_root(comics_database)
+    for page in tagged_pages(comics_database, tags_root, str(volume), ""):
+        if page.segments_file.is_file():
+            rows = json.loads(page.tags_file.read_text())["panels"]
+            wrong = describe_out_of_step(rows, load_segments(page.segments_file))
+        else:
+            wrong = "the page has tags but no panel segments file"
+        if wrong is not None:
+            out.append(Finding("panel_tags", volume, page.fanta_page, None, None, wrong))
+    return out
+
+
 # ── Rare words ────────────────────────────────────────────────────────────────
 
 
@@ -1060,6 +1094,7 @@ def audit_volume(
     """Run every check over one volume and return the findings."""
     pages = load_pages(comics_database, volume)
     findings: list[Finding] = slips_on_no_page(volume, pages) + reprints_misfiled(volume, pages)
+    findings += check_panel_tags(comics_database, volume)
     for page in pages:
         for check in PAGE_CHECKS:
             findings += check(page)

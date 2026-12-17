@@ -9,6 +9,7 @@ from barks_ocr.utils.panel_tag_rows import (
     carry_labels,
     clear_scores,
     describe_match,
+    describe_out_of_step,
     row_labels,
     rows_on_new_boxes,
 )
@@ -264,3 +265,47 @@ class TestClearScores:
         clear_scores(tags)
 
         assert tags == {}
+
+
+class TestDescribeOutOfStep:
+    def test_a_page_in_step_has_nothing_wrong(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, TOP_RIGHT)]
+
+        assert describe_out_of_step(rows, [TOP_LEFT, TOP_RIGHT]) is None
+
+    def test_a_moved_box_is_reported(self) -> None:
+        moved = [TOP_LEFT[0] + 5, *TOP_LEFT[1:]]
+
+        wrong = describe_out_of_step([_row(1, TOP_LEFT)], [moved])
+
+        assert wrong == "the panels' boxes moved"
+
+    def test_a_gained_panel_is_reported_with_who_moved_where(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, BOTTOM_WHOLE)]
+
+        wrong = describe_out_of_step(rows, [TOP_LEFT, TOP_RIGHT, BOTTOM_WHOLE])
+
+        assert wrong == "2 tagged, 3 on the page: 1>1 new>2 2>3"
+
+    def test_panels_read_in_another_order_are_reported(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, TOP_RIGHT)]
+
+        wrong = describe_out_of_step(rows, [TOP_RIGHT, TOP_LEFT])
+
+        assert wrong == "2 tagged, 2 on the page: 2>1 1>2"
+
+    def test_a_panel_that_is_gone_is_reported_with_its_labels(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, TOP_RIGHT, vase="yes")]
+
+        wrong = describe_out_of_step(rows, [TOP_LEFT])
+
+        assert wrong is not None
+        assert "2>nothing" in wrong
+        assert "vase=yes" in wrong
+
+    def test_a_row_renumbered_by_hand_is_reported_though_its_box_matches(self) -> None:
+        rows = [_row(2, TOP_LEFT), _row(1, TOP_RIGHT)]
+
+        wrong = describe_out_of_step(rows, [TOP_LEFT, TOP_RIGHT])
+
+        assert wrong == "the boxes match but the rows are numbered [2, 1]"
