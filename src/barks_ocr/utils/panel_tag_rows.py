@@ -191,3 +191,23 @@ def describe_out_of_step(rows: list[dict[str, Any]], boxes: list[list[int]]) -> 
         return "the panels' boxes moved"
     counts = f"{len(rows)} tagged, {len(boxes)} on the page"
     return f"{counts}: {describe_match(rows, match, merged_into)}"
+
+
+def describe_unlabelled_outlines(label: str | None, outlines: list[Any]) -> str | None:
+    """Return what is wrong with a page that has panel outlines but no ``yes`` for them.
+
+    A panel is given an outline only when its shape is not its box, so such a page has
+    irregular panels whatever its pixel measure said. A gentle slant scores nothing on
+    that measure, and the page then never reaches the review that labels it.
+
+    Args:
+        label: The page's irregular-panels label: ``yes``, ``no`` or None.
+        outlines: Each panel's outline, None for a panel that is its box.
+
+    Returns:
+        One line for a person to read, or None if the page has no outlines or says yes.
+
+    """
+    if label == "yes" or all(outline is None for outline in outlines):
+        return None
+    return f"the page has panel outlines but its irregular-panels label is {label or 'unset'}"

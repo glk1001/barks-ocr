@@ -58,6 +58,10 @@ FAIL
                        still hold the old boxes. It leaves alone a page that lost a
                        panel and rows numbered wrongly on the right boxes: those are
                        put right by hand. A volume with no tags has nothing to find.
+                       Also a page with panel outlines whose irregular-panels label is
+                       not ``yes``: a gentle slant scores nothing on the pixel measure,
+                       so such a page never reaches the review. Label it with
+                       ``barks-ocr-panel-tags irregular-label --volume N --add PAGE``.
 
 WARN
   near-missed text     capture lettering a group nearly matches -- usually the capture
@@ -170,6 +174,7 @@ from barks_fantagraphics.ocr_file_paths import OCR_PRELIM_DIR
 from barks_fantagraphics.panel_boxes import TitlePanelBoxes
 from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups, SpeechPageGroup
 from barks_fantagraphics.speech_markup import strip_markup
+from comic_utils.panel_segmentation import get_panel_outlines
 from comic_utils.pil_image_utils import load_pil_image_for_reading
 from intspan import intspan
 from loguru import logger
@@ -180,11 +185,16 @@ from barks_ocr.tools.ocr_check import (
     OcrChecker,
     _page_median_line_height,
 )
-from barks_ocr.tools.panel_tags import get_panel_tags_root, load_segments, tagged_pages
+from barks_ocr.tools.panel_tags import (
+    IRREGULAR,
+    get_panel_tags_root,
+    load_segments,
+    tagged_pages,
+)
 from barks_ocr.tools.vision_corrections import _text_correction, _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
-from barks_ocr.utils.panel_tag_rows import describe_out_of_step
+from barks_ocr.utils.panel_tag_rows import describe_out_of_step, describe_unlabelled_outlines
 from barks_ocr.utils.story_cast import REPRINTED_PAGES, all_character_tags, story_characters
 from barks_ocr.utils.vision_schema import (
     LETTERING_PLACEHOLDERS,
@@ -658,17 +668,21 @@ def slips_on_no_page(volume: int, pages: list[Page]) -> list[Finding]:
 
 
 def check_panel_tags(comics_database: ComicsDatabase, volume: int) -> list[Finding]:
-    """Return the volume's pages whose panel tags are not on the panels they have now.
+    """Return the volume's pages whose panel tags are not in step with their segments.
 
-    By the tags files on disk and not by the groups files, so a page with tags and no
-    lettering is looked at too.
+    Either the tags are not on the panels the page has now, or the page has panel
+    outlines and is not labelled as having irregular panels. By the tags files on disk
+    and not by the groups files, so a page with tags and no lettering is looked at too.
     """
     out = []
     tags_root = get_panel_tags_root(comics_database)
     for page in tagged_pages(comics_database, tags_root, str(volume), ""):
         if page.segments_file.is_file():
-            rows = json.loads(page.tags_file.read_text())["panels"]
-            wrong = describe_out_of_step(rows, load_segments(page.segments_file))
+            tags = json.loads(page.tags_file.read_text())
+            segments = json.loads(page.segments_file.read_text())
+            label = tags.get("page", {}).get(IRREGULAR, {}).get("label")
+            wrong = describe_out_of_step(tags["panels"], load_segments(page.segments_file))
+            wrong = wrong or describe_unlabelled_outlines(label, get_panel_outlines(segments))
         else:
             wrong = "the page has tags but no panel segments file"
         if wrong is not None:

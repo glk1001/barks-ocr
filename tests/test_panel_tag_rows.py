@@ -10,6 +10,7 @@ from barks_ocr.utils.panel_tag_rows import (
     clear_scores,
     describe_match,
     describe_out_of_step,
+    describe_unlabelled_outlines,
     row_labels,
     rows_on_new_boxes,
 )
@@ -309,3 +310,25 @@ class TestDescribeOutOfStep:
         wrong = describe_out_of_step(rows, [TOP_LEFT, TOP_RIGHT])
 
         assert wrong == "the boxes match but the rows are numbered [2, 1]"
+
+
+# A panel whose right edge slants, so its shape is not its box.
+SLANTED_OUTLINE = [[100, 100], [900, 100], [850, 700], [100, 700]]
+
+
+class TestDescribeUnlabelledOutlines:
+    def test_a_page_with_no_outlines_has_nothing_wrong(self) -> None:
+        assert describe_unlabelled_outlines(None, [None, None]) is None
+
+    def test_an_outlined_page_labelled_yes_has_nothing_wrong(self) -> None:
+        assert describe_unlabelled_outlines("yes", [SLANTED_OUTLINE, None]) is None
+
+    def test_an_outlined_page_with_no_label_is_reported(self) -> None:
+        wrong = describe_unlabelled_outlines(None, [None, SLANTED_OUTLINE])
+
+        assert wrong == "the page has panel outlines but its irregular-panels label is unset"
+
+    def test_an_outlined_page_labelled_no_is_reported(self) -> None:
+        wrong = describe_unlabelled_outlines("no", [SLANTED_OUTLINE])
+
+        assert wrong == "the page has panel outlines but its irregular-panels label is no"
