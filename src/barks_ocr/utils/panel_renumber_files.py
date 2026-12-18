@@ -1,7 +1,9 @@
 """Apply a page's panel renumbering to its OCR groups and page capture on disk.
 
 The rules are in ``barks_ocr.utils.panel_renumber``; this finds the files, changes them
-and says what it did. Each file is copied into the prelim backup tree before it is
+and says what it did. A one-pager's panel tags are kept under its page in the "All
+One-Pagers" collection and its OCR under its page in its own volume, so a collection page
+is renumbered in its own volume's OCR. Each file is copied into the prelim backup tree before it is
 written, as every other writer of those files does.
 """
 
@@ -11,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
+from barks_fantagraphics.comic_book_info import get_panel_override_home
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_helpers import get_title_from_volume_page
 from barks_fantagraphics.comics_utils import get_backup_file
@@ -47,6 +50,29 @@ def _lines(what: str, result: Renumbering, *, written: bool) -> list[str]:
     return [f"{what}: {change}{how}" for change in result.changes] + [
         f"{what}: TO CHECK: {question}" for question in result.to_review
     ]
+
+
+def get_ocr_page(volume: int, fanta_page: str) -> tuple[int, str]:
+    """Return the volume and page a page's OCR files are kept under.
+
+    That is the page itself, but for a one-pager's page in the "All One-Pagers"
+    collection: its OCR is kept under its page in its own volume, as every one-pager's is.
+    Vol. 1 page 504 is Vol. 6 page 038.
+
+    Args:
+        volume: The Fantagraphics volume.
+        fanta_page: The page's number in the volume, e.g. ``"504"``.
+
+    Returns:
+        The volume and the page's number, as ``fanta_page`` is given.
+
+    """
+    if not fanta_page.isdigit():
+        return volume, fanta_page
+    home_volume, home_page = get_panel_override_home(volume, int(fanta_page))
+    if (home_volume, home_page) == (volume, int(fanta_page)):
+        return volume, fanta_page
+    return home_volume, f"{home_page:03d}"
 
 
 def _renumber_groups_file(  # noqa: PLR0913 -- one page's inputs, all distinct.
@@ -107,7 +133,8 @@ def renumber_page_ocr(  # noqa: PLR0913 -- one page's inputs, all distinct.
     Args:
         comics_database: The comics database, which knows where the prelim files are.
         volume: The Fantagraphics volume the page is in.
-        fanta_page: The page's number in the volume, e.g. ``"024"``.
+        fanta_page: The page's number in the volume, e.g. ``"024"``. A page of the "All
+            One-Pagers" collection is renumbered in its own volume, where its OCR is.
         numbers: How the page's panel numbers changed.
         old_panels: The page's boxes as they were, each ``[x, y, w, h]``.
         segments_file: The page's panel segments file as it is now.
@@ -121,6 +148,7 @@ def renumber_page_ocr(  # noqa: PLR0913 -- one page's inputs, all distinct.
     if numbers.is_unchanged:
         return []
 
+    volume, fanta_page = get_ocr_page(volume, fanta_page)
     segments = json.loads(segments_file.read_text())
     lines: list[str] = []
     prelim_dir: Path | None = None
