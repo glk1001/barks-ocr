@@ -62,6 +62,13 @@ FAIL
                        not ``yes``: a gentle slant scores nothing on the pixel measure,
                        so such a page never reaches the review. Label it with
                        ``barks-ocr-panel-tags irregular-label --volume N --add PAGE``.
+  outline cut          lettering a panel's box holds and its outline leaves out, with
+                       no other panel holding it either: the outline was traced round
+                       a balloon touching the frame line as if it were outside the
+                       panel. ``box_outside_panel`` misses it, the outline running a
+                       few pixels from every corner of the box. Re-trace the outline;
+                       nothing in the editor fixes it, so it is not written to the
+                       queue.
 
 WARN
   near-missed text     capture lettering a group nearly matches -- usually the capture
@@ -194,6 +201,7 @@ from barks_ocr.tools.panel_tags import (
 from barks_ocr.tools.vision_corrections import _text_correction, _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
+from barks_ocr.utils.outline_cuts import find_outline_cut
 from barks_ocr.utils.panel_tag_rows import describe_out_of_step, describe_unlabelled_outlines
 from barks_ocr.utils.story_cast import REPRINTED_PAGES, all_character_tags, story_characters
 from barks_ocr.utils.vision_schema import (
@@ -225,6 +233,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("structure", "structure", FAIL),
     ("narration", "narration", FAIL),
     ("panel_tags", "panel tags", FAIL),
+    ("outline_cut", "outline cut", FAIL),
     ("near_missed", "near-missed text", WARN),
     ("end_logo", "end logo", WARN),
     ("census", "census", WARN),
@@ -690,6 +699,37 @@ def check_panel_tags(comics_database: ComicsDatabase, volume: int) -> list[Findi
     return out
 
 
+def check_outline_cuts(
+    comics_database: ComicsDatabase, volume: int, pages: list[Page]
+) -> list[Finding]:
+    """Return the groups a panel's outline cuts out of the panel whose box holds them.
+
+    Page-level findings naming the group, like ``check_panel_tags``'s: the fix is in the
+    panel segments, which the editor does not touch.
+    """
+    out = []
+    segments_dir = comics_database.get_fantagraphics_panel_segments_volume_dir(volume)
+    for page in pages:
+        segments_file = segments_dir / f"{page.page}.json"
+        if not segments_file.is_file():
+            continue
+        segments = json.loads(segments_file.read_text())
+        outlines = get_panel_outlines(segments)
+        if all(outline is None for outline in outlines):
+            continue
+        for gid, group in page.groups(EASY).items():
+            points = group.get("text_box") or []
+            if not points:
+                continue
+            xs, ys = [p[0] for p in points], [p[1] for p in points]
+            rect = (min(xs), min(ys), max(xs), max(ys))
+            if (cut := find_outline_cut(segments["panels"], outlines, rect)) is not None:
+                number, share = cut
+                detail = f"g{gid} is {share:.0%} inside panel {number}'s outline but in its box"
+                out.append(Finding("outline_cut", volume, page.page, None, None, detail))
+    return out
+
+
 # ── Rare words ────────────────────────────────────────────────────────────────
 
 
@@ -1109,6 +1149,7 @@ def audit_volume(
     pages = load_pages(comics_database, volume)
     findings: list[Finding] = slips_on_no_page(volume, pages) + reprints_misfiled(volume, pages)
     findings += check_panel_tags(comics_database, volume)
+    findings += check_outline_cuts(comics_database, volume, pages)
     for page in pages:
         for check in PAGE_CHECKS:
             findings += check(page)
