@@ -49,26 +49,24 @@ find-words words *extras:
 open-prelim volume page:
     {{uv_run}} "barks-ocr-open-prelim" --volume {{volume}} --page {{page}}
 
-# Show OCR annotations for a volume or volumes
+# The bare `--` in the two recipes below is for Kivy, which reads the flags at import and
+# rejects any it does not know.
+
+# Show OCR annotations for the title a Vol/Page belongs to, starting at that page
 [group('OCR')]
-annotate-ocr volume:
-    {{uv_run}} "barks-ocr-annotate" --volume {{volume}}
+show-annotated-ocr volume page:
+    {{uv_run}} "barks-ocr-annotate" -- --volume {{volume}} --page {{page}}
 
 # Show OCR annotations for a title
 [group('OCR')]
 annotate-ocr-title title:
-    {{uv_run}} "barks-ocr-annotate" --title "{{title}}"
+    {{uv_run}} "barks-ocr-annotate" -- --title "{{title}}"
 
-# Show Vol/Page OCR annotations
-[group('OCR')]
-show-annotations volume page:
-    {{uv_run}} "barks-ocr-show-annotated" --volume {{volume}} --page {{page}}
-
-# Open editor and show Vol/Page OCR
+# Open editor and show Vol/Page OCR annotations
 [group('OCR')]
 open-show volume page:
     just open-prelim {{volume}} {{page}}
-    just show-annotations {{volume}} {{page}}
+    just show-annotated-ocr {{volume}} {{page}}
 
 # Check OCR files for issues and write a kivy-editor queue file
 [group('OCR')]
