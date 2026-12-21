@@ -12,7 +12,7 @@ import cv2 as cv
 import typer
 from barks_fantagraphics.barks_titles import ENUM_TO_STR_TITLE
 from barks_fantagraphics.comic_book import ComicBook, get_page_str
-from barks_fantagraphics.comics_consts import CARL_BARKS_FONT_FILE, PAGE_NUM_FONT_FILE, PNG_FILE_EXT
+from barks_fantagraphics.comics_consts import PAGE_NUM_FONT_FILE, PNG_FILE_EXT
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_helpers import (
     draw_panel_bounds_on_image,
@@ -41,6 +41,7 @@ from PIL.ImageFont import FreeTypeFont
 
 from barks_ocr.cli_setup import init_logging
 from barks_ocr.utils.ocr_box import OcrBox
+from barks_ocr.utils.speech_font import SPEECH_FONT_FILES, markup_lines, register_speech_font
 
 APP_LOGGING_NAME = "anno"
 
@@ -76,7 +77,9 @@ TEXT_TYPE_ABBREV_MAP = {
     "title": "H",
 }
 
-TEXT_FONT_PATH = CARL_BARKS_FONT_FILE
+# The Reader's speech font, the one the editor shows the text in, with its bold and italic
+# faces so the emphasis markup is drawn rather than printed.
+TEXT_FONT_NAME = register_speech_font()
 TEXT_FONT_SIZE = 28
 TEXT_COLOR = "#000000"
 TEXT_BOUNDING_BOX_OFFSET = (20, 20)
@@ -174,7 +177,10 @@ def _build_prelim_annotated_image(
     text_overlay = Image.new("RGBA", pil_image.size, (0, 0, 0, 0)) if save else None
     text_draw = ImageDraw.Draw(text_overlay) if text_overlay is not None else None
 
-    text_font = ImageFont.truetype(str(TEXT_FONT_PATH), TEXT_FONT_SIZE)
+    text_fonts = {
+        face: ImageFont.truetype(str(path), TEXT_FONT_SIZE)
+        for face, path in SPEECH_FONT_FILES.items()
+    }
     info_font = ImageFont.truetype(str(INFO_FONT_PATH), int(1.35 * INFO_FONT_SIZE))
 
     speech_labels: list[SpeechLabel] = []
@@ -193,7 +199,7 @@ def _build_prelim_annotated_image(
         )
 
         if text_draw is not None:
-            bake_speech_text(text_draw, text_top_left, speech_text, text_font)
+            bake_speech_text(text_draw, text_top_left, speech_text, text_fonts)
 
         if speech_text.panel_num != -1:
             draw_info_text(display_draw, ocr_box, speech_text, info_font)
@@ -233,13 +239,35 @@ def bake_speech_text(
     draw: PilImageDraw,
     top_left: tuple[int, int],
     speech_text: SpeechText,
-    text_font: FreeTypeFont,
+    text_fonts: dict[tuple[bool, bool], FreeTypeFont],
 ) -> None:
-    """Draw the speech text and its background rectangle onto ``draw`` (for save mode)."""
-    text = f"{speech_text.raw_ai_text}"
-    text_bbox = draw.textbbox(top_left, text, font=text_font, align="left")
-    draw.rectangle(text_bbox, fill=(255, 255, 255, 255))
-    draw.text(top_left, text, fill=TEXT_COLOR, font=text_font, align="left", stroke_width=1)
+    """Draw the speech text and its background rectangle onto ``draw`` (for save mode).
+
+    The emphasis markup is rendered, each run in its own face, as the viewer's Kivy
+    labels render it; the tags themselves are not drawn.
+
+    Args:
+        draw: Where to draw.
+        top_left: The text's top left corner, in page pixels.
+        speech_text: The group whose stored text is drawn.
+        text_fonts: The speech font's faces, keyed by (bold, italic).
+
+    """
+    regular = text_fonts[False, False]
+    ascent, descent = regular.getmetrics()  # cspell:disable-line
+    line_height = ascent + descent
+    lines = markup_lines(speech_text.raw_ai_text)
+    widths = [sum(text_fonts[b, i].getlength(text) for text, b, i in line) for line in lines]
+
+    x0, y0 = top_left
+    width = max(widths, default=0)
+    draw.rectangle((x0, y0, x0 + width, y0 + line_height * len(lines)), fill=(255, 255, 255, 255))
+    for n, line in enumerate(lines):
+        x = float(x0)
+        for text, bold, italic in line:
+            font = text_fonts[bold, italic]
+            draw.text((x, y0 + n * line_height), text, fill=TEXT_COLOR, font=font)
+            x += font.getlength(text)
 
 
 def draw_info_text(
@@ -591,12 +619,11 @@ class _OcrAnnotationsViewer(KivyPageViewer):
                 on_touched=lambda gid=spec.group_id: self._mark_touched(gid),
                 on_double_tapped=lambda gid=spec.group_id: self._launch_editor_for_group(gid),
                 text=spec.text,
-                font_name=str(TEXT_FONT_PATH),
+                markup=True,
+                font_name=TEXT_FONT_NAME,
                 font_size=TEXT_FONT_SIZE / 1.9,
-                bold=False,
                 color=text_color_kivy,
-                outline_color=text_color_kivy,
-                outline_width=1,
+                padding=(4, 2),
                 size_hint=(None, None),
             )
             # Size to fit text once the texture renders, and refresh position afterwards.

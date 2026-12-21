@@ -11,7 +11,7 @@ import typer
 from barks_fantagraphics.barks_titles import ENUM_TO_STR_TITLE, STR_TITLE_TO_ENUM, Titles
 from barks_fantagraphics.comic_book import get_page_str
 from barks_fantagraphics.comic_book_info import ONE_PAGERS, get_one_pager_file
-from barks_fantagraphics.comics_consts import FONT_DIR, PNG_FILE_EXT, SPEECH_FONT, PageType
+from barks_fantagraphics.comics_consts import PNG_FILE_EXT, SPEECH_FONT, PageType
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_helpers import get_title_from_volume_page
 from barks_fantagraphics.comics_utils import get_backup_file
@@ -44,6 +44,7 @@ from barks_ocr.utils.panel_frames import (
     get_label_anchor,
     get_panel_outlines_from_file,
 )
+from barks_ocr.utils.speech_font import register_speech_font
 from barks_ocr.utils.story_cast import story_characters
 from barks_ocr.utils.vision_schema import (
     CAP_COLOUR_KEY,
@@ -110,7 +111,6 @@ import kivy.uix.textinput as _ki_textinput
 from kivy.app import App
 from kivy.core.image import Image as CoreImage
 from kivy.core.text import Label as CoreLabel
-from kivy.core.text import LabelBase
 from kivy.core.window import Window
 from kivy.graphics import Color, Ellipse, InstructionGroup, Line, Rectangle
 from kivy.input.motionevent import MotionEvent
@@ -140,13 +140,7 @@ if not hasattr(_TextInput, "_kivy_patch_applied"):
 
 # TODO: Duplicated in 'font_manager.py'.
 # Set up custom fonts.
-LabelBase.register(
-    name=SPEECH_FONT,
-    fn_regular=str(FONT_DIR / "DejaVuSansCondensed.ttf"),
-    fn_bold=str(FONT_DIR / "DejaVuSansCondensed-Bold.ttf"),
-    fn_italic=str(FONT_DIR / "DejaVuSansCondensed-Oblique.ttf"),
-    fn_bolditalic=str(FONT_DIR / "DejaVuSansCondensed-BoldOblique.ttf"),
-)
+register_speech_font()
 
 EASY_OCR = "EasyOCR"
 MAX_NUM_PANELS = 8
