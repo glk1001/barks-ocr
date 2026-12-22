@@ -28,7 +28,7 @@ from barks_kivy_ui.page_viewer import KivyPageViewer
 from comic_utils.common_typer_options import LogLevelArg, TitleArg
 from comic_utils.cv_image_utils import get_bw_image_from_alpha, validate_page_bw_image
 from kivy.clock import Clock
-from kivy.graphics import Color, Rectangle
+from kivy.graphics import Color, Line, Rectangle
 from kivy.input.motionevent import MotionEvent
 from kivy.uix.button import Button
 from kivy.uix.floatlayout import FloatLayout
@@ -40,8 +40,9 @@ from PIL.ImageDraw import ImageDraw as PilImageDraw
 from PIL.ImageFont import FreeTypeFont
 
 from barks_ocr.cli_setup import init_logging
+from barks_ocr.utils.label_placement import LabelSpec, Rect, place_labels
 from barks_ocr.utils.ocr_box import OcrBox
-from barks_ocr.utils.speech_font import SPEECH_FONT_FILES, markup_lines, register_speech_font
+from barks_ocr.utils.speech_font import SPEECH_FONT_FILES, Run, markup_lines, register_speech_font
 
 APP_LOGGING_NAME = "anno"
 
@@ -83,6 +84,11 @@ TEXT_FONT_NAME = register_speech_font()
 TEXT_FONT_SIZE = 28
 TEXT_COLOR = "#000000"
 TEXT_BOUNDING_BOX_OFFSET = (20, 20)
+# The edge between a label's text and its border, in the saved image and in the viewer.
+SAVED_LABEL_PADDING = 6
+SAVED_LABEL_BORDER = 3
+VIEWER_LABEL_PADDING = (5, 3)
+VIEWER_LABEL_BORDER = 1.5
 
 INFO_FONT_PATH = PAGE_NUM_FONT_FILE
 INFO_FONT_SIZE = 28
@@ -148,13 +154,19 @@ def get_json_ocr_groups(ocr_file: Path) -> dict[str, Any]:
 class SpeechLabel:
     """Spec for a draggable speech-text label in the viewer.
 
-    ``image_xy`` is the top-left position in PIL image pixel coords (top-left origin).
+    All positions are in PIL image pixel coords (top-left origin). ``image_xy`` is the
+    label's usual top-left, just below its text; it is moved from there if it would cover
+    other text or another label. ``text_rect`` and ``tag_rect`` are the group's own text and
+    its panel tag. ``color`` is the colour of the group's box, which the label's border repeats.
     ``group_id`` is the OCR speech-group key used by the kivy editor for deep-linking.
     """
 
     text: str
     image_xy: tuple[int, int]
     group_id: str
+    text_rect: Rect
+    tag_rect: Rect | None
+    color: str
 
 
 def _build_prelim_annotated_image(
@@ -189,24 +201,29 @@ def _build_prelim_annotated_image(
         logger.debug(f'Annotating group "{group_id}".')
 
         ocr_box, text_top_left = draw_speech_box(color_index, display_draw, speech_text)
+        tag_rect = (
+            draw_info_text(display_draw, ocr_box, speech_text, info_font)
+            if speech_text.panel_num != -1
+            else None
+        )
 
         speech_labels.append(
             SpeechLabel(
                 text=speech_text.raw_ai_text,
                 image_xy=text_top_left,
                 group_id=group_id,
+                text_rect=_get_bounding_rect(ocr_box),
+                tag_rect=tag_rect,
+                color=COLORS[color_index],
             )
         )
-
-        if text_draw is not None:
-            bake_speech_text(text_draw, text_top_left, speech_text, text_fonts)
-
-        if speech_text.panel_num != -1:
-            draw_info_text(display_draw, ocr_box, speech_text, info_font)
 
         color_index += 1
         if color_index == len(COLORS):
             color_index = 0
+
+    if text_draw is not None:
+        bake_speech_labels(text_draw, pil_image.size, speech_labels, text_fonts)
 
     display_image = Image.alpha_composite(pil_image, display_overlay)
     save_image = (
@@ -235,13 +252,57 @@ def draw_speech_box(
     return ocr_box, text_top_left
 
 
-def bake_speech_text(
+def _get_bounding_rect(ocr_box: OcrBox) -> Rect:
+    """Return the upright rectangle round an OCR box, which may itself be tilted."""
+    xs = [x for x, _ in ocr_box.min_rotated_rectangle]
+    ys = [y for _, y in ocr_box.min_rotated_rectangle]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def bake_speech_labels(
     draw: PilImageDraw,
-    top_left: tuple[int, int],
-    speech_text: SpeechText,
+    page_size: tuple[int, int],
+    speech_labels: list[SpeechLabel],
     text_fonts: dict[tuple[bool, bool], FreeTypeFont],
 ) -> None:
-    """Draw the speech text and its background rectangle onto ``draw`` (for save mode).
+    """Draw every speech label onto ``draw`` (for save mode), clear of the text and each other.
+
+    Args:
+        draw: Where to draw.
+        page_size: The page's width and height in pixels.
+        speech_labels: The page's labels.
+        text_fonts: The speech font's faces, keyed by (bold, italic).
+
+    """
+    line_height = sum(text_fonts[False, False].getmetrics())  # cspell:disable-line
+    label_lines = [markup_lines(label.text) for label in speech_labels]
+    specs = []
+    for label, lines in zip(speech_labels, label_lines, strict=True):
+        widths = [sum(text_fonts[b, i].getlength(text) for text, b, i in line) for line in lines]
+        size = (
+            max(widths, default=0) + 2 * SAVED_LABEL_PADDING,
+            line_height * len(lines) + 2 * SAVED_LABEL_PADDING,
+        )
+        specs.append(LabelSpec(label.text_rect, label.image_xy, size, label.tag_rect))
+
+    places = place_labels(specs, (0, 0, *page_size))
+    for label, lines, spec, (x, y) in zip(speech_labels, label_lines, specs, places, strict=True):
+        rect = (x, y, x + spec.size[0], y + spec.size[1])
+        draw.rectangle(
+            rect, fill=(255, 255, 255, 255), outline=label.color, width=SAVED_LABEL_BORDER
+        )
+        text_top_left = (x + SAVED_LABEL_PADDING, y + SAVED_LABEL_PADDING)
+        _draw_markup_lines(draw, text_top_left, lines, line_height, text_fonts)
+
+
+def _draw_markup_lines(
+    draw: PilImageDraw,
+    top_left: tuple[float, float],
+    lines: list[list[Run]],
+    line_height: int,
+    text_fonts: dict[tuple[bool, bool], FreeTypeFont],
+) -> None:
+    """Draw lines of speech text.
 
     The emphasis markup is rendered, each run in its own face, as the viewer's Kivy
     labels render it; the tags themselves are not drawn.
@@ -249,21 +310,14 @@ def bake_speech_text(
     Args:
         draw: Where to draw.
         top_left: The text's top left corner, in page pixels.
-        speech_text: The group whose stored text is drawn.
+        lines: The text's lines, each split into runs of one face.
+        line_height: The height of a line in pixels.
         text_fonts: The speech font's faces, keyed by (bold, italic).
 
     """
-    regular = text_fonts[False, False]
-    ascent, descent = regular.getmetrics()  # cspell:disable-line
-    line_height = ascent + descent
-    lines = markup_lines(speech_text.raw_ai_text)
-    widths = [sum(text_fonts[b, i].getlength(text) for text, b, i in line) for line in lines]
-
     x0, y0 = top_left
-    width = max(widths, default=0)
-    draw.rectangle((x0, y0, x0 + width, y0 + line_height * len(lines)), fill=(255, 255, 255, 255))
     for n, line in enumerate(lines):
-        x = float(x0)
+        x = x0
         for text, bold, italic in line:
             font = text_fonts[bold, italic]
             draw.text((x, y0 + n * line_height), text, fill=TEXT_COLOR, font=font)
@@ -272,7 +326,8 @@ def bake_speech_text(
 
 def draw_info_text(
     draw: PilImageDraw, ocr_text_box: OcrBox, speech_text: SpeechText, info_font: FreeTypeFont
-) -> None:
+) -> Rect:
+    """Draw a group's panel number and text type by its box. Returns the area drawn on."""
     info_text = f"{speech_text.panel_num}:{get_text_type_abbrev(speech_text.type)}"
     top_left = ocr_text_box.min_rotated_rectangle[0]
     top_left = (
@@ -289,6 +344,7 @@ def draw_info_text(
         align="left",
         stroke_width=1.5,
     )
+    return info_box
 
 
 def _draw_individual_boxes_on_image(pil_image: Image.Image, ocr_file: Path) -> None:
@@ -425,20 +481,20 @@ def _build_annotated_pages(
 
 
 class _DraggableLabel(KivyLabel):
-    """Kivy Label with a yellow background.
+    """Kivy Label with a yellow background and a border in its text box's colour.
 
     Drag-movable; fires ``on_touched`` on single press and ``on_double_tapped`` on double-click.
     """
 
     def __init__(
         self,
-        image_xy: tuple[int, int],
+        spec: SpeechLabel,
         on_touched: Callable[[], None] | None = None,
         on_double_tapped: Callable[[], None] | None = None,
         **kwargs,  # noqa: ANN003
     ) -> None:
         super().__init__(**kwargs)
-        self.image_xy = image_xy
+        self.spec = spec
         self.dragged = False
         self._drag_offset = (0.0, 0.0)
         self._on_touched = on_touched
@@ -449,11 +505,14 @@ class _DraggableLabel(KivyLabel):
         with self.canvas.before:  # ty: ignore[missing-union-attribute]
             Color(1.0, 0.85, 0.4, 1.0)
             self._bg = Rectangle(pos=self.pos, size=self.size)
+            Color(*(c / 255.0 for c in ImageColor.getrgb(spec.color)[:3]), 1.0)
+            self._border = Line(rectangle=(*self.pos, *self.size), width=VIEWER_LABEL_BORDER)
         self.bind(pos=self._update_bg, size=self._update_bg)
 
     def _update_bg(self, *_args: object) -> None:
         self._bg.pos = self.pos
         self._bg.size = self.size
+        self._border.rectangle = (*self.pos, *self.size)
 
     def on_touch_down(self, touch: MotionEvent) -> bool:
         if not self.collide_point(*touch.pos):
@@ -511,6 +570,9 @@ class _OcrAnnotationsViewer(KivyPageViewer):
         self._title = title
         self._last_touched_group_id: str | None = None
         self._overlay: FloatLayout | None = None
+        # Where one label goes depends on the size of all of them, so a burst of size
+        # changes is answered by one layout, before the next frame is drawn.
+        self._layout_labels = Clock.create_trigger(lambda _dt: self._place_labels(), -1)
 
     def build(self) -> Widget:
         root = super().build()
@@ -542,7 +604,7 @@ class _OcrAnnotationsViewer(KivyPageViewer):
         self._overlay.add_widget(refresh_btn)
         parent.add_widget(self._overlay)
         # When the image widget resizes (initial layout / window resize), refresh labels.
-        self._image_widget.bind(size=lambda *_a: self._refresh_label_positions())
+        self._image_widget.bind(size=lambda *_a: self._layout_labels())
         # The overlay didn't exist when super().build() called _show_current(); populate now.
         self._rebuild_labels_for_current_page()
         return root
@@ -615,7 +677,7 @@ class _OcrAnnotationsViewer(KivyPageViewer):
         text_color_kivy = (rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0, 1.0)
         for spec in self._page_speech_labels[self._index]:
             label = _DraggableLabel(
-                image_xy=spec.image_xy,
+                spec=spec,
                 on_touched=lambda gid=spec.group_id: self._mark_touched(gid),
                 on_double_tapped=lambda gid=spec.group_id: self._launch_editor_for_group(gid),
                 text=spec.text,
@@ -623,14 +685,14 @@ class _OcrAnnotationsViewer(KivyPageViewer):
                 font_name=TEXT_FONT_NAME,
                 font_size=TEXT_FONT_SIZE / 1.9,
                 color=text_color_kivy,
-                padding=(4, 2),
+                padding=VIEWER_LABEL_PADDING,
                 size_hint=(None, None),
             )
-            # Size to fit text once the texture renders, and refresh position afterwards.
+            # Size to fit text once the texture renders, and lay the page out afterwards.
             label.bind(texture_size=lambda lbl, val: setattr(lbl, "size", val))
-            label.bind(size=lambda lbl, _val: self._reposition_label(lbl))
+            label.bind(size=lambda *_a: self._layout_labels())
             self._overlay.add_widget(label)
-        self._refresh_label_positions()
+        self._layout_labels()
 
     def _mark_touched(self, group_id: str) -> None:
         self._last_touched_group_id = group_id
@@ -639,15 +701,9 @@ class _OcrAnnotationsViewer(KivyPageViewer):
         self._last_touched_group_id = group_id
         self._launch_kivy_editor()
 
-    def _refresh_label_positions(self) -> None:
-        if self._overlay is None:
-            return
-        for child in self._overlay.children:
-            if isinstance(child, _DraggableLabel):
-                self._reposition_label(child)
-
-    def _reposition_label(self, label: _DraggableLabel) -> None:
-        if label.dragged or self._image_widget is None or not self._pages:
+    def _place_labels(self) -> None:
+        """Put each label by its text, clear of other text and labels; leave dragged ones be."""
+        if self._overlay is None or self._image_widget is None or not self._pages:
             return
         _, pil_image = self._pages[self._index]
         src_w, src_h = pil_image.size
@@ -655,13 +711,34 @@ class _OcrAnnotationsViewer(KivyPageViewer):
         if src_w <= 0 or src_h <= 0 or widget_w <= 0 or widget_h <= 0:
             return
         scale = min(widget_w / src_w, widget_h / src_h)
-        letterbox_x = (widget_w - src_w * scale) / 2
-        letterbox_y = (widget_h - src_h * scale) / 2
-        px, py = label.image_xy
-        wx = self._image_widget.x + letterbox_x + px * scale
-        wy = self._image_widget.top - letterbox_y - py * scale
-        # Position by top-left, accounting for label's current height.
-        label.pos = (wx, wy - label.height)
+        # The page's top left corner in the window. Placing is done in page pixels at this
+        # scale, with y running down; the window's y runs up.
+        page_x = self._image_widget.x + (widget_w - src_w * scale) / 2
+        page_top = self._image_widget.top - (widget_h - src_h * scale) / 2
+
+        def scaled(rect: Rect) -> Rect:
+            return rect[0] * scale, rect[1] * scale, rect[2] * scale, rect[3] * scale
+
+        # Kivy lists children last-added first; the labels are placed in reading order.
+        labels = [c for c in reversed(self._overlay.children) if isinstance(c, _DraggableLabel)]
+        specs = [
+            LabelSpec(
+                text_rect=scaled(label.spec.text_rect),
+                preferred=(
+                    (label.x - page_x, page_top - label.top)
+                    if label.dragged
+                    else (label.spec.image_xy[0] * scale, label.spec.image_xy[1] * scale)
+                ),
+                size=(label.width, label.height),
+                tag_rect=None if label.spec.tag_rect is None else scaled(label.spec.tag_rect),
+                pinned=label.dragged,
+            )
+            for label in labels
+        ]
+        places = place_labels(specs, (0, 0, src_w * scale, src_h * scale))
+        for label, (x, y) in zip(labels, places, strict=True):
+            if not label.dragged:
+                label.pos = (page_x + x, page_top - y - label.height)
 
 
 def show_ocr_annotations(
