@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
+from typing import ClassVar
 
 import typer
 from barks_fantagraphics.barks_titles import ENUM_TO_STR_TITLE, STR_TITLE_TO_ENUM, Titles
@@ -803,6 +804,31 @@ class BoundingBoxCanvas(Widget):
         return inside
 
 
+class EditorPopup(Popup):
+    """A popup the editor knows is open, so its shortcuts can wait for it.
+
+    A Kivy popup blocks clicks on the window behind it but not keys: `Window` hands
+    every key to the app's global handler whatever is in front. So Ctrl+K under an
+    open Speaker popup used to confirm the group and move the queue on, and the
+    popup's Save then wrote its speaker onto the NEXT group.
+
+    Counted from `on_dismiss`, which fires as the popup starts to fade, and not from
+    the window's children, where it stays until it has gone: a shortcut pressed right
+    after a popup's Save is meant for the editor.
+    """
+
+    open_popups: ClassVar[set[Popup]] = set()
+
+    def open(self, *args: object, **kwargs: object) -> None:
+        """Show the popup, and hold the editor's shortcuts until it is dismissed."""
+        self.open_popups.add(self)
+        super().open(*args, **kwargs)
+
+    def on_dismiss(self) -> None:
+        """Let the editor's shortcuts through again."""
+        self.open_popups.discard(self)
+
+
 # ── EditorApp ────────────────────────────────────────────────────────────────
 
 
@@ -1146,7 +1172,11 @@ class EditorApp(App):
         Ctrl+Enter — Save & Next (queue mode) or Save (single mode).
         Ctrl+S     — Save without advancing.
         Ctrl+K     — Confirm the speaker call as is and advance (queue mode).
+
+        None of them acts while a popup is open: see `EditorPopup`.
         """
+        if EditorPopup.open_popups:
+            return False
         if "ctrl" not in modifier:
             return False
         # Enter (13) or numpad Enter (271)
@@ -1802,7 +1832,7 @@ class EditorApp(App):
             content.add_widget(row)
 
         button_layout = BoxLayout(spacing=10, size_hint_y=None, height=44)
-        popup = Popup(
+        popup = EditorPopup(
             title="Set type",
             content=content,
             size_hint=(None, None),
@@ -1854,7 +1884,7 @@ class EditorApp(App):
         scroll = ScrollView()
         list_layout = BoxLayout(orientation="vertical", size_hint_y=None, spacing=5)
         list_layout.bind(minimum_height=list_layout.setter("height"))
-        popup = Popup(title=popup_title, content=content, size_hint=(0.9, 0.8))
+        popup = EditorPopup(title=popup_title, content=content, size_hint=(0.9, 0.8))
 
         def select_item(selected_item: SpeechItem) -> None:
             popup.dismiss()
@@ -2297,7 +2327,7 @@ class EditorApp(App):
         # the registry grew past what it was written for.
         n_rows = len(DISMISSABLE_ISSUE_TYPES)
         content_height = 28 + n_rows * 34 + 44 + 2 * 10 + 8 * (n_rows + 1)
-        popup = Popup(
+        popup = EditorPopup(
             title="Acknowledge issues",
             content=content,
             size_hint=(None, None),
@@ -2578,7 +2608,7 @@ class EditorApp(App):
         content.add_widget(error_label)
 
         button_layout = BoxLayout(spacing=10, size_hint_y=None, height=44)
-        popup = Popup(
+        popup = EditorPopup(
             title="Speaker",
             content=content,
             size_hint=(None, None),
@@ -2937,7 +2967,7 @@ class EditorApp(App):
         content = BoxLayout(orientation="vertical", padding=10, spacing=10)
         content.add_widget(Label(text=message))
         button_layout = BoxLayout(spacing=10, size_hint_y=None, height=44)
-        popup = Popup(
+        popup = EditorPopup(
             title=title,
             content=content,
             size_hint=(None, None),
