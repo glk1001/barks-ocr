@@ -997,6 +997,8 @@ class EditorApp(App):
         self._info_label: Label | None = None
         self._panel: ReviewPanel | None = None
         self._main_button: Button | None = None
+        # The space for a proposed correction, and what goes in it while there is one.
+        self._correction_slot: BoxLayout | None = None
         self._correction_box: BoxLayout | None = None
         self._correction_label: Label | None = None
         # The page's groups whose text has been edited by hand, by the identity of their
@@ -1747,7 +1749,10 @@ class EditorApp(App):
         return column
 
     def _build_correction_box(self) -> BoxLayout:
-        """Build the box for a proposed text correction. It has no height while there is none."""
+        """Build the box for a proposed text correction, and the slot it is put in.
+
+        The slot is returned empty: `_refresh_correction()` fills it while there is one.
+        """
         self._correction_label = Label(
             markup=True,
             font_name=SPEECH_FONT,
@@ -1768,7 +1773,7 @@ class EditorApp(App):
         buttons.add_widget(_make_button("Accept", self._accept_correction))
         buttons.add_widget(_make_button("Keep Text", self._keep_text_as_is))
 
-        box = BoxLayout(orientation="vertical", spacing=4, size_hint_y=None, height=0, opacity=0)
+        box = BoxLayout(orientation="vertical", spacing=4)
         box.add_widget(
             Label(
                 text="The vision pass read this, with what is new in yellow:",
@@ -1780,7 +1785,8 @@ class EditorApp(App):
         box.add_widget(text_view)
         box.add_widget(buttons)
         self._correction_box = box
-        return box
+        self._correction_slot = BoxLayout(size_hint_y=None, height=0)
+        return self._correction_slot
 
     def _build_header_row(self, pane: EnginePane) -> BoxLayout:
         """Build the row that says which group this is, and which panel it is in."""
@@ -1945,15 +1951,17 @@ class EditorApp(App):
 
     def _refresh_correction(self) -> None:
         """Show the proposed correction while there is one to decide on, and hide it after."""
-        box, label = self._correction_box, self._correction_label
-        if box is not None and label is not None:
+        slot, box, label = self._correction_slot, self._correction_box, self._correction_label
+        if slot is not None and box is not None and label is not None:
             correction = self._get_correction()
-            # Without height a widget still takes clicks where its children are.
-            box.disabled = correction is None
-            box.opacity = 0 if correction is None else 1
+            # Taken out, not only hidden: without height its buttons still lie over the
+            # "Show Codes" tick box, and even a disabled button swallows a click.
+            slot.clear_widgets()
+            if correction is not None:
+                slot.add_widget(box)
             label.text = "" if correction is None else mark_changed_words(*correction, *_NEW_WORD)
             lines = min(label.text.count("\n") + 1, MAX_CORRECTION_LINES)
-            box.height = (
+            slot.height = (
                 0
                 if correction is None
                 else CORRECTION_FRAME_HEIGHT + lines * CORRECTION_LINE_HEIGHT
