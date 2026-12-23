@@ -45,6 +45,7 @@ from barks_ocr.utils.panel_frames import (
     get_label_anchor,
     get_panel_outlines_from_file,
 )
+from barks_ocr.utils.show_codes import read_codes, show_codes
 from barks_ocr.utils.speech_font import register_speech_font
 from barks_ocr.utils.story_cast import story_characters
 from barks_ocr.utils.vision_schema import (
@@ -1276,9 +1277,7 @@ class EditorApp(App):
         # when the text value doesn't change (Kivy skips dispatch for same values).
         self.edit_label = pane.label
         self.text_str = (
-            self._encode_for_display(speech_group.raw_ai_text)
-            if self._decode_on
-            else speech_group.raw_ai_text
+            show_codes(speech_group.raw_ai_text) if self._decode_on else speech_group.raw_ai_text
         )
         # Read from live JSON, not SpeechText — the dataclass is never updated after load,
         # so returning to a previously-edited group would restore the stale original value.
@@ -1347,15 +1346,7 @@ class EditorApp(App):
                 info += f"  |  {note}"
         return info
 
-    # ── text encode/decode ────────────────────────────────────────────────────
-
-    @staticmethod
-    def _encode_for_display(text: str) -> str:
-        return text.encode("unicode_escape").decode("utf-8").replace(r"\n", "\n")
-
-    @staticmethod
-    def _decode_from_display(text: str) -> str:
-        return text.replace("\n", r"\n").encode("utf-8").decode("unicode_escape")
+    # ── text display ──────────────────────────────────────────────────────────
 
     def _on_pane_text_set(self, pane: EnginePane) -> None:
         """Mirror a pane text change into the rendered Label, when it is showing."""
@@ -1556,7 +1547,7 @@ class EditorApp(App):
         # StringProperty, not through the TextInput.
         self.bind(text_str=lambda _inst, _val, p=pane: self._on_pane_text_set(p))
 
-        self.text_str = self._encode_for_display(self.text_str)
+        self.text_str = show_codes(self.text_str)
         col.add_widget(text_slot)
 
         # The current group's action buttons
@@ -1668,14 +1659,7 @@ class EditorApp(App):
         decode_label.bind(size=decode_label.setter("text_size"))
 
         def on_checkbox_active(_instance: CheckBox, value: bool) -> None:
-            try:
-                text = self.text_str
-                if value:
-                    self.text_str = self._encode_for_display(text)
-                else:
-                    self.text_str = self._decode_from_display(text)
-            except UnicodeDecodeError as e:
-                logger.exception(f"Error converting text: {e}")
+            self.text_str = show_codes(self.text_str) if value else read_codes(self.text_str)
             # After the conversion, not before: the rendered Label is filled from
             # the converted property value.
             self._sync_text_widgets()
@@ -1934,7 +1918,7 @@ class EditorApp(App):
     def _get_current_text(self) -> str:
         """Return the pane's current text, decoded."""
         text = self.text_str
-        return self._decode_from_display(text) if self._decode_on else text
+        return read_codes(text) if self._decode_on else text
 
     def _handle_save(self, *, renumber: bool = False) -> None:
         """Save text, panel_num, and text_box changes to the page's prelim JSON file."""
