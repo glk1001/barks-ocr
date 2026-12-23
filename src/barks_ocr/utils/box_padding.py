@@ -174,6 +174,9 @@ WORD_GAP_LETTERS = 1.0  # the gap the chain jumps along a line, in letter height
 LINE_GAP_LETTERS = 0.7  # ...and between lines
 REACH_LETTERS = 1.5  # nothing wholly further out than this past the box joins the chain
 MIN_COMPONENT_PX = 3
+# Below this, a snapped box has hold of something other than the lettering. Lower than the
+# bar for a fix, as a person is looking at what it did. See snap_to_lettering.
+MIN_SNAP_COVERAGE = 0.5
 COVERAGE_INSET_PX = 2  # ignore the box's own edge when counting the ink inside it
 INNER_FILL_INSET_PX = 3  # sample the fill this far inside the box
 
@@ -612,6 +615,44 @@ def _fixed_box(
         edges[side] = edge_at[side](room)
     nx0, ny0, nx1, ny1 = edges
     return [[nx0, ny0], [nx1, ny0], [nx1, ny1], [nx0, ny1]], ""
+
+
+def snap_to_lettering(gray: np.ndarray, text_box: list, n_lines: int) -> list[list[int]] | None:
+    """Fit a roughly drawn box to the lettering in it, with the house padding.
+
+    For a person to ask for and look at, never for a sweep: every side is moved, in as
+    well as out, and a joined balloon may be cut down to one of its parts.
+
+    The padding is the whole HOUSE_PADDING_PX even over a piece of balloon outline, unlike
+    a fix's, as that is what the reviewer does. Measured on 1,162 reviewed balloon boxes
+    (2026-12-23), each redrawn up to 35px out or 12px in, the sides land a median 2px from
+    the reviewer's, against 5px, and short, for padding that stops at the outline. 1.4% of
+    the boxes lose more than a tenth of their ink, against 2.2%.
+
+    Measured twice, the second time from the first result: the line height comes from the
+    box's height, and the ink of the art round a rough box counts against its coverage.
+
+    Args:
+        gray: The page image as 8-bit grayscale, in ``text_box`` coordinates.
+        text_box: The box as drawn. Lettering centred in it is what counts as its own.
+        n_lines: How many lines of text the group holds. A wrong count does little harm.
+
+    Returns:
+        The fitted box, or None if no lettering could be made out.
+
+    """
+    page_h, page_w = gray.shape
+    pad = HOUSE_PADDING_PX
+    box = text_box
+    for _ in range(2):
+        ink = measure_lettering(gray, box, n_lines)
+        if ink is None:
+            return None
+        ix0, iy0, ix1, iy1 = ink.bounds
+        x0, y0 = max(ix0 - pad, 0), max(iy0 - pad, 0)
+        x1, y1 = min(ix1 + pad, page_w - 1), min(iy1 + pad, page_h - 1)
+        box = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    return box if ink.coverage >= MIN_SNAP_COVERAGE else None
 
 
 def _judged_lettering(

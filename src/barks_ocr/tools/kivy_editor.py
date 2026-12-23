@@ -8,6 +8,7 @@ from functools import lru_cache, partial
 from pathlib import Path
 from typing import ClassVar
 
+import numpy as np
 import typer
 from barks_fantagraphics.barks_titles import ENUM_TO_STR_TITLE, STR_TITLE_TO_ENUM, Titles
 from barks_fantagraphics.comic_book import get_page_str
@@ -24,6 +25,7 @@ from barks_fantagraphics.speech_groupers import (
     get_speech_page_group,
     move_group_to_panel,
 )
+from barks_fantagraphics.speech_markup import strip_markup
 from barks_fantagraphics.speech_speakers import speaker_call_from_group
 from comic_utils.common_typer_options import LogLevelArg
 from comic_utils.pil_image_utils import load_pil_image_for_reading
@@ -41,6 +43,7 @@ from barks_ocr.utils.box_drag import (
     is_smaller_than,
     move_sides,
 )
+from barks_ocr.utils.box_padding import BALLOON_TYPES, snap_to_lettering
 from barks_ocr.utils.emphasis_edit import carry_emphasis, toggle_bold
 from barks_ocr.utils.group_checks import (
     DISMISSABLE_ISSUE_TYPES,
@@ -1328,6 +1331,7 @@ class EditorApp(App):
         Ctrl+S     — Save without advancing.
         Ctrl+K     — Confirm the speaker as shown, and advance (queue mode).
         Ctrl+B     — Bold the selection, or the word at the cursor, or undo that.
+        Ctrl+L     — Fit the group's box to its lettering.
         Ctrl+Z     — Undo the last change to the group's box, or, in a text box, to its text.
         Alt+Left   — Previous group on the page.
         Alt+Right  — Next group on the page.
@@ -1364,6 +1368,7 @@ class EditorApp(App):
                 ord("s"): save,
                 ord("k"): self._handle_confirm_speaker,
                 ord("b"): self._toggle_bold,
+                ord("l"): self._snap_box,
                 **dict.fromkeys(KEYS_ENTER, enter),
             }
             if not self._is_typing:
@@ -1415,6 +1420,28 @@ class EditorApp(App):
             json_group["text_box"] = new_text_box
         self._has_changes = True
         logger.debug(f"{pane.name} text box updated to: {new_text_box}")
+
+    def _snap_box(self) -> None:
+        """Fit the current group's box to its lettering, or say why it cannot be."""
+        pane = self._pane
+        json_group = pane.json_group()
+        if self._panel is None or json_group is None or not self._srce_image_file.is_file():
+            return
+        problem = ""
+        # The type picked, stored or not: a new group starts with its neighbour's.
+        if self._panel.choice.type_name not in BALLOON_TYPES:
+            problem = f"Snap can only read {', '.join(sorted(BALLOON_TYPES))} lettering."
+        else:
+            old_box = json_group.get("text_box", [])
+            gray = np.asarray(load_page_image(self._srce_image_file).convert("L"))
+            num_lines = strip_markup(self._get_current_text()).strip().count("\n") + 1
+            new_box = snap_to_lettering(gray, old_box, num_lines)
+            if new_box is None:
+                problem = "Snap could not make out the lettering in the box."
+            elif new_box != old_box:
+                self._on_box_changed(pane, new_box)
+                self._load_canvas_content(pane)
+        self._panel.show_error(problem)
 
     def _undo_box(self) -> None:
         """Put back the current group's box as it was before the last change to it."""
@@ -1648,6 +1675,7 @@ class EditorApp(App):
             ("Delete", self._handle_delete),
         ):
             group_row.add_widget(_make_button(text, partial(handler, pane)))
+        group_row.add_widget(_make_button("Snap Box (Ctrl+L)", self._snap_box))
         group_row.add_widget(_make_button("Undo Box (Ctrl+Z)", self._undo_box))
 
         pane.canvas = BoundingBoxCanvas(

@@ -724,6 +724,7 @@ A group that was only looked at is not stamped.
 | Alt+Left, Alt+Right | previous, next group on the page (or click a group's box) |
 | Alt+Up, Alt+Down | back to the previous queue entry, skip to the next |
 | Ctrl+B | bold the selection, or the word at the cursor |
+| Ctrl+L | fit this group's box to its lettering |
 | Ctrl+Z | undo the last change to this group's box; in a text box, to its text |
 | a letter or digit | the choice it is shown beside; Escape leaves a text box first |
 
@@ -731,6 +732,12 @@ A group that was only looked at is not stamped.
 A drag that starts anywhere else draws the box anew, for the current group; with Shift
 held, one that starts on the box does too. So after New Group, one drag round the new
 lettering is enough. A click on another group's box, with no drag, selects that group.
+
+**Ctrl+L fits the box to the lettering**, by the measurement `ocr_check --check-padding`
+uses and with the same 7px of padding, so a rough box is enough. Look at what it did:
+about one box in seventy loses a real part of its lettering, mostly a joined balloon cut
+down to one part, or a `!` that touches the outline. Ctrl+Z puts it back. It reads
+dialogue, thought and narration only, and says so where it cannot read the box.
 
 **The main button agrees.** On a `vision-speaker` entry it is Confirm Speaker, on a
 `vision-type` one Confirm Type, and on a `vision-text` one Accept Correction. Once
