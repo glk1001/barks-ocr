@@ -711,6 +711,16 @@ it does not recognise; it stops at `--` and leaves the rest to Typer. Neither
 tool sets `KIVY_NO_ARGS=1`, which would remove the need for it. Every other
 command in this document takes its flags bare.
 
+Keys, none of which act while a popup is open:
+
+| | |
+|---|---|
+| Alt+Left, Alt+Right | previous, next group on the page (or click a group's box) |
+| Ctrl+K | confirm the speaker as is, and go on |
+| Ctrl+Enter | save, and go on |
+| Alt+Up, Alt+Down | back to the previous queue entry, skip to the next |
+| Ctrl+S | save and stay |
+
 The group column has a **Speaker** button. It opens the roster, the cap-colour
 row, and — read-only — what the vision pass itself said and why.
 

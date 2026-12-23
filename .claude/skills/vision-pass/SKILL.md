@@ -223,7 +223,8 @@ with a warning. And a count in a close-out table gets read after the review is
 done, which sends the reviewer back to a finished title.
 Two more reasons it comes first: the reviewer has to ADD those groups before
 working the speaker queue, because an add renumbers the page and strands every
-later queue entry on it; and a finding the reviewer decides against still needs
+entry for it in a queue file already written (the editor keeps only the queue it
+has open in step); and a finding the reviewer decides against still needs
 their word before it can go in the ignore list. Say plainly when there is none,
 so silence is never mistaken for "not checked".
 
