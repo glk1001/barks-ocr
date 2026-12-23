@@ -52,9 +52,18 @@ TUP         # printed as it stands in SNAP IT UP, TUP! -- Vol. 4 176 g5
 GOOODNESS   # for GOODNESS, or drawn out -- Vol. 5 075 g2 (2026-12-17, Vol. 5 script-read queue)
 UHUH        # for UH HUH, a yes -- Vol. 5 078 g5
 CALLICO     # for CALICO -- Vol. 6 203 g2 (2026-12-17, Vol. 6 script-read queue)
+UMTEEN      # for UMPTEEN -- Vol. 13 065 g9 (2026-12-24, Vol. 13 script-read queue)
+ELIXER      # for ELIXIR, on a bottle label -- Vol. 13 170 g8
 
 # Names (reviewer, 2026-12-15): not slips, and not in any dictionary
 BEHE        # the name Donald calls -- Vol. 8 145 g8
+
+# Exclamations, French and a put-on accent (reviewer, 2026-12-24, Vol. 13 script-read
+# queue): not slips, and right as lettered
+HULLY       # HULLY GEE! -- Vol. 13 025 g1
+BLEU        # SACRÉ BLEU! -- Vol. 13 046 g4
+DISCOSS     # DISCUSS, in Donald's oil tycoon accent -- Vol. 13 083 g11
+FONNY       # FUNNY, the same accent -- Vol. 13 083 g18
 
 # Sung or stretched syllables (reviewer, 2026-12-16): a word lettered with its own hyphens
 MEM         # MEM-O-REE, sung -- Vol. 6 065 g27
