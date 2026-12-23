@@ -2101,12 +2101,14 @@ class EditorApp(App):
         """Keep the pane on *json_group* under the id a renumber has given it.
 
         Left on the old id, the pane goes on showing this group while the next edit
-        or save writes to whichever group has that id now.
+        or save writes to whichever group has that id now. The canvas has the other
+        groups' ids, for a click on one, so it is loaded again too.
         """
         for group_id, group in pane.json_groups().items():
             if group is json_group:
                 pane.group_id = group_id
                 self._refresh_pane_labels()
+                self._load_canvas_content(pane)
                 return
 
     def _follow_queued_groups(self, pane: EnginePane) -> None:
