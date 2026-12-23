@@ -724,7 +724,13 @@ A group that was only looked at is not stamped.
 | Alt+Left, Alt+Right | previous, next group on the page (or click a group's box) |
 | Alt+Up, Alt+Down | back to the previous queue entry, skip to the next |
 | Ctrl+B | bold the selection, or the word at the cursor |
+| Ctrl+Z | undo the last change to this group's box; in a text box, to its text |
 | a letter or digit | the choice it is shown beside; Escape leaves a text box first |
+
+**The box.** Drag a corner or a side to move it, or inside the box to move all of it.
+A drag that starts anywhere else draws the box anew, for the current group; with Shift
+held, one that starts on the box does too. So after New Group, one drag round the new
+lettering is enough. A click on another group's box, with no drag, selects that group.
 
 **The main button agrees.** On a `vision-speaker` entry it is Confirm Speaker, on a
 `vision-type` one Confirm Type, and on a `vision-text` one Accept Correction. Once

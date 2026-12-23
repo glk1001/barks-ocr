@@ -34,6 +34,13 @@ from loguru import logger
 from PIL import Image as PilImage
 
 from barks_ocr.cli_setup import init_logging
+from barks_ocr.utils.box_drag import (
+    Box,
+    get_sides_at,
+    is_in_box,
+    is_smaller_than,
+    move_sides,
+)
 from barks_ocr.utils.emphasis_edit import carry_emphasis, toggle_bold
 from barks_ocr.utils.group_checks import (
     DISMISSABLE_ISSUE_TYPES,
@@ -184,6 +191,13 @@ _EMPTY_PANEL_COLOR = ((1.0, 0.65, 0.0, 0.9), (1.0, 0.8, 0.3, 1.0))
 _OTHER_BOX_COLOR = (0.8, 0.1, 0.9, 0.8)
 # Screen-space radius (px) for corner drag handles on the bounding box
 HANDLE_RADIUS = 14
+# How near a side takes hold of it, and the size of the mark in the middle of each side.
+SIDE_REACH = 8
+SIDE_MARK_SIZE = 8
+# A press that moves less than this, on screen, is a click and not a new box.
+MIN_DRAG_DISTANCE = 6
+# A box dragged or drawn smaller than this, in page pixels, was a slip, and is not kept.
+MIN_BOX_SIZE = 8
 
 # SDL key codes: Enter and the numpad's Enter, and the arrows.
 KEYS_ENTER = (13, 271)
@@ -493,11 +507,36 @@ def _union_bounds(
     )
 
 
+@dataclass
+class BoxDrag:
+    """A press on the art that has not been let go.
+
+    Attributes:
+        start: Where it began, in crop pixels.
+        start_box: The box then.
+        sides: The sides of the box it moves. None moves the whole box.
+        clicked_group: For a press that draws a new box, the group whose box is under it,
+            which is selected if the press turns out to be a click.
+        is_new_box: Whether it draws a new box.
+
+    """
+
+    start: tuple[float, float]
+    start_box: Box
+    sides: frozenset[int] = frozenset()
+    clicked_group: str | None = None
+    is_new_box: bool = False
+
+
 # ── BoundingBoxCanvas ─────────────────────────────────────────────────────────
 
 
 class BoundingBoxCanvas(Widget):
     """Kivy widget showing a cropped image with a draggable/resizable bounding box.
+
+    A drag from a corner or a side moves it, one from inside the box moves the box, and
+    one from anywhere else draws the box anew, as does any drag with Shift held. A click
+    on another group's box selects that group.
 
     Image is displayed with fit_mode="contain" letterboxing.  All public
     coordinates are in **full-page PIL space** (y=0 at top).  Internally the
@@ -516,7 +555,7 @@ class BoundingBoxCanvas(Widget):
         self._img_w = 1
         self._img_h = 1
         self._crop_offset: tuple[int, int] = (0, 0)
-        self._text_box: list | None = None  # crop-local PIL coords
+        self._text_box: Box | None = None  # crop-local PIL coords
         self._panel_bounds_local: tuple[int, int, int, int] | None = None
         self._panel_num: int | None = None
         # Set when panel_num is -1: all panels drawn as numbered overlays
@@ -537,12 +576,7 @@ class BoundingBoxCanvas(Widget):
         self._img_offset_x = 0.0
         self._img_offset_y = 0.0
 
-        # Touch/drag state
-        self._dragging = False
-        self._drag_corner = -1  # -1 = body drag; 0-3 = corner index
-        self._drag_start_tx = 0.0
-        self._drag_start_ty = 0.0
-        self._drag_start_box: list | None = None
+        self._drag: BoxDrag | None = None
 
         # Use a managed InstructionGroup so we never call canvas.clear(),
         # which would corrupt Kivy's internal canvas groups used by TextInput.
@@ -588,6 +622,8 @@ class BoundingBoxCanvas(Widget):
         """
         self._img_w, self._img_h = pil_image.size
         self._crop_offset = crop_offset
+        # A shortcut can change the group in the middle of a drag of the last one's box.
+        self._drag = None
         ox, oy = crop_offset
         self._text_box = self._to_local_rect(text_box_full_page, crop_offset)
         if panel_bounds_full_page:
@@ -629,7 +665,7 @@ class BoundingBoxCanvas(Widget):
         """Return the part of each box that is in the crop, leaving out those with none."""
         in_crop = {}
         for group_id, box in boxes_full_page.items():
-            (x0, y0), _, (x1, y1), _ = self._to_local_rect(box, self._crop_offset)
+            x0, y0, x1, y1 = self._to_local_rect(box, self._crop_offset)
             left, top = max(x0, 0.0), max(y0, 0.0)
             right, bottom = min(x1, float(self._img_w)), min(y1, float(self._img_h))
             if left < right and top < bottom:
@@ -637,20 +673,24 @@ class BoundingBoxCanvas(Widget):
         return in_crop
 
     @staticmethod
-    def _to_local_rect(text_box_full_page: list, crop_offset: tuple[int, int]) -> list:
-        """Crop-local axis-aligned rectangle, corners in TL, TR, BR, BL order."""
+    def _to_local_rect(text_box_full_page: list, crop_offset: tuple[int, int]) -> Box:
+        """Crop-local axis-aligned rectangle round the box's points."""
         ox, oy = crop_offset
         xs = [float(p[0]) - ox for p in text_box_full_page]
         ys = [float(p[1]) - oy for p in text_box_full_page]
-        x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
-        return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+        return min(xs), min(ys), max(xs), max(ys)
 
     def get_text_box_full_page(self) -> list:
-        """Return current text box in full-page PIL coords (rounded to int)."""
+        """Return current text box in full-page PIL coords (rounded to int).
+
+        Its corners are in TL, TR, BR, BL order.
+        """
         if self._text_box is None:
             return []
         ox, oy = self._crop_offset
-        return [[round(p[0] + ox), round(p[1] + oy)] for p in self._text_box]
+        left, top, right, bottom = self._text_box
+        x0, y0, x1, y1 = round(left + ox), round(top + oy), round(right + ox), round(bottom + oy)
+        return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 
     # ── coordinate helpers ────────────────────────────────────────────────────
 
@@ -778,8 +818,10 @@ class BoundingBoxCanvas(Widget):
             x1, y1 = self._local_to_screen(right, top)
             g.add(Line(rectangle=(x0, y0, x1 - x0, y1 - y0), width=1.2))
 
-    def _draw_text_box(self, g: InstructionGroup, text_box: list) -> None:
-        pts = [self._local_to_screen(p[0], p[1]) for p in text_box]
+    def _draw_text_box(self, g: InstructionGroup, text_box: Box) -> None:
+        left, top, right, bottom = text_box
+        corners = ((left, top), (right, top), (right, bottom), (left, bottom))
+        pts = [self._local_to_screen(x, y) for x, y in corners]
         # Box outline
         g.add(Color(1.0, 0.5, 0.0, 1.0))
         flat = [c for pt in pts for c in pt] + list(pts[0])
@@ -789,42 +831,30 @@ class BoundingBoxCanvas(Widget):
         for pt in pts:
             d = HANDLE_RADIUS
             g.add(Ellipse(pos=(pt[0] - d / 2, pt[1] - d / 2), size=(d, d)))
+        for (x0, y0), (x1, y1) in zip(pts, [*pts[1:], pts[0]], strict=True):
+            d = SIDE_MARK_SIZE
+            g.add(Rectangle(pos=((x0 + x1 - d) / 2, (y0 + y1 - d) / 2), size=(d, d)))
 
     # ── touch events ─────────────────────────────────────────────────────────
 
     def on_touch_down(self, touch: MotionEvent) -> bool:
-        if not self.collide_point(*touch.pos) or self._text_box is None:
+        if not self.collide_point(*touch.pos) or self._text_box is None or touch.is_mouse_scrolling:
             return False
-        pts = [self._local_to_screen(p[0], p[1]) for p in self._text_box]
-
-        # Corner handle hit-test first
-        for i, pt in enumerate(pts):
-            dist = ((touch.x - pt[0]) ** 2 + (touch.y - pt[1]) ** 2) ** 0.5
-            if dist <= HANDLE_RADIUS:
-                self._dragging = True
-                self._drag_corner = i
-                self._drag_start_box = [list(p) for p in self._text_box]
-                touch.grab(self)
-                return True
-
-        # Body drag
-        if self._point_in_polygon(touch.x, touch.y, pts):
-            self._dragging = True
-            self._drag_corner = -1
-            self._drag_start_tx = touch.x
-            self._drag_start_ty = touch.y
-            self._drag_start_box = [list(p) for p in self._text_box]
-            touch.grab(self)
-            return True
-
-        # Last, so that a drag of the current box is never taken for a click on one
-        # it overlaps.
-        group_id = self._get_other_group_at(*self._screen_to_local(touch.x, touch.y))
-        if group_id is not None:
-            self._on_group_clicked(group_id)
-            return True
-
-        return False
+        x, y = self._screen_to_local(touch.x, touch.y)
+        drag = BoxDrag((x, y), self._text_box)
+        sides = get_sides_at(
+            self._text_box, x, y, HANDLE_RADIUS / self._scale, SIDE_REACH / self._scale
+        )
+        if "shift" in Window.modifiers:
+            drag.is_new_box = True
+        elif sides:
+            drag.sides = sides
+        elif not is_in_box(self._text_box, x, y):
+            drag.is_new_box = True
+            drag.clicked_group = self._get_other_group_at(x, y)
+        self._drag = drag
+        touch.grab(self)
+        return True
 
     def _get_other_group_at(self, x: float, y: float) -> str | None:
         """Return the group whose box holds a crop-local point: the smallest, if several do."""
@@ -836,35 +866,25 @@ class BoundingBoxCanvas(Widget):
         return min(hits)[1] if hits else None
 
     def on_touch_move(self, touch: MotionEvent) -> bool:
-        if touch.grab_current is not self or not self._dragging:
+        drag = self._drag
+        if touch.grab_current is not self or drag is None:
             return False
-        # `_dragging` is only set by on_touch_down, which returns early unless
-        # `_text_box` is set and which sets `_drag_start_box` on both of its drag
-        # paths. Re-check here so that invariant is enforced rather than assumed.
-        if self._text_box is None or self._drag_start_box is None:
-            return False
-        if self._drag_corner >= 0:
-            lx, ly = self._screen_to_local(touch.x, touch.y)
-            # Corners are in order TL(0), TR(1), BR(2), BL(3).
-            # Each corner controls one x-side and one y-side; update those and
-            # reconstruct all 4 points so the box stays an axis-aligned rectangle.
-            x0, y0 = self._text_box[0]
-            x1, y1 = self._text_box[2]
-            if self._drag_corner in (0, 3):  # left side
-                x0 = lx
-            else:  # right side
-                x1 = lx
-            if self._drag_corner in (0, 1):  # top side (PIL y=0 at top)
-                y0 = ly
-            else:  # bottom side
-                y1 = ly
-            self._text_box = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+        x, y = self._screen_to_local(touch.x, touch.y)
+        dx, dy = x - drag.start[0], y - drag.start[1]
+        if drag.is_new_box:
+            if max(abs(dx), abs(dy)) * self._scale < MIN_DRAG_DISTANCE:
+                self._text_box = drag.start_box
+            else:
+                box, sides = (*drag.start, *drag.start), frozenset({2, 3})
+                self._text_box = move_sides(box, sides, dx, dy, (self._img_w, self._img_h))
+                # It has been a drag, so letting go is no longer a click.
+                drag.clicked_group = None
+        elif drag.sides:
+            size = (self._img_w, self._img_h)
+            self._text_box = move_sides(drag.start_box, drag.sides, dx, dy, size)
         else:
-            dx = (touch.x - self._drag_start_tx) / self._scale
-            # flip Y axis (Kivy y=0 at bottom, PIL y=0 at top)
-            dy = -(touch.y - self._drag_start_ty) / self._scale
-            for i, p in enumerate(self._drag_start_box):
-                self._text_box[i] = [p[0] + dx, p[1] + dy]
+            left, top, right, bottom = drag.start_box
+            self._text_box = (left + dx, top + dy, right + dx, bottom + dy)
         self._redraw()
         return True
 
@@ -872,24 +892,19 @@ class BoundingBoxCanvas(Widget):
         if touch.grab_current is not self:
             return False
         touch.ungrab(self)
-        if self._dragging:
-            self._dragging = False
-            self._drag_corner = -1
-            self._on_box_changed(self.get_text_box_full_page())
+        drag, self._drag = self._drag, None
+        if drag is None or self._text_box is None:
+            return True
+        if drag.clicked_group is not None:
+            self._on_group_clicked(drag.clicked_group)
+        elif self._text_box != drag.start_box:
+            is_resized = drag.is_new_box or bool(drag.sides)
+            if is_resized and is_smaller_than(self._text_box, MIN_BOX_SIZE):
+                self._text_box = drag.start_box
+                self._redraw()
+            else:
+                self._on_box_changed(self.get_text_box_full_page())
         return True
-
-    @staticmethod
-    def _point_in_polygon(x: float, y: float, pts: list) -> bool:
-        n = len(pts)
-        inside = False
-        j = n - 1
-        for i in range(n):
-            xi, yi = pts[i]
-            xj, yj = pts[j]
-            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-                inside = not inside
-            j = i
-        return inside
 
 
 class EditorPopup(Popup):
@@ -984,6 +999,9 @@ class EditorApp(App):
         # The page's groups whose text has been edited by hand, by the identity of their
         # JSON. The main button must not put a proposed correction over an edit.
         self._edited_texts: set[int] = set()
+        # Each box change to undo, oldest first: the group's JSON, which stays the same
+        # object when a save renumbers it, and its box before the change.
+        self._old_boxes: list[tuple[dict, list]] = []
         self._decode_checkbox: CheckBox | None = None
         self._has_changes = False
 
@@ -1045,6 +1063,7 @@ class EditorApp(App):
         pane.speech_groups = pane.page_group.speech_groups
         self._ids_on_disk = PageGroupIds(pane.json_groups())
         self._edited_texts.clear()
+        self._old_boxes.clear()
 
         self._srce_image_file = self._get_srce_image_file(title_str, fanta_page)
         self._panel_segments_file = self._get_panel_segments_file(title_str, volume, fanta_page)
@@ -1309,6 +1328,7 @@ class EditorApp(App):
         Ctrl+S     — Save without advancing.
         Ctrl+K     — Confirm the speaker as shown, and advance (queue mode).
         Ctrl+B     — Bold the selection, or the word at the cursor, or undo that.
+        Ctrl+Z     — Undo the last change to the group's box, or, in a text box, to its text.
         Alt+Left   — Previous group on the page.
         Alt+Right  — Next group on the page.
         Alt+Up     — Back to the previous queue entry (queue mode).
@@ -1346,6 +1366,8 @@ class EditorApp(App):
                 ord("b"): self._toggle_bold,
                 **dict.fromkeys(KEYS_ENTER, enter),
             }
+            if not self._is_typing:
+                shortcuts[ord("z")] = self._undo_box
         elif "shift" not in modifier and self._panel is not None and not self._is_typing:
             return self._panel.pick_by_key(chr(key))
         return shortcuts.get(key)
@@ -1389,9 +1411,22 @@ class EditorApp(App):
         """Handle a bounding box change reported by a canvas."""
         json_group = pane.json_group()
         if json_group is not None:
+            self._old_boxes.append((json_group, json_group.get("text_box", [])))
             json_group["text_box"] = new_text_box
         self._has_changes = True
         logger.debug(f"{pane.name} text box updated to: {new_text_box}")
+
+    def _undo_box(self) -> None:
+        """Put back the current group's box as it was before the last change to it."""
+        json_group = self._pane.json_group()
+        for i in reversed(range(len(self._old_boxes))):
+            group, old_box = self._old_boxes[i]
+            if group is json_group:
+                del self._old_boxes[i]
+                group["text_box"] = old_box
+                self._has_changes = True
+                self._load_canvas_content(self._pane)
+                return
 
     def _on_panel_num_confirmed(self, pane: EnginePane, instance: TextInput) -> None:
         """Validate and apply a panel_num TextInput value."""
@@ -1613,6 +1648,7 @@ class EditorApp(App):
             ("Delete", self._handle_delete),
         ):
             group_row.add_widget(_make_button(text, partial(handler, pane)))
+        group_row.add_widget(_make_button("Undo Box (Ctrl+Z)", self._undo_box))
 
         pane.canvas = BoundingBoxCanvas(
             on_box_changed=lambda tb, p=pane: self._on_box_changed(p, tb),
