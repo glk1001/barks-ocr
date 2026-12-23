@@ -47,6 +47,10 @@
 # Vol. 8 script-read queue (reviewer, 2026-12-15)
 8 157   WERE IN A SPOT -> WE'RE IN A SPOT
 
+# Vol. 10 script-read queue (reviewer, 2026-12-23)
+10 034  THIS TRAIN GO LIKE MAD -> THIS TRAIN GOES LIKE MAD
+10 186  WOODCHUCK STANDARDS I MUST -> WOODCHUCK STANDARDS! I MUST   # no stop at the line end
+
 # Vol. 17 script-read queue (reviewer, 2026-12-15)
 17 118  WHO'S RESOLUTION -> WHOSE RESOLUTION
 
