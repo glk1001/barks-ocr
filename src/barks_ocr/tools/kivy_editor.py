@@ -4,8 +4,7 @@ import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from functools import partial
-from io import BytesIO
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import ClassVar
 
@@ -113,10 +112,10 @@ import textwrap as _textwrap
 
 import kivy.uix.textinput as _ki_textinput
 from kivy.app import App
-from kivy.core.image import Image as CoreImage
 from kivy.core.text import Label as CoreLabel
 from kivy.core.window import Window
 from kivy.graphics import Color, Ellipse, InstructionGroup, Line, Rectangle
+from kivy.graphics.texture import Texture  # ty:ignore[import-not-found]
 from kivy.input.motionevent import MotionEvent
 from kivy.properties import (  # ty:ignore[import-not-found]
     BooleanProperty,
@@ -395,6 +394,28 @@ def build_page_queue(volume: int, pages: list[int], group_id: int) -> list[Queue
     ]
 
 
+@lru_cache(maxsize=2)
+def _read_page_image(image_file: Path, _modified_ns: int) -> PilImage.Image:
+    return load_pil_image_for_reading(image_file)
+
+
+def load_page_image(image_file: Path) -> PilImage.Image:
+    """Return a page's image, read once for as long as the editor stays near the page.
+
+    Every step to another group shows a crop of the page, and reading the page is
+    nearly all of what a step costs. The file's time is part of what is remembered,
+    so a page restored again while the editor is open is read again.
+
+    Args:
+        image_file: The restored page image.
+
+    Returns:
+        The image. It is shared, so crop it and do not draw on it.
+
+    """
+    return _read_page_image(image_file, image_file.stat().st_mtime_ns)
+
+
 def get_panel_bounds_from_file(
     segments_file: Path, panel_num: int
 ) -> tuple[int, int, int, int] | None:
@@ -597,10 +618,10 @@ class BoundingBoxCanvas(Widget):
 
         self._other_boxes_local = self._get_boxes_in_crop(other_boxes_full_page or {})
 
-        buf = BytesIO()
-        pil_image.save(buf, format="png")
-        buf.seek(0)
-        self._texture = CoreImage(buf, ext="png").texture
+        # RGBA whatever the page is, as its rows need no padding out to four bytes.
+        self._texture = Texture.create(size=pil_image.size, colorfmt="rgba")
+        self._texture.blit_buffer(pil_image.convert("RGBA").tobytes(), colorfmt="rgba")
+        self._texture.flip_vertical()
         self._redraw()
 
     def _get_boxes_in_crop(
@@ -1133,7 +1154,7 @@ class EditorApp(App):
             logger.warning(f'Source image not found: "{self._srce_image_file}".')
             return
 
-        full_img = load_pil_image_for_reading(self._srce_image_file)
+        full_img = load_page_image(self._srce_image_file)
         img_w, img_h = full_img.size
         panel_outlines = get_panel_outlines_from_file(self._panel_segments_file)
         other_boxes = self._get_other_text_boxes(pane)
