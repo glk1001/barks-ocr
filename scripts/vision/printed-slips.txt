@@ -51,6 +51,9 @@
 10 034  THIS TRAIN GO LIKE MAD -> THIS TRAIN GOES LIKE MAD
 10 186  WOODCHUCK STANDARDS I MUST -> WOODCHUCK STANDARDS! I MUST   # no stop at the line end
 
+# Vol. 12 script-read queue (reviewer, 2026-12-23)
+12 022  DIVE AROUND IT -> DIVE AROUND IN IT
+
 # Vol. 17 script-read queue (reviewer, 2026-12-15)
 17 118  WHO'S RESOLUTION -> WHOSE RESOLUTION
 
