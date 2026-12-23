@@ -39,6 +39,7 @@ from barks_ocr.utils.group_checks import (
     DISMISSABLE_PREDICATES,
     panels_with_no_groups,
 )
+from barks_ocr.utils.page_group_ids import PageGroupIds
 from barks_ocr.utils.panel_frames import (
     Point,
     get_frame_points,
@@ -187,6 +188,8 @@ FLORENCE_CHECK_ISSUE_TYPE = "florence-check"
 # checker raises -- there is nothing to dismiss and nothing to land on, just a
 # page to browse -- so it matches no dismissable type, which is the point.
 PAGE_SWEEP_ISSUE_TYPE = "page_sweep"
+# Put before a queue entry's note when the group it named has been deleted.
+STAND_IN_NOTE = "ITS GROUP WAS DELETED - this is the one beside it"
 # The engine names a queue line uses, which are not the display names above.
 EASYOCR_ENGINE = "easyocr"
 # Only ever met in a queue file written while there were two engines.
@@ -869,6 +872,9 @@ class EditorApp(App):
         self._queue_index = queue_index
 
         self._pane = EnginePane(EASY_OCR, OcrTypes.EASYOCR)
+        # The page's groups by the ids they have on disk, which are the ids a queue
+        # entry uses. Started afresh whenever a page is loaded or saved.
+        self._ids_on_disk = PageGroupIds({})
 
         self._info_label: Label | None = None
         self._decode_checkbox: CheckBox | None = None
@@ -930,6 +936,7 @@ class EditorApp(App):
             dest_page_str,
         )
         pane.speech_groups = pane.page_group.speech_groups
+        self._ids_on_disk = PageGroupIds(pane.json_groups())
 
         self._srce_image_file = self._get_srce_image_file(title_str, fanta_page)
         self._panel_segments_file = self._get_panel_segments_file(title_str, volume, fanta_page)
@@ -1955,14 +1962,47 @@ class EditorApp(App):
 
         if renumber and pane.page_group.renumber_groups():
             changed = True
+            self._follow_current_group(pane, json_group)
 
         # panel_num changes are tracked via _has_changes but already in json_group;
         # save if anything changed or if we have pending panel_num edits.
         if changed or self._has_changes:
             pane.page_group.save_json(backup_file=backup_file)
             logger.info(f'Saved changes to "{ocr_file}". Backup at "{backup_file}".')
+            self._follow_queued_groups(pane)
         else:
             logger.debug(f'No changes in "{ocr_file}".')
+
+    def _follow_current_group(self, pane: EnginePane, json_group: dict | None) -> None:
+        """Keep the pane on *json_group* under the id a renumber has given it.
+
+        Left on the old id, the pane goes on showing this group while the next edit
+        or save writes to whichever group has that id now.
+        """
+        for group_id, group in pane.json_groups().items():
+            if group is json_group:
+                pane.group_id = group_id
+                self._refresh_pane_labels()
+                return
+
+    def _follow_queued_groups(self, pane: EnginePane) -> None:
+        """Point the queue's other entries for this page at the ids just saved.
+
+        An entry whose group was deleted goes to the one beside it, and says so: the
+        entry may be about lettering that was only parked on that group, so it is
+        not dropped.
+        """
+        moved_groups = self._ids_on_disk.get_moved(pane.json_groups())
+        self._ids_on_disk = PageGroupIds(pane.json_groups())
+        for entry in self._queue or ():
+            if (entry.volume, get_page_str(entry.fanta_page)) != (self._volume, self._fanta_page):
+                continue
+            moved = moved_groups.get(str(entry.group_id))
+            if moved is None:
+                continue
+            entry.group_id = int(moved.group_id)
+            if moved.is_stand_in and not entry.note.startswith(STAND_IN_NOTE):
+                entry.note = f"{STAND_IN_NOTE}  {entry.note}".rstrip()
 
     def _handle_save_and_next(self, *, renumber: bool = False) -> None:
         self._handle_save(renumber=renumber)
@@ -2229,6 +2269,8 @@ class EditorApp(App):
 
         json_groups = pane.json_groups()
         if pane.group_id in json_groups:
+            neighbor = None if neighbor_id is None else json_groups.get(neighbor_id)
+            self._ids_on_disk.delete(json_groups[pane.group_id], neighbor)
             del json_groups[pane.group_id]
         pane.speech_groups.pop(pane.group_id, None)
         logger.info(f"Deleted group {pane.group_id} from in-memory data (not yet saved).")
