@@ -19,10 +19,13 @@ Three things can have happened to a row's panel:
   panel is in the panel. The merged panel's scores are cleared, because they were
   measured on a piece, and the next ``score`` and ``jev`` runs measure the whole.
 - It is gone, and no new panel holds it. The page is not moved at all: a row is a
-  person's work and is not dropped on a guess.
+  person's work and is not dropped on a guess. The exception is a row somebody named to
+  be dropped, for what was never a panel of the story: a drawing Fantagraphics put in the
+  empty space below a short gag.
 """
 
 import copy
+from collections.abc import Collection
 from typing import Any
 
 from comic_utils.panel_segmentation import PanelMatch, find_absorbing_panels, match_panels
@@ -102,13 +105,16 @@ def carry_labels(tags: dict[str, Any], piece_tags: dict[str, Any]) -> None:
 
 
 def rows_on_new_boxes(
-    rows: list[dict[str, Any]], boxes: list[list[int]]
+    rows: list[dict[str, Any]], boxes: list[list[int]], drop: Collection[int] = ()
 ) -> tuple[list[dict[str, Any]] | None, PanelMatch, dict[int, int]]:
     """Move a page's tag rows onto the boxes its segments have now.
 
     Args:
         rows: The page's rows, each on the box its panel had. They are not changed.
         boxes: The page's boxes as its segments file has them now.
+        drop: The numbers, by the rows' order, of panels that may go. A row named here is
+            left out if its panel is none of the new ones, and is not merged into another
+            (see `find_drop_problems` for what may be named).
 
     Returns:
         Three things. The rows in the new order, each with its panel's new box and
@@ -120,8 +126,12 @@ def rows_on_new_boxes(
     """
     old_boxes = [row["box"] for row in rows]
     match = match_panels(old_boxes, boxes)
-    merged_into = find_absorbing_panels(old_boxes, boxes, match)
-    if set(match.unmatched_old) - set(merged_into):
+    merged_into = {
+        old_at: new_at
+        for old_at, new_at in find_absorbing_panels(old_boxes, boxes, match).items()
+        if old_at + 1 not in drop
+    }
+    if {old_at for old_at in match.unmatched_old if old_at + 1 not in drop} - set(merged_into):
         return None, match, merged_into
 
     new_rows: list[dict[str, Any]] = [
@@ -138,8 +148,41 @@ def rows_on_new_boxes(
     return new_rows, match, merged_into
 
 
+def find_drop_problems(
+    rows: list[dict[str, Any]], boxes: list[list[int]], drop: Collection[int]
+) -> list[str]:
+    """Return why panels named to be dropped may not be, one line each.
+
+    A panel is dropped only when it is no longer on the page and nobody has said anything
+    about it. A wrong number is far more likely than a filler drawing somebody labelled.
+
+    Args:
+        rows: The page's rows, each on the box its panel had.
+        boxes: The page's boxes as its segments file has them now.
+        drop: The numbers of the panels to drop, by the rows' order.
+
+    Returns:
+        The reasons; empty if every one of them may be dropped.
+
+    """
+    match = match_panels([row["box"] for row in rows], boxes)
+    gone = {old_at + 1 for old_at in match.unmatched_old}
+    problems = []
+    for number in sorted(drop):
+        if not 1 <= number <= len(rows):
+            problems.append(f"panel {number} is not one of the {len(rows)} tagged")
+        elif number not in gone:
+            problems.append(f"panel {number} is still on the page")
+        elif labels := row_labels(rows[number - 1]):
+            problems.append(f"panel {number} has labels: {', '.join(labels)}")
+    return problems
+
+
 def describe_match(
-    rows: list[dict[str, Any]], match: PanelMatch, merged_into: dict[int, int] | None = None
+    rows: list[dict[str, Any]],
+    match: PanelMatch,
+    merged_into: dict[int, int] | None = None,
+    drop: Collection[int] = (),
 ) -> str:
     """Return how a page's panels were renumbered, old>new, for a person to check.
 
@@ -147,10 +190,12 @@ def describe_match(
         rows: The page's rows as they were.
         match: How the panels paired off.
         merged_into: The new panel each merged piece went into, by position.
+        drop: The numbers of the panels that were named to be dropped.
 
     Returns:
         One move per panel, such as ``1>1 new>2 2>3 4>part of 3 (labels: vase=yes)``.
-        An old panel that is nowhere on the page now moves to ``nothing``.
+        An old panel that is nowhere on the page now moves to ``nothing``, or is
+        ``dropped`` if it was named to be.
 
     """
     merged_into = merged_into or {}
@@ -160,7 +205,13 @@ def describe_match(
     ]
     leftover = [
         f"{rows[old_at]['index']}>"
-        + (f"part of {merged_into[old_at] + 1}" if old_at in merged_into else "nothing")
+        + (
+            f"part of {merged_into[old_at] + 1}"
+            if old_at in merged_into
+            else "dropped"
+            if old_at + 1 in drop
+            else "nothing"
+        )
         + (f" (labels: {', '.join(labels)})" if (labels := row_labels(rows[old_at])) else "")
         for old_at in match.unmatched_old
     ]

@@ -70,6 +70,9 @@ class TestGetPanelNumbers:
         numbers = _numbers([TOP, BOTTOM_L, BOTTOM_RIGHT], [TOP, BOTTOM_L])
 
         assert numbers.new_for_old == {1: 1, 2: 2}
+        assert numbers.gone == (3,)
+        # The last panel going changes no number, but a note may still name it.
+        assert not numbers.is_unchanged
 
     def test_a_gained_panel_alone_is_a_change(self) -> None:
         assert not PanelNumbers({1: 1, 2: 2}, gained=(3,)).is_unchanged

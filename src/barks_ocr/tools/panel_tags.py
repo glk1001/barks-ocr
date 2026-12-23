@@ -90,7 +90,7 @@ from loguru import logger
 from barks_ocr.cli_setup import get_comic_titles, init_logging
 from barks_ocr.utils.panel_crops import crop_page_panel
 from barks_ocr.utils.panel_renumber import get_panel_numbers
-from barks_ocr.utils.panel_renumber_files import renumber_page_ocr
+from barks_ocr.utils.panel_renumber_files import find_lettering_in_panels, renumber_page_ocr
 from barks_ocr.utils.panel_review import (
     DEFAULT_PORT,
     DEFAULT_REVIEW_LIMIT,
@@ -98,7 +98,12 @@ from barks_ocr.utils.panel_review import (
     ReviewSession,
     run_review,
 )
-from barks_ocr.utils.panel_tag_rows import SILHOUETTE, describe_match, rows_on_new_boxes
+from barks_ocr.utils.panel_tag_rows import (
+    SILHOUETTE,
+    describe_match,
+    find_drop_problems,
+    rows_on_new_boxes,
+)
 from barks_ocr.utils.typesafe_jev import JevClient, NoulAnswers
 
 APP_LOGGING_NAME = "ptag"
@@ -1541,6 +1546,20 @@ def tagged_pages(
     return [p for p in pages if p.fanta_page.isdigit() and int(p.fanta_page) in wanted]
 
 
+def _parse_drop_panels(drop_panels_str: str, page_count: int) -> frozenset[int]:
+    """Return the panel numbers of --drop-panels, which are of one page only."""
+    if not drop_panels_str:
+        return frozenset()
+    if page_count != 1:
+        msg = f"--drop-panels is for one page, and {page_count} were chosen: give its --page."
+        raise typer.BadParameter(msg)
+    try:
+        return frozenset(intspan(drop_panels_str))
+    except ValueError as exc:
+        msg = f'--drop-panels takes panel numbers, such as 8 or 7,8, not "{drop_panels_str}".'
+        raise typer.BadParameter(msg) from exc
+
+
 @app.command(help="Move tags onto the boxes of segments that were made again (a dry run).")
 def rebox(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
     volumes_str: VolumesArg = "",
@@ -1555,6 +1574,13 @@ def rebox(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
     ),
     pages_str: str = typer.Option(
         "", "--page", help="Only these pages of the volume, e.g. 76 or 24,62-64."
+    ),
+    drop_panels_str: str = typer.Option(
+        "",
+        "--drop-panels",
+        help="Panels of the one page given that are gone from it and whose rows are to go,"
+        " by their old numbers, e.g. 8: a drawing that is not part of the story. One with a"
+        " label or lettering is not dropped.",
     ),
     log_level_str: LogLevelArg = "INFO",
 ) -> None:
@@ -1575,7 +1601,9 @@ def rebox(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
         0,
     )
     written = 0
-    for page in tagged_pages(comics_database, tags_root, volumes_str, title_str, pages_str):
+    pages = tagged_pages(comics_database, tags_root, volumes_str, title_str, pages_str)
+    drop = _parse_drop_panels(drop_panels_str, len(pages))
+    for page in pages:
         name, tags_file, segments_file = page.name, page.tags_file, page.segments_file
         if not segments_file.is_file():
             print(f'{name}: no segments file "{segments_file}": left alone.')
@@ -1589,12 +1617,16 @@ def rebox(  # noqa: PLR0913 -- a typer command: one parameter per CLI option.
             counts["in step"] += 1
             continue
 
-        new_rows, match, merged_into = rows_on_new_boxes(rows, boxes)
+        new_rows, match, merged_into = rows_on_new_boxes(rows, boxes, drop)
         panels = f"{len(rows)} -> {len(boxes)} panels" if len(rows) != len(boxes) else "same panels"
-        moves = describe_match(rows, match, merged_into)
-        if new_rows is None:
+        moves = describe_match(rows, match, merged_into, drop)
+        problems = find_drop_problems(rows, boxes, drop) + find_lettering_in_panels(
+            comics_database, page.volume, page.fanta_page, drop
+        )
+        if new_rows is None or problems:
             counts["that lost a panel"] += 1
-            print(f"{name}: {panels}: {moves}: left alone, fix by hand.")
+            why = f"cannot drop: {'; '.join(problems)}" if problems else "fix by hand"
+            print(f"{name}: {panels}: {moves}: left alone, {why}.")
             continue
 
         if match.is_unchanged and not merged_into:

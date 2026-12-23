@@ -19,6 +19,7 @@ from barks_ocr.utils.panel_renumber import PanelNumbers
 from barks_ocr.utils.panel_renumber_files import (
     _renumber_notes,
     _renumber_other_pages_notes,
+    find_lettering_in_panels,
     get_ocr_page,
     renumber_page_ocr,
 )
@@ -82,6 +83,42 @@ class TestRenumberPageOcr:
 
         assert looked_up
         assert set(looked_up) == {(volume, page)}
+
+
+class TestFindLetteringInPanels:
+    @pytest.fixture
+    def looked_up(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, str]]:
+        """Stand in for the prelim files, one engine's of which is there."""
+        asked: list[tuple[int, str]] = []
+
+        def groups_file(_db: object, vol: int, fanta_page: str, ocr_type: OcrTypes) -> Path:
+            asked.append((vol, fanta_page))
+            return tmp_path / f"{ocr_type.value}.json"
+
+        monkeypatch.setattr(panel_renumber_files, "get_ocr_prelim_groups_json_file", groups_file)
+        groups = {
+            "0": {"panel_num": 7, "ai_text": "SALE!"},
+            "1": {"panel_num": 8, "ai_text": "THE\nEND"},
+            "2": {"panel_num": -1, "ai_text": "12"},
+        }
+        (tmp_path / "easyocr.json").write_text(json.dumps({"groups": groups}))
+        return asked
+
+    def test_a_one_pagers_lettering_is_looked_for_in_its_own_volume(
+        self, looked_up: list[tuple[int, str]]
+    ) -> None:
+        slot_volume, slot_page, volume, page = _a_one_pager()
+
+        found = find_lettering_in_panels(
+            cast("ComicsDatabase", None), slot_volume, slot_page, {8, 9}
+        )
+
+        assert found == ["panel 8 has lettering: group 1 ('THE END')"]
+        assert set(looked_up) == {(volume, page)}
+
+    def test_nothing_is_read_when_no_panel_is_named(self, looked_up: list[tuple[int, str]]) -> None:
+        assert find_lettering_in_panels(cast("ComicsDatabase", None), 4, "171", set()) == []
+        assert looked_up == []
 
 
 # Page 110's first two panels are now one.

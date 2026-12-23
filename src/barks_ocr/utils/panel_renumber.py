@@ -69,16 +69,20 @@ class PanelNumbers:
     Attributes:
         new_for_old: The number each old panel has now. A panel that is gone is not in it.
         gained: The numbers of the panels the page did not have before.
+        gone: The old numbers of the panels that are gone.
 
     """
 
     new_for_old: dict[int, int]
     gained: tuple[int, ...]
+    gone: tuple[int, ...] = ()
 
     @property
     def is_unchanged(self) -> bool:
-        """Return whether every panel kept its number and none was gained."""
-        return not self.gained and all(old == new for old, new in self.new_for_old.items())
+        """Return whether every panel kept its number and none was gained or is gone."""
+        return not (self.gained or self.gone) and all(
+            old == new for old, new in self.new_for_old.items()
+        )
 
 
 @dataclass(slots=True)
@@ -114,7 +118,8 @@ def get_panel_numbers(match: PanelMatch, merged_into: dict[int, int]) -> PanelNu
     }
     new_for_old |= {old_at + 1: new_at + 1 for old_at, new_at in merged_into.items()}
     gained = tuple(new_at + 1 for new_at, old_at in enumerate(match.old_for_new) if old_at is None)
-    return PanelNumbers(dict(sorted(new_for_old.items())), gained)
+    gone = tuple(old_at + 1 for old_at in match.unmatched_old if old_at not in merged_into)
+    return PanelNumbers(dict(sorted(new_for_old.items())), gained, gone)
 
 
 def _upright(text_box: Sequence[Sequence[float]]) -> tuple[float, float, float, float] | None:

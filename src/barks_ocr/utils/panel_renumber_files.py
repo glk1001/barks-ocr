@@ -13,6 +13,7 @@ writer of those files does.
 
 import json
 import shutil
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -152,6 +153,38 @@ def get_ocr_page(volume: int, fanta_page: str) -> tuple[int, str]:
     if (home_volume, home_page) == (volume, int(fanta_page)):
         return volume, fanta_page
     return home_volume, f"{home_page:03d}"
+
+
+def find_lettering_in_panels(
+    comics_database: ComicsDatabase, volume: int, fanta_page: str, panels: Collection[int]
+) -> list[str]:
+    """Return the OCR groups that are in any of a page's panels, one line each.
+
+    Args:
+        comics_database: The comics database, which knows where the prelim files are.
+        volume: The Fantagraphics volume the page's panel tags are kept under.
+        fanta_page: The page's number there (see `get_ocr_page`).
+        panels: The panels' numbers, as the groups have them.
+
+    Returns:
+        A line for each group, naming its panel; empty if none is in them.
+
+    """
+    found: list[str] = []
+    if not panels:
+        return found
+    volume, fanta_page = get_ocr_page(volume, fanta_page)
+    for ocr_type in OcrTypes:
+        file = get_ocr_prelim_groups_json_file(comics_database, volume, fanta_page, ocr_type)
+        if not file.is_file():
+            continue
+        groups = json.loads(file.read_text(encoding="utf-8")).get("groups", {})
+        for group_id, group in groups.items():
+            panel = int(group.get("panel_num", NO_PANEL))
+            if panel in panels:
+                text = " ".join(str(group.get("ai_text", "")).split())[:30]
+                found.append(f"panel {panel} has lettering: group {group_id} ({text!r})")
+    return found
 
 
 def _renumber_groups_file(  # noqa: PLR0913 -- one page's inputs, all distinct.

@@ -11,6 +11,7 @@ from barks_ocr.utils.panel_tag_rows import (
     describe_match,
     describe_out_of_step,
     describe_unlabelled_outlines,
+    find_drop_problems,
     row_labels,
     rows_on_new_boxes,
 )
@@ -127,6 +128,67 @@ class TestAPanelThatIsGone:
 
         assert new_rows is None
         assert merged_into == {3: 2}
+
+
+class TestAPanelNamedToBeDropped:
+    """A filler drawing in the space below a short gag: tagged as a panel, and not one."""
+
+    FILLER = [1000, 1600, 800, 600]  # noqa: RUF012
+
+    def test_its_row_goes_and_the_others_are_as_they_were(self) -> None:
+        rows = [_row(1, TOP_LEFT, car="yes"), _row(2, TOP_RIGHT), _row(3, self.FILLER)]
+
+        new_rows, match, merged_into = rows_on_new_boxes(rows, [TOP_LEFT, TOP_RIGHT], drop={3})
+
+        assert new_rows == rows[:2]
+        assert describe_match(rows, match, merged_into, {3}) == "1>1 2>2 3>dropped"
+        assert find_drop_problems(rows, [TOP_LEFT, TOP_RIGHT], {3}) == []
+
+    def test_the_ones_after_it_are_renumbered(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, self.FILLER), _row(3, TOP_RIGHT)]
+
+        new_rows, _, _ = rows_on_new_boxes(rows, [TOP_LEFT, TOP_RIGHT], drop={2})
+
+        assert new_rows == [rows[0], {**rows[2], "index": 2}]
+
+    def test_another_panel_that_is_gone_still_stops_the_page(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, TOP_RIGHT), _row(3, self.FILLER)]
+
+        new_rows, match, merged_into = rows_on_new_boxes(rows, [TOP_LEFT], drop={3})
+
+        assert new_rows is None
+        assert describe_match(rows, match, merged_into, {3}) == "1>1 2>nothing 3>dropped"
+
+    def test_it_is_not_merged_into_a_panel_whose_box_holds_it(self) -> None:
+        rows = _split_page(kept_labels={}, piece_labels={})
+
+        new_rows, _, merged_into = rows_on_new_boxes(
+            rows, [TOP_LEFT, TOP_RIGHT, BOTTOM_WHOLE], drop={4}
+        )
+
+        assert merged_into == {}
+        assert new_rows is not None
+        assert new_rows[2]["tags"] == rows[2]["tags"]  # Its scores are not cleared.
+
+    def test_a_panel_still_on_the_page_is_not_dropped(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, TOP_RIGHT), _row(3, self.FILLER)]
+
+        assert find_drop_problems(rows, [TOP_LEFT, TOP_RIGHT], {2, 3}) == [
+            "panel 2 is still on the page"
+        ]
+
+    def test_a_panel_somebody_labelled_is_not_dropped(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, self.FILLER, gun="no")]
+
+        assert find_drop_problems(rows, [TOP_LEFT], {2}) == ["panel 2 has labels: gun=no"]
+
+    def test_a_number_the_page_never_had_is_not_dropped(self) -> None:
+        rows = [_row(1, TOP_LEFT), _row(2, TOP_RIGHT)]
+
+        assert find_drop_problems(rows, [TOP_LEFT, TOP_RIGHT], {0, 9}) == [
+            "panel 0 is not one of the 2 tagged",
+            "panel 9 is not one of the 2 tagged",
+        ]
 
 
 class TestAPanelMadeWhole:
