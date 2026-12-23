@@ -1,7 +1,7 @@
 # ruff: noqa: E402
 import copy
 import json
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache, partial
@@ -39,6 +39,7 @@ from barks_ocr.utils.group_checks import (
     DISMISSABLE_PREDICATES,
     panels_with_no_groups,
 )
+from barks_ocr.utils.group_review import GroupReview, SpeakerChoice
 from barks_ocr.utils.page_group_ids import PageGroupIds
 from barks_ocr.utils.panel_frames import (
     Point,
@@ -51,19 +52,13 @@ from barks_ocr.utils.speech_font import register_speech_font
 from barks_ocr.utils.story_cast import story_characters
 from barks_ocr.utils.vision_schema import (
     CAP_COLOUR_KEY,
-    CAP_COLOUR_OPTIONS,
     CAP_COLOUR_WAS_KEY,
     DEFAULT_GROUP_STYLE,
-    GROUP_TYPE_OPTIONS,
     IDENTIFIED_BY_KEY,
-    IDENTIFIED_BY_OPTIONS,
-    NO_SPEAKER,
-    OTHER_PREFIX,
     REVIEWED_CONFIDENCE,
     SEEDED_KEYS,
     SPEAKER_CONFIDENCE_KEY,
     SPEAKER_KEY,
-    SPEAKER_OPTIONS,
     SPEAKER_REVIEW_NOTE_KEY,
     SPEAKER_REVIEWED_DATE_KEY,
     SPEAKER_REVIEWED_KEY,
@@ -77,16 +72,17 @@ from barks_ocr.utils.vision_schema import (
     VISION_ADDED_KEY,
     VISION_CORRECTED_TEXT_KEY,
     VISION_NOTE_KEY,
+    VISION_SPEAKER_ISSUE,
     VISION_TEXT_REVIEWED_DATE_KEY,
     VISION_TEXT_REVIEWED_KEY,
+    VISION_TYPE_ISSUE,
     normalize_speaker,
 )
 
 APP_LOGGING_NAME = "kpoe"
 
-# One column. Not narrower: in queue mode the bottom row's fixed-width buttons
-# need about 1,370 pixels between them.
-MAIN_WINDOW_WIDTH = 1400
+# The art, with the review panel beside it and never over it.
+MAIN_WINDOW_WIDTH = 1900
 MAIN_WINDOW_HEIGHT = 1330
 _MAIN_WINDOW_X, _MAIN_WINDOW_Y = get_centred_position_on_primary_monitor(
     MAIN_WINDOW_WIDTH, MAIN_WINDOW_HEIGHT
@@ -131,6 +127,8 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.textinput import TextInput as _TextInput
 from kivy.uix.widget import Widget
 
+from barks_ocr.tools.review_panel import ReviewPanel
+
 if not hasattr(_TextInput, "_kivy_patch_applied"):
     # Kivy 2.3.1 bug: TextInput._update_graphics_selection calls
     # canvas._remove_group() but Canvas (Cython) only exposes remove_group().
@@ -149,9 +147,11 @@ register_speech_font()
 EASY_OCR = "EasyOCR"
 MAX_NUM_PANELS = 8
 
+REVIEW_PANEL_WIDTH = 520
+
 # Height of a pane's text slot. Both the editable input and the rendered view
 # occupy it, so they swap without the column reflowing.
-TEXT_SLOT_HEIGHT = 350
+TEXT_SLOT_HEIGHT = 200
 
 # TextInput's own defaults, repeated so the rendered view can match them. A Label
 # has no background of its own and defaults to white text, so left alone it would
@@ -182,11 +182,6 @@ KEY_DOWN = 274
 KEY_RIGHT = 275
 KEY_LEFT = 276
 
-# Allowed values for a group's "type" field, shown in the bottom-bar radio row.
-# Defined in `vision_schema` so the radio row, `group_checks` and the vision
-# pass -- which now writes this field -- cannot drift apart.
-TYPE_OPTIONS: tuple[str, ...] = GROUP_TYPE_OPTIONS
-DEFAULT_TYPE = "dialogue"
 TITLE_PAGE_DEFAULT_TYPE = "title"
 TITLE_PAGE_ISSUE_TYPE = "title_page"
 # ocr_check's page-level "this page skips a panel" issue. Landing on one of
@@ -205,12 +200,6 @@ STAND_IN_NOTE = "ITS GROUP WAS DELETED - this is the one beside it"
 EASYOCR_ENGINE = "easyocr"
 # Only ever met in a queue file written while there were two engines.
 PADDLEOCR_ENGINE = "paddleocr"
-
-# Pseudo-options in the speaker popup: the free-text row, and "no cap visible".
-# Neither is a stored value — "other" becomes an OTHER_PREFIX name on save, and
-# CAP_COLOUR_NONE becomes a null cap_colour.
-SPEAKER_OTHER_OPTION = "other"
-CAP_COLOUR_NONE = "none"
 
 
 # ── Data classes ─────────────────────────────────────────────────────────────
@@ -918,6 +907,21 @@ class EditorPopup(Popup):
         self.open_popups.discard(self)
 
 
+def _make_button(
+    text: str, on_press: Callable[[], object], width: int | None = None, height: int | None = None
+) -> Button:
+    """Return a button that calls *on_press* with nothing, filling any size not given."""
+    button = Button(text=text)
+    if width is not None:
+        button.size_hint_x = None
+        button.width = width
+    if height is not None:
+        button.size_hint_y = None
+        button.height = height
+    button.bind(on_press=lambda _button: on_press())
+    return button
+
+
 # ── EditorApp ────────────────────────────────────────────────────────────────
 
 
@@ -963,6 +967,8 @@ class EditorApp(App):
         self._ids_on_disk = PageGroupIds({})
 
         self._info_label: Label | None = None
+        self._panel: ReviewPanel | None = None
+        self._main_button: Button | None = None
         self._decode_checkbox: CheckBox | None = None
         self._has_changes = False
 
@@ -1262,8 +1268,13 @@ class EditorApp(App):
 
         return widget
 
+    @property
+    def _has_unsaved_changes(self) -> bool:
+        """Whether leaving the page now would lose anything, the panel's picks included."""
+        return self._has_changes or (self._panel is not None and self._panel.is_changed)
+
     def on_request_close(self, *_args: object) -> bool:
-        if not self._has_changes:
+        if not self._has_unsaved_changes:
             return False
         self._show_exit_popup()
         return True  # prevent immediate close
@@ -1278,13 +1289,16 @@ class EditorApp(App):
     ) -> bool:
         """Global keyboard shortcuts.
 
-        Ctrl+Enter — Save & Next (queue mode) or Save (single mode).
+        Ctrl+Enter — What the main button says (queue mode) or Save (single mode).
         Ctrl+S     — Save without advancing.
-        Ctrl+K     — Confirm the speaker call as is and advance (queue mode).
+        Ctrl+K     — Confirm the speaker as shown, and advance (queue mode).
         Alt+Left   — Previous group on the page.
         Alt+Right  — Next group on the page.
         Alt+Up     — Back to the previous queue entry (queue mode).
         Alt+Down   — Skip to the next queue entry (queue mode).
+
+        A letter or digit on its own picks what the review panel shows it beside,
+        unless it is being typed into a text box. Escape leaves a text box.
 
         None of them acts while a popup is open: see `EditorPopup`.
         """
@@ -1296,9 +1310,9 @@ class EditorApp(App):
         action()
         return True
 
-    def _get_shortcut(self, key: int, modifier: list[str]) -> Callable[[], None] | None:
+    def _get_shortcut(self, key: int, modifier: list[str]) -> Callable[[], object] | None:
         """Return what a key does, or None if it is not a shortcut."""
-        shortcuts: dict[int, Callable[[], None]] = {}
+        shortcuts: dict[int, Callable[[], object]] = {}
         if "alt" in modifier:
             shortcuts = {
                 KEY_LEFT: lambda: self._handle_step(self._pane, -1),
@@ -1308,11 +1322,23 @@ class EditorApp(App):
                 shortcuts |= {KEY_UP: self._handle_back, KEY_DOWN: self._handle_skip}
         elif "ctrl" in modifier:
             save = partial(self._handle_save, renumber=True)
-            enter = partial(self._handle_save_and_next, renumber=True) if self._queue else save
-            shortcuts = {ord("s"): save, **dict.fromkeys(KEYS_ENTER, enter)}
-            if self._queue:
-                shortcuts[ord("k")] = self._handle_confirm_and_next
+            enter = self._handle_main if self._queue else save
+            shortcuts = {
+                ord("s"): save,
+                ord("k"): self._handle_confirm_speaker,
+                **dict.fromkeys(KEYS_ENTER, enter),
+            }
+        elif "shift" not in modifier and self._panel is not None and not self._is_typing:
+            return self._panel.pick_by_key(chr(key))
         return shortcuts.get(key)
+
+    @property
+    def _is_typing(self) -> bool:
+        """Whether a text box has the focus, so that a letter is only a letter."""
+        inputs = [self._pane.text_input, self._pane.panel_num_input]
+        if self._panel is not None:
+            inputs += self._panel.text_inputs
+        return any(box is not None and box.focus for box in inputs)
 
     def _show_exit_popup(self) -> None:
         self._show_confirm_popup(
@@ -1389,23 +1415,30 @@ class EditorApp(App):
             raise ValueError(msg)
         pane.group_id = group_id
         speech_group = pane.speech_groups[group_id]
-        pane.label = self._get_ocr_label(
-            pane.name,
-            group_id,
-            self._get_pane_type(pane),
-            self._get_pane_florence_ack(pane),
-            self._get_pane_speaker(pane),
-        )
+        pane.label = self._get_group_label(pane)
         # Always push the label to the StringProperty so the header updates even
         # when the text value doesn't change (Kivy skips dispatch for same values).
         self.edit_label = pane.label
         self.text_str = (
             show_codes(speech_group.raw_ai_text) if self._decode_on else speech_group.raw_ai_text
         )
+        self._show_text_from_top(pane)
         # Read from live JSON, not SpeechText — the dataclass is never updated after load,
         # so returning to a previously-edited group would restore the stale original value.
         panel_num = (pane.json_group(group_id) or {}).get("panel_num", speech_group.panel_num)
         self._set_panel_num(pane, panel_num)
+        self._load_review()
+
+    @staticmethod
+    def _show_text_from_top(pane: EnginePane) -> None:
+        """Scroll the text to its first line.
+
+        A TextInput scrolls to the end of any text it is given, by as much as its size
+        at the time calls for, and does not scroll back when it is made bigger.
+        """
+        if pane.text_input is not None:
+            pane.text_input.cursor = (0, 0)
+            pane.text_input.scroll_y = 0
 
     def _set_panel_num(self, pane: EnginePane, panel_num: int) -> None:
         """Update panel_num in the JSON dict and the panel_num input widget."""
@@ -1415,20 +1448,15 @@ class EditorApp(App):
         if pane.panel_num_input is not None:
             pane.panel_num_input.text = str(panel_num)
 
-    @staticmethod
-    def _get_ocr_label(
-        ocr_name: str, group_id: str, type_name: str, florence_ack: bool, speaker: str | None
-    ) -> str:
-        flor_state = "ack" if florence_ack else "-"
-        label = f"{ocr_name}: group_id: {group_id} ({type_name})  [flor: {flor_state}]"
-        # Only groups the vision pass has seen carry a speaker, so the tag is
-        # left off entirely rather than shown empty on the rest of the corpus.
-        if speaker:
-            label += f"  [spkr: {speaker}]"
+    def _get_group_label(self, pane: EnginePane) -> str:
+        """Return the header: which group this is, of how many on the page."""
+        group_ids = list(pane.speech_groups)
+        label = f"Group {pane.group_id}"
+        if pane.group_id in group_ids:
+            label += f"  ({group_ids.index(pane.group_id) + 1} of {len(group_ids)})"
+        if self._get_pane_florence_ack(pane):
+            label += "  [florence ack]"
         return label
-
-    def _get_pane_type(self, pane: EnginePane) -> str:
-        return (pane.json_group() or {}).get("type") or DEFAULT_TYPE
 
     @staticmethod
     def _get_pane_florence_ack(pane: EnginePane) -> bool:
@@ -1437,21 +1465,10 @@ class EditorApp(App):
             return False
         return FLORENCE_CHECK_ISSUE_TYPE in (group.get("acknowledged_issues") or [])
 
-    @staticmethod
-    def _get_pane_speaker(pane: EnginePane) -> str | None:
-        group = pane.json_group()
-        return None if group is None else group.get(SPEAKER_KEY)
-
     def _refresh_pane_labels(self) -> None:
         """Re-compute the pane's header label and push it to the label prop."""
         pane = self._pane
-        pane.label = self._get_ocr_label(
-            pane.name,
-            pane.group_id,
-            self._get_pane_type(pane),
-            self._get_pane_florence_ack(pane),
-            self._get_pane_speaker(pane),
-        )
+        pane.label = self._get_group_label(pane)
         self.edit_label = pane.label
 
     # ── info text ─────────────────────────────────────────────────────────────
@@ -1539,9 +1556,6 @@ class EditorApp(App):
     # ── widget construction ───────────────────────────────────────────────────
 
     def _create_editor_widget(self) -> BoxLayout:
-        # Build bottom first so self._decode_checkbox is set before the column reads it
-        bottom = self._get_bottom_layout()
-
         # Subtitle row — one line at the top of the window
         self._info_label = Label(
             text=self._get_editor_info(),
@@ -1558,21 +1572,100 @@ class EditorApp(App):
         )
         self._info_label.bind(size=self._info_label.setter("text_size"))
 
-        column = self._build_engine_column(self._pane)
-        # Fill the pane's text slot for the checkbox's initial state.
-        self._sync_text_widgets()
+        body = BoxLayout(spacing=10)
+        body.add_widget(self._build_art_column(self._pane))
+        body.add_widget(self._build_review_column(self._pane))
 
-        content = BoxLayout(orientation="vertical", spacing=18, padding=10)
+        content = BoxLayout(orientation="vertical", spacing=6, padding=10)
         content.add_widget(self._info_label)
-        content.add_widget(column)
-        content.add_widget(bottom)
+        content.add_widget(body)
         return content
 
-    def _build_engine_column(self, pane: EnginePane) -> BoxLayout:
-        """Build the column: header -> text input -> buttons -> canvas."""
-        col = BoxLayout(orientation="vertical", spacing=4)
+    def _build_art_column(self, pane: EnginePane) -> BoxLayout:
+        """Build the left column: the group's buttons, the art, and the page's buttons."""
+        group_row = BoxLayout(size_hint_y=None, height=36, spacing=6)
+        for text, handler in (
+            ("Prev (Alt+Left)", self._handle_prev),
+            ("Next (Alt+Right)", self._handle_next),
+            ("Select", self._show_speech_item_popup_for),
+            ("New Group", self._handle_new_group),
+            ("Mark OK", self._show_acknowledge_popup),
+            ("Delete", self._handle_delete),
+        ):
+            group_row.add_widget(_make_button(text, partial(handler, pane)))
 
-        # Header row: engine label (left) + panel_num input (right)
+        pane.canvas = BoundingBoxCanvas(
+            on_box_changed=lambda tb, p=pane: self._on_box_changed(p, tb),
+            on_group_clicked=lambda group_id, p=pane: self._select_group(p, group_id),
+            size_hint_y=1,
+        )
+
+        column = BoxLayout(orientation="vertical", spacing=6)
+        column.add_widget(group_row)
+        column.add_widget(pane.canvas)
+        column.add_widget(self._build_page_row())
+        return column
+
+    def _build_page_row(self) -> BoxLayout:
+        """Build the row under the art: Save, and the ways to move on without a verdict."""
+        row = BoxLayout(size_hint_y=None, height=44, spacing=10)
+        save = partial(self._handle_save, renumber=True)
+        row.add_widget(_make_button("Save (Ctrl+S)", save, width=150))
+        row.add_widget(Widget())  # spacer
+        if self._queue:
+            back = _make_button("Back (Alt+Up)", self._handle_back, width=150)
+            back.disabled = self.is_first_in_queue
+            self.bind(is_first_in_queue=back.setter("disabled"))
+            row.add_widget(back)
+            row.add_widget(_make_button("Skip (Alt+Down)", self._handle_skip, width=150))
+            progress = Label(
+                text=self.queue_progress_text,
+                size_hint_x=None,
+                width=100,
+                font_size="15sp",
+                bold=True,
+            )
+            self.bind(queue_progress_text=progress.setter("text"))
+            row.add_widget(progress)
+        return row
+
+    def _build_review_column(self, pane: EnginePane) -> BoxLayout:
+        """Build the right column: everything there is to decide about the group."""
+        # First, so that self._decode_checkbox is set before the text slot reads it.
+        code_row = BoxLayout(size_hint_y=None, height=32, spacing=6)
+        checkbox_layout, self._decode_checkbox = self._add_decode_checkbox()
+        code_row.add_widget(checkbox_layout)
+        # The only way to say "no" to a proposed text correction. Accepting one
+        # needs no button -- editing the text is the answer, and the queue reads
+        # it off the text itself -- but turning one down changes nothing on the
+        # group, so without this the correction is re-offered on every run
+        # forever.
+        code_row.add_widget(_make_button("Keep Text", self._keep_text_as_is, width=110))
+
+        self._panel = ReviewPanel(
+            on_change=self._refresh_main_button,
+            on_confirm_type=self._confirm_type,
+            on_confirm_speaker=self._confirm_speaker,
+        )
+        self._main_button = _make_button("", self._handle_main, height=56)
+        self._main_button.bold = True
+        self._main_button.background_color = (0.3, 0.9, 0.4, 1)
+
+        column = BoxLayout(
+            orientation="vertical", spacing=6, size_hint_x=None, width=REVIEW_PANEL_WIDTH
+        )
+        column.add_widget(self._build_header_row(pane))
+        column.add_widget(self._build_text_slot(pane))
+        column.add_widget(code_row)
+        column.add_widget(self._panel)
+        column.add_widget(self._main_button)
+        # Fill the pane's text slot for the checkbox's initial state.
+        self._sync_text_widgets()
+        self._load_review()
+        return column
+
+    def _build_header_row(self, pane: EnginePane) -> BoxLayout:
+        """Build the row that says which group this is, and which panel it is in."""
         header_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=28, spacing=6)
         label_widget = Label(
             text=self.edit_label,
@@ -1607,10 +1700,13 @@ class EditorApp(App):
         pane.panel_num_input.bind(text=self._update_panel_num_input_color)
         self._update_panel_num_input_color(pane.panel_num_input, str(initial_panel_num))
         header_row.add_widget(pane.panel_num_input)
-        col.add_widget(header_row)
+        return header_row
 
-        # Text slot: the editable input and the rendered view share this space, and
-        # `_sync_text_widgets()` swaps which of the two is in it.
+    def _build_text_slot(self, pane: EnginePane) -> BoxLayout:
+        """Build the space that the editable text and its rendered twin share.
+
+        `_sync_text_widgets()` swaps which of the two is in it.
+        """
         text_slot = BoxLayout(orientation="vertical", size_hint_y=None, height=TEXT_SLOT_HEIGHT)
 
         text_input = TextInput(
@@ -1624,6 +1720,8 @@ class EditorApp(App):
         self.bind(text_str=text_input.setter("text"))
         text_input.bind(text=self.setter("text_str"))
         text_input.bind(text=lambda inst, val, p=pane: self._on_text_changed(p, inst, val))
+
+        text_input.bind(size=lambda _inst, _size, p=pane: self._show_text_from_top(p))
 
         # Read-only rendered twin. Kivy's TextInput cannot render markup -- only
         # Label can -- so showing real bold means showing a different widget.
@@ -1671,116 +1769,7 @@ class EditorApp(App):
         self.bind(text_str=lambda _inst, _val, p=pane: self._on_pane_text_set(p))
 
         self.text_str = show_codes(self.text_str)
-        col.add_widget(text_slot)
-
-        # The current group's action buttons
-        btn_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=36, spacing=6)
-        for btn_text, handler in (
-            ("Prev (Alt+Left)", lambda _inst, p=pane: self._handle_prev(p)),
-            ("Next (Alt+Right)", lambda _inst, p=pane: self._handle_next(p)),
-            ("Select", lambda _inst, p=pane: self._show_speech_item_popup_for(p)),
-            ("New Group", lambda _inst, p=pane: self._handle_new_group(p)),
-            ("Mark OK", lambda _inst, p=pane: self._show_acknowledge_popup(p)),
-            ("Speaker", lambda _inst, p=pane: self._show_speaker_popup(p)),
-            ("Delete", lambda _inst, p=pane: self._handle_delete(p)),
-        ):
-            btn = Button(text=btn_text, size_hint_y=None, height=36)
-            btn.bind(on_press=handler)
-            btn_row.add_widget(btn)
-        col.add_widget(btn_row)
-
-        # Canvas below buttons
-        pane.canvas = BoundingBoxCanvas(
-            on_box_changed=lambda tb, p=pane: self._on_box_changed(p, tb),
-            on_group_clicked=lambda group_id, p=pane: self._select_group(p, group_id),
-            size_hint_y=1,
-        )
-        col.add_widget(pane.canvas)
-
-        return col
-
-    def _get_bottom_layout(self) -> BoxLayout:
-        # Single global bar: checkbox on the left, save/skip on the right
-        row = BoxLayout(orientation="horizontal", size_hint_y=None, height=44, spacing=10)
-
-        checkbox_layout, self._decode_checkbox = self._add_decode_checkbox()
-        checkbox_layout.size_hint_x = None
-        checkbox_layout.width = 140
-        row.add_widget(checkbox_layout)
-
-        row.add_widget(Widget())  # spacer
-
-        row.add_widget(self._get_save_button())
-
-        set_flor_btn = Button(
-            text="Set Flor", size_hint_x=None, width=110, size_hint_y=None, height=44
-        )
-        set_flor_btn.bind(on_press=lambda _: self._apply_florence_ack_to_current_group())
-        row.add_widget(set_flor_btn)
-
-        # The only way to say "no" to a proposed text correction. Accepting one
-        # needs no button -- editing the text is the answer, and the queue reads
-        # it off the text itself -- but turning one down changes nothing on the
-        # group, so without this the correction is re-offered on every run
-        # forever.
-        keep_text_btn = Button(
-            text="Keep Text", size_hint_x=None, width=110, size_hint_y=None, height=44
-        )
-        keep_text_btn.bind(on_press=lambda _: self._keep_text_as_is())
-        row.add_widget(keep_text_btn)
-
-        set_type_btn = Button(
-            text="Set Type", size_hint_x=None, width=110, size_hint_y=None, height=44
-        )
-        set_type_btn.bind(on_press=lambda _: self._show_type_popup())
-        row.add_widget(set_type_btn)
-
-        if not self._queue:
-            row.add_widget(self._get_save_exit_button())
-        else:
-            back_btn = Button(text="Back", size_hint_x=None, width=80, size_hint_y=None, height=44)
-            back_btn.bind(on_press=lambda _: self._handle_back())
-            back_btn.disabled = self.is_first_in_queue
-            self.bind(is_first_in_queue=back_btn.setter("disabled"))
-            row.add_widget(back_btn)
-
-            row.add_widget(self._get_save_next_queue_item_button())
-
-            # Beside Skip on purpose: they are the two ways to move on without
-            # changing the call, and the difference between them -- one records
-            # a verdict, the other records nothing -- is the whole point.
-            confirm_btn = Button(
-                text="Confirm (^K)", size_hint_x=None, width=130, size_hint_y=None, height=44
-            )
-            confirm_btn.bind(on_press=lambda _: self._handle_confirm_and_next())
-            row.add_widget(confirm_btn)
-
-            # The type equivalent, and the reason it exists: agreeing with a
-            # type changes no stored value, so the only way to record agreement
-            # was to open the Set Type popup, re-pick the value already selected
-            # and press two Saves. A whole 52-entry review was done that way and
-            # left nothing on disk. One press now stamps and advances.
-            confirm_type_btn = Button(
-                text="Confirm Type", size_hint_x=None, width=140, size_hint_y=None, height=44
-            )
-            confirm_type_btn.bind(on_press=lambda _: self._handle_confirm_type_and_next())
-            row.add_widget(confirm_type_btn)
-
-            skip_btn = Button(text="Skip", size_hint_x=None, width=90, size_hint_y=None, height=44)
-            skip_btn.bind(on_press=lambda _: self._handle_skip())
-            row.add_widget(skip_btn)
-
-            queue_label = Label(
-                text=self.queue_progress_text,
-                size_hint_x=None,
-                width=100,
-                font_size="15sp",
-                bold=True,
-            )
-            self.bind(queue_progress_text=queue_label.setter("text"))
-            row.add_widget(queue_label)
-
-        return row
+        return text_slot
 
     def _add_decode_checkbox(self) -> tuple[BoxLayout, CheckBox]:
         checkbox_layout = BoxLayout(orientation="horizontal", size_hint_y=None, height=30)
@@ -1887,87 +1876,139 @@ class EditorApp(App):
         self._refresh_pane_labels()
         logger.debug(f"florence-check acknowledged on group {self._pane.group_id}.")
 
-    def _show_type_popup(self) -> None:
-        """Show a popup with type radio buttons; on Save, apply to the current group.
+    # ── the review panel ──────────────────────────────────────────────────────
 
-        For 'title_page' queue entries the radio defaults to 'title'; otherwise
-        it reflects the current JSON value (falling back to 'dialogue').
-        Nothing is applied unless the user presses Save.
+    def _load_review(self) -> None:
+        """Show the current group in the review panel, dropping any picks made there."""
+        if self._panel is not None:
+            self._panel.load(self._pane.json_group() or {}, self._story_cast())
+            self._refresh_main_button()
+
+    def _commit_review(self) -> bool:
+        """Store the panel's picks on the current group, if there are any.
+
+        Called on the way out of a group, by a save or by going to another. Only what
+        was changed is stored, as storing a type or a speaker stamps it reviewed: a
+        group that was only looked at stays in the review queues.
+
+        Returns:
+            Whether the group can be left. If not, the panel says what is missing.
+
         """
-        if self._queue and self._queue[self._queue_index].issue_type == TITLE_PAGE_ISSUE_TYPE:
-            current = TITLE_PAGE_DEFAULT_TYPE
-        else:
-            current = (self._pane.json_group() or {}).get("type") or DEFAULT_TYPE
-        if current not in TYPE_OPTIONS:
-            current = DEFAULT_TYPE
+        if self._panel is None or not self._panel.is_changed:
+            return True
+        choice = self._panel.choice
+        has_new_speaker = self._panel.is_speaker_changed
+        if has_new_speaker and (problem := choice.speaker.get_problem()):
+            self._panel.show_error(problem)
+            return False
+        if self._panel.is_type_changed:
+            self._apply_type_to_current_group(choice.type_name)
+        if has_new_speaker:
+            self._apply_speaker(self._pane, choice.speaker)
+        self._load_review()
+        return True
 
-        radios: dict[str, CheckBox] = {}
+    def _confirm_type(self) -> None:
+        """Record the type shown as reviewed, whether or not it was changed first."""
+        if self._panel is not None:
+            type_name = self._panel.choice.type_name
+            if self._commit_review():
+                self._apply_type_to_current_group(type_name)
+                self._load_review()
 
-        content = BoxLayout(orientation="vertical", padding=10, spacing=8)
-        content.add_widget(
-            Label(
-                text="Set type — applies to the current group",
-                size_hint_y=None,
-                height=28,
-                bold=True,
-            )
-        )
+    def _confirm_speaker(self) -> bool:
+        """Record the speaker shown as reviewed; False, saying why, if it cannot be."""
+        if self._panel is None:
+            return False
+        if self._panel.is_speaker_changed:
+            return self._commit_review()
+        problem = self._confirm_speaker_as_is(self._pane)
+        if problem:
+            self._panel.show_error(problem)
+            return False
+        # Only the speaker's part is as stored. A type picked and not yet stored has to
+        # go on before the panel is loaded again.
+        if not self._commit_review():
+            return False
+        self._load_review()
+        return True
 
-        # What the grouper said before the pass overruled it. Without this the
-        # reviewer sees only the answer and not the disagreement, which is the
-        # whole thing a `vision-type` queue entry is asking them to adjudicate.
-        group = self._pane.json_group() or {}
-        if group.get(TYPE_WAS_KEY):
-            reviewed = " (already reviewed)" if group.get(TYPE_REVIEWED_KEY) else ""
-            content.add_widget(
-                Label(
-                    text=f"vision pass overruled: {group[TYPE_WAS_KEY]} -> "
-                    f"{group.get(TYPE_KEY)}{reviewed}",
-                    size_hint_y=None,
-                    height=24,
-                    font_size="12sp",
-                    color=(1, 0.65, 0.4, 1),
-                )
-            )
+    def _get_verdict(self) -> tuple[str, Callable[[], object]] | None:
+        """Return the answer the queue entry is waiting for, as a label and what gives it.
 
-        for type_name in TYPE_OPTIONS:
-            row = BoxLayout(orientation="horizontal", size_hint_y=None, height=34, spacing=8)
-            cb = CheckBox(
-                group="set_type_popup",
-                active=(type_name == current),
-                size_hint_x=None,
-                width=30,
-            )
-            radios[type_name] = cb
-            lbl = Label(text=type_name, halign="left", valign="middle")
-            lbl.bind(size=lbl.setter("text_size"))
-            row.add_widget(cb)
-            row.add_widget(lbl)
-            content.add_widget(row)
+        None if the entry wants no more than looking at and saving: the current group is
+        not the one it named, or a pick already made in the panel is the answer.
+        """
+        pane, panel = self._pane, self._panel
+        group = pane.json_group()
+        if not self._queue or panel is None or group is None:
+            return None
+        entry = self._queue[self._queue_index]
+        if str(entry.group_id) != pane.group_id:
+            return None
+        verdicts: dict[str, tuple[bool, str, Callable[[], object]]] = {
+            VISION_SPEAKER_ISSUE: (
+                bool(group.get(SPEAKER_KEY)) and not panel.is_speaker_changed,
+                "Confirm Speaker",
+                self._confirm_speaker,
+            ),
+            VISION_TYPE_ISSUE: (
+                bool(group.get(TYPE_WAS_KEY)) and not panel.is_type_changed,
+                "Confirm Type",
+                self._confirm_type,
+            ),
+            TITLE_PAGE_ISSUE_TYPE: (
+                group.get(TYPE_KEY) != TITLE_PAGE_DEFAULT_TYPE and not panel.is_type_changed,
+                f'Set Type to "{TITLE_PAGE_DEFAULT_TYPE}"',
+                partial(self._apply_type_to_current_group, TITLE_PAGE_DEFAULT_TYPE),
+            ),
+            FLORENCE_CHECK_ISSUE_TYPE: (
+                not self._get_pane_florence_ack(pane),
+                "Mark Florence OK",
+                self._apply_florence_ack_to_current_group,
+            ),
+        }
+        is_wanted, label, give = verdicts.get(entry.issue_type, (False, "", bool))
+        return (label, give) if is_wanted else None
 
-        button_layout = BoxLayout(spacing=10, size_hint_y=None, height=44)
-        popup = EditorPopup(
-            title="Set type",
-            content=content,
-            size_hint=(None, None),
-            size=(440, 360),
-            auto_dismiss=False,
-        )
+    def _refresh_main_button(self) -> None:
+        """Say on the main button what pressing it would do now."""
+        if self._main_button is None:
+            return
+        if not self._queue:
+            self._main_button.text = "Save & Exit"
+            return
+        verdict = self._get_verdict()
+        self._main_button.text = f"{verdict[0] if verdict else 'Save'} & Next  (Ctrl+Enter)"
 
-        def on_save(_inst: Button) -> None:
-            selected = next((t for t, c in radios.items() if c.active), None)
-            if selected is not None:
-                self._apply_type_to_current_group(selected)
-            popup.dismiss()
+    def _handle_main(self) -> None:
+        """Give the queue entry its answer, save, and go on; or, with no queue, save and exit."""
+        if not self._queue:
+            if self._handle_save(renumber=True):
+                self.stop()
+            return
+        self._commit_panel_nums()
+        # Agreeing with a call changes nothing but its review stamp, and renumbering
+        # rewrites ids across the page: too large a side effect for "this one is fine".
+        renumber = self._has_unsaved_changes
+        verdict = self._get_verdict()
+        if verdict is None:
+            renumber = True
+        elif verdict[1]() is False:
+            return
+        if self._handle_save(renumber=renumber):
+            self._advance_queue()
 
-        save_btn = Button(text="Save")
-        save_btn.bind(on_press=on_save)
-        cancel_btn = Button(text="Cancel")
-        cancel_btn.bind(on_press=lambda _: popup.dismiss())
-        button_layout.add_widget(save_btn)
-        button_layout.add_widget(cancel_btn)
-        content.add_widget(button_layout)
-        popup.open()
+    def _handle_confirm_speaker(self) -> None:
+        """Agree with the speaker shown and, in a queue, save and go on.
+
+        One key for the whole verdict, in any queue. At more than one action to say
+        "yes" the cheaper move is to skip, and a skip writes nothing: on disk it is
+        the same as a group nobody opened.
+        """
+        if self._confirm_speaker() and self._queue and self._handle_save():
+            self._advance_queue()
 
     # ── speech item popups ────────────────────────────────────────────────────
 
@@ -1986,6 +2027,8 @@ class EditorApp(App):
     def _select_group(self, pane: EnginePane, group_id: str) -> None:
         """Go to a group on the page, keeping any edits made to the one being left."""
         self._commit_panel_nums()
+        if not self._commit_review():
+            return
         self._set_group_id(pane, group_id)
         self._load_canvas_content(pane)
 
@@ -2020,42 +2063,25 @@ class EditorApp(App):
 
     # ── save / delete / navigation ────────────────────────────────────────────
 
-    def _get_save_button(self) -> Button:
-        btn = Button(text="Save", size_hint_x=None, width=100, size_hint_y=None, height=46)
-
-        def on_save(_instance: Button) -> None:
-            self._handle_save()
-            self._load_canvas_content(self._pane)
-
-        btn.bind(on_press=on_save)
-        return btn
-
-    def _get_save_exit_button(self) -> Button:
-        btn = Button(text="Save & Exit", size_hint_x=None, width=150, size_hint_y=None, height=46)
-
-        def on_save(_instance: Button) -> None:
-            self._handle_save(renumber=True)
-            self.stop()
-
-        btn.bind(on_press=on_save)
-        return btn
-
-    def _get_save_next_queue_item_button(self) -> Button:
-        btn = Button(text="Save & Next", size_hint_x=None, width=130, size_hint_y=None, height=46)
-        btn.bind(on_press=lambda _: self._handle_save_and_next(renumber=True))
-
-        return btn
-
     def _get_current_text(self) -> str:
         """Return the pane's current text, decoded."""
         text = self.text_str
         return read_codes(text) if self._decode_on else text
 
-    def _handle_save(self, *, renumber: bool = False) -> None:
-        """Save text, panel_num, and text_box changes to the page's prelim JSON file."""
+    def _handle_save(self, *, renumber: bool = False) -> bool:
+        """Save every change to the page to its prelim JSON file.
+
+        Returns:
+            Whether it was saved. It is not if the panel holds a speaker that cannot be
+            stored yet, and the panel then says why.
+
+        """
         self._commit_panel_nums()
+        if not self._commit_review():
+            return False
         self._save_pane(self._pane, renumber=renumber)
         self._has_changes = False
+        return True
 
     def _save_pane(self, pane: EnginePane, *, renumber: bool = False) -> None:
         """Sync in-memory edits to speech_page_json and write to disk.
@@ -2130,101 +2156,6 @@ class EditorApp(App):
             if moved.is_stand_in and not entry.note.startswith(STAND_IN_NOTE):
                 entry.note = f"{STAND_IN_NOTE}  {entry.note}".rstrip()
 
-    def _handle_save_and_next(self, *, renumber: bool = False) -> None:
-        self._handle_save(renumber=renumber)
-        self._advance_queue()
-
-    def _handle_confirm_and_next(self) -> None:
-        """Agree with the queued group's speaker call and move on, in one action.
-
-        The popup already offers **Confirm as is**, but a reviewer who can see at
-        a glance that a call is right still has to open it, click, and then
-        advance -- three actions to say "yes". At that price the cheaper move is
-        to skip, and a skip writes nothing: on disk it is indistinguishable from
-        a group nobody opened, which is the very thing ``speaker_reviewed``
-        exists to end. So the whole verdict is bound to one keystroke.
-
-        Deliberately does **not** renumber, unlike every other save path here.
-        Confirming means nothing about the group changes but the review flag, and
-        renumbering rewrites group ids across the page -- too large a side effect
-        to hang on "this one is fine".
-
-        Nothing is written and the queue does not advance when the group carries
-        no speaker to confirm, because silently stepping past it would look
-        exactly like success.
-        """
-        if not self._queue:
-            return
-        pane = self._pane
-        problem = self._confirm_speaker_as_is(pane)
-        if problem:
-            group = pane.json_group() or {}
-            if group.get(SPEAKER_KEY):
-                # The call is there, only its evidence is missing. Refusing into
-                # the log would leave the reviewer pressing a key that visibly
-                # does nothing, so open the popup they need instead: the reason
-                # shows in its error label and the tick boxes are right there.
-                logger.info(f"{pane.name} group {pane.group_id}: {problem} Opening the popup.")
-                self._show_speaker_popup(pane, problem)
-                return
-            logger.warning(
-                f"Not confirming {pane.name} group {pane.group_id}: {problem} Staying put."
-            )
-            return
-        logger.info(f"Confirmed {pane.name} group {pane.group_id} as is.")
-        self._handle_save()
-        self._advance_queue()
-
-    def _handle_confirm_type_and_next(self) -> None:
-        """Agree with the queued group's type call and move on, in one action.
-
-        The type counterpart of ``_handle_confirm_and_next``, and it exists for a
-        sharper version of the same reason. Agreeing with a type changed no
-        stored value at all, so recording agreement meant opening the Set Type
-        popup, re-picking the value already selected, pressing its Save and then
-        Save & Next -- four actions to say "yes". A 52-entry review was worked
-        that way on 2026-08-07 and left nothing on disk: clean tree, no backups,
-        every one of the 52 still queued afterwards.
-
-        Like the speaker confirm, this deliberately does **not** renumber. And it
-        stays put when the group carries no disputed type, because stepping
-        silently past would look exactly like success.
-        """
-        if not self._queue:
-            return
-        pane = self._pane
-        group = pane.json_group()
-        if group is None or not group.get(TYPE_WAS_KEY):
-            # Say so on screen, not only in the log. A corrections queue mixes
-            # `vision-text` and `vision-type` rows, and it is sorted by page, so
-            # it can perfectly well open on a text row -- where this button has
-            # nothing to confirm and correctly stays put. Logging that to a
-            # console nobody is looking at makes a working button look dead.
-            # `Keep Text` already pops up in the mirror-image case; match it.
-            logger.warning(
-                f"Nothing to confirm on {pane.name} group {pane.group_id}:"
-                " the vision pass did not overrule the type here. Staying put."
-            )
-            hint = (
-                "\nThis entry is a proposed text correction:\nedit the text to accept it,"
-                " or press Keep Text to reject it."
-                if group is not None and group.get(VISION_CORRECTED_TEXT_KEY)
-                else ""
-            )
-            self._show_confirm_popup(
-                "Confirm Type",
-                f"No overruled type on this group.{hint}",
-                on_confirm=lambda: None,
-                confirm_label="OK",
-                cancel_label=None,
-                size=(520, 240),
-            )
-            return
-        self._apply_type_to_current_group(group.get(TYPE_KEY) or DEFAULT_TYPE)
-        logger.info(f"Confirmed {pane.name} group {pane.group_id} type as is.")
-        self._handle_save()
-        self._advance_queue()
-
     def _handle_skip(self) -> None:
         self._discard_changes_then("Skip and discard them?", self._advance_queue)
 
@@ -2235,7 +2166,7 @@ class EditorApp(App):
 
     def _discard_changes_then(self, question: str, move: Callable[[], None]) -> None:
         """Make *move*, asking *question* first if there are unsaved changes to lose."""
-        if self._has_changes:
+        if self._has_unsaved_changes:
             self._show_confirm_popup(
                 title="Unsaved Changes",
                 message=f"You have unsaved changes.\n{question}",
@@ -2279,6 +2210,8 @@ class EditorApp(App):
         groups dict and the in-memory speech_groups dict so that positional
         ordering is preserved.
         """
+        if not self._commit_review():
+            return
         seed_id = target.group_id
         source_group = target.json_group()
         if source_group is None:
@@ -2517,332 +2450,20 @@ class EditorApp(App):
         content.add_widget(button_layout)
         popup.open()
 
-    # ── speaker popup ─────────────────────────────────────────────────────────
-
-    @staticmethod
-    def _vision_summary(group: dict) -> str:
-        """One line describing the vision pass's own call on this group."""
-        speaker = group.get(SPEAKER_KEY)
-        if not speaker:
-            return "vision pass: not run on this group"
-        confidence = group.get(SPEAKER_CONFIDENCE_KEY) or "?"
-        cap = group.get(CAP_COLOUR_KEY) or CAP_COLOUR_NONE
-        reviewed = " — reviewed" if group.get(SPEAKER_REVIEWED_KEY) else ""
-        return f"vision: {speaker} ({confidence}), cap {cap}{reviewed}"
-
-    @staticmethod
-    def _build_speaker_rows(
-        content: BoxLayout, current: str | None, story_cast: Iterable[str] = ()
-    ) -> tuple[dict, TextInput]:
-        """Add the roster radio rows to *content*; return the radios and free-text input.
-
-        ``story_cast`` gets a radio of its own, after the global roster and
-        before ``other:``. Without that a story-tagged name could not be picked at all: the
-        free-text box was the only route to it, and that box prepends the
-        prefix. Worse, a group ALREADY stored as such a name opened with no
-        radio ticked and an empty box, because the selection only matched the
-        global roster and the box was only filled for a prefixed value -- so the
-        popup misrepresented what was on disk.
-
-        The stored value is canonicalized before the match, so both
-        ``Goldie O'Gilt`` and a legacy ``other:Goldie O'Gilt`` tick her own
-        radio, while a genuine ``other:the doctor`` still lands in the box.
-
-        Args:
-            content: The popup body to add the rows to.
-            current: The speaker stored on the group, if any.
-            story_cast: The story's extra cast names from its database tags.
-
-        Returns:
-            ``(radios, free_text_input)``, the radios keyed by option name.
-
-        """
-        other_text = TextInput(multiline=False, font_size="14sp", size_hint_y=None, height=30)
-        cast = tuple(story_cast)
-        selected = (
-            normalize_speaker(current, cast) if isinstance(current, str) and current else current
-        )
-        if isinstance(selected, str) and selected.startswith(OTHER_PREFIX):
-            other_text.text = selected[len(OTHER_PREFIX) :].strip()
-            selected = SPEAKER_OTHER_OPTION
-
-        names = (*SPEAKER_OPTIONS, *cast, SPEAKER_OTHER_OPTION)
-        # 90 fits the longest roster name; a cast name can be twice that
-        # ("Bombie the Zombie"), and a clipped label is a mis-click waiting to
-        # happen. ~10px per character at this font size.
-        label_width = max(90, *(10 * len(name) for name in names))
-        radios: dict[str, CheckBox] = {}
-        for name in names:
-            row = BoxLayout(orientation="horizontal", size_hint_y=None, height=30, spacing=8)
-            cb = CheckBox(
-                group="speaker_popup", active=(name == selected), size_hint_x=None, width=30
-            )
-            radios[name] = cb
-            lbl = Label(
-                text=OTHER_PREFIX if name == SPEAKER_OTHER_OPTION else name,
-                halign="left",
-                valign="middle",
-                size_hint_x=None,
-                width=label_width,
-            )
-            lbl.bind(size=lbl.setter("text_size"))
-            row.add_widget(cb)
-            row.add_widget(lbl)
-            row.add_widget(other_text if name == SPEAKER_OTHER_OPTION else Widget())
-            content.add_widget(row)
-        return radios, other_text
-
-    @staticmethod
-    def _build_cap_colour_row(content: BoxLayout, current: str | None) -> dict:
-        """Add the cap-colour radio row to *content*; return its radios."""
-        row = BoxLayout(orientation="horizontal", size_hint_y=None, height=30, spacing=4)
-        row.add_widget(Label(text="cap:", size_hint_x=None, width=50, halign="left"))
-        radios: dict[str, CheckBox] = {}
-        for colour in (*CAP_COLOUR_OPTIONS, CAP_COLOUR_NONE):
-            cb = CheckBox(
-                group="cap_colour_popup",
-                active=(colour == (current or CAP_COLOUR_NONE)),
-                size_hint_x=None,
-                width=30,
-            )
-            radios[colour] = cb
-            lbl = Label(text=colour, size_hint_x=None, width=58, halign="left", valign="middle")
-            lbl.bind(size=lbl.setter("text_size"))
-            row.add_widget(cb)
-            row.add_widget(lbl)
-        content.add_widget(row)
-        return radios
-
-    @staticmethod
-    def _build_identified_by_rows(content: BoxLayout, current: list | None) -> dict:
-        """Add the evidence checkboxes to *content*; return them keyed by kind.
-
-        Independent checkboxes rather than radios: ``identified_by`` is a list,
-        because a real call usually rests on more than one thing -- a tail that
-        lands on a figure *and* the cap that figure wears.
-
-        Laid out four to a row to keep the popup's vertical budget for the
-        vision-note view, which is the only child that gives up space.
-        """
-        picked = set(current or ())
-        radios: dict[str, CheckBox] = {}
-        per_row = 4
-        for start in range(0, len(IDENTIFIED_BY_OPTIONS), per_row):
-            row = BoxLayout(orientation="horizontal", size_hint_y=None, height=30, spacing=2)
-            row.add_widget(
-                Label(
-                    text="by:" if start == 0 else "",
-                    size_hint_x=None,
-                    width=50,
-                    halign="left",
-                )
-            )
-            for kind in IDENTIFIED_BY_OPTIONS[start : start + per_row]:
-                cb = CheckBox(active=(kind in picked), size_hint_x=None, width=28)
-                radios[kind] = cb
-                lbl = Label(
-                    text=kind,
-                    size_hint_x=None,
-                    width=92,
-                    halign="left",
-                    valign="middle",
-                    font_size="12sp",
-                )
-                lbl.bind(size=lbl.setter("text_size"))
-                row.add_widget(cb)
-                row.add_widget(lbl)
-            content.add_widget(row)
-        return radios
-
-    @staticmethod
-    def _build_vision_note_view(note: str, *, superseded: bool = False) -> ScrollView:
-        """Return a scrollable, read-only view of the vision pass's reasoning.
-
-        When the call has since been corrected the note is the *losing* argument
-        and is marked as such. It is kept rather than edited -- it is the
-        evidence of how the pass went wrong, which is what the write-up's
-        findings are made of -- but shown unmarked it reads as authoritative on a
-        group whose data now says otherwise.
-        """
-        prefix = (
-            "[SUPERSEDED — this describes the call a review replaced]\n\n" if superseded else ""
-        )
-        note_label = Label(
-            text=(prefix + note) if note else "(no vision note)",
-            font_size="13sp",
-            halign="left",
-            valign="top",
-            color=(1, 0.65, 0.4, 1) if superseded else (0.75, 0.75, 0.75, 1),
-            size_hint_y=None,
-        )
-        note_label.bind(width=lambda inst, w: setattr(inst, "text_size", (w, None)))
-        note_label.bind(texture_size=lambda inst, ts: setattr(inst, "height", ts[1]))
-        scroll = ScrollView(size_hint_y=1)
-        scroll.add_widget(note_label)
-        return scroll
-
-    @staticmethod
-    def _build_review_note_input(content: BoxLayout, current: str | None) -> TextInput:
-        """Add the reviewer's note box to *content* and return it."""
-        note = TextInput(
-            text=current or "",
-            hint_text="why (optional) — kept beside the pass's note, never over it",
-            multiline=True,
-            size_hint_y=None,
-            height=54,
-            font_size="13sp",
-        )
-        content.add_widget(note)
-        return note
-
-    def _show_speaker_popup(self, pane: EnginePane, notice: str = "") -> None:
-        """Review the vision pass's speaker attribution on the current group.
-
-        The model's own call and reasoning are shown read-only; saving records
-        the human's answer. Nothing is written unless a roster entry is picked,
-        so opening the popup on a group the vision pass never saw and pressing
-        Save is a no-op.
-
-        **Confirm as is** covers the other outcome: agreeing with the call.
-        Without it a confirmation is indistinguishable on disk from never having
-        opened the group, which is why *Sheriff of Bullet Valley*'s 13
-        confirmations rest on the reviewer's report rather than on the data.
-
-        Args:
-            pane: The engine pane whose current group is being reviewed.
-            notice: Pre-filled text for the popup's error label, used when the
-                popup was opened *because* something was refused -- the
-                one-keystroke queue confirm hands its reason across, so the
-                reviewer sees why the popup appeared instead of an empty box.
-
-        """
-        group = pane.json_group()
-        if group is None:
-            logger.warning(f"Group {pane.group_id} not found for speaker popup.")
-            return
-
-        content = BoxLayout(orientation="vertical", padding=10, spacing=6)
-        content.add_widget(
-            Label(
-                text=f"Speaker — {pane.name} group {pane.group_id}",
-                size_hint_y=None,
-                height=28,
-                bold=True,
-            )
-        )
-        story_cast = self._story_cast()
-        radios, other_text = self._build_speaker_rows(content, group.get(SPEAKER_KEY), story_cast)
-        cap_radios = self._build_cap_colour_row(content, group.get(CAP_COLOUR_KEY))
-        evidence = self._build_identified_by_rows(content, group.get(IDENTIFIED_BY_KEY))
-
-        summary = Label(
-            text=self._vision_summary(group),
-            size_hint_y=None,
-            height=24,
-            font_size="13sp",
-            color=(1, 1, 0, 1),
-            halign="left",
-            valign="middle",
-        )
-        summary.bind(size=summary.setter("text_size"))
-        content.add_widget(summary)
-        content.add_widget(
-            self._build_vision_note_view(
-                (group.get(VISION_NOTE_KEY) or "").strip(),
-                superseded=bool(group.get(SPEAKER_WAS_KEY)),
-            )
-        )
-
-        review_note = self._build_review_note_input(content, group.get(SPEAKER_REVIEW_NOTE_KEY))
-
-        # Seeded when the popup was opened *because* something was refused, so
-        # the reviewer sees why it appeared rather than an empty box.
-        error_label = Label(
-            text=notice, size_hint_y=None, height=22, font_size="13sp", color=(1, 0.4, 0.4, 1)
-        )
-        content.add_widget(error_label)
-
-        button_layout = BoxLayout(spacing=10, size_hint_y=None, height=44)
-        popup = EditorPopup(
-            title="Speaker",
-            content=content,
-            size_hint=(None, None),
-            # Tall enough that the roster rows do not squeeze the vision-note
-            # view, which is the only child that gives up space (size_hint_y=1).
-            # Every roster entry added costs 36px here (row plus spacing), and
-            # the two identified_by rows cost 72px between them -- so the
-            # story's own cast, which gets a row each, is paid for the same way.
-            # The corpus tops out at four (Voodoo Hoodoo), most titles have none.
-            size=(560, 1020 + 36 * len(story_cast)),
-            auto_dismiss=False,
-        )
-
-        def on_save(_inst: Button) -> None:
-            speaker, error_label.text = self._chosen_speaker(radios, other_text)
-            if error_label.text:
-                return
-            if not speaker:
-                popup.dismiss()
-                return
-            cap = next((c for c, cb in cap_radios.items() if cb.active), CAP_COLOUR_NONE)
-            error_label.text = self._apply_speaker(
-                pane,
-                speaker,
-                None if cap == CAP_COLOUR_NONE else cap,
-                [k for k, cb in evidence.items() if cb.active],
-                review_note.text.strip(),
-            )
-            if error_label.text:
-                return
-            popup.dismiss()
-
-        def on_confirm(_inst: Button) -> None:
-            if not group.get(SPEAKER_KEY):
-                error_label.text = "Nothing to confirm — the vision pass never set a speaker here."
-                return
-            if self._speaker_widgets_differ(
-                group, radios, other_text, cap_radios, self._story_cast()
-            ):
-                error_label.text = "Selection changed — press Save to record it."
-                return
-            # Evidence is deliberately NOT part of "as is". `speaker` and
-            # `cap_colour` are the call, and confirming means those are right;
-            # `identified_by` says what the call rested on, which does not
-            # contradict it. Every group annotated before this field existed has
-            # none, so letting a confirmation record it is the only way to
-            # backfill the evidence for the population most in need of it.
-            ticked = [k for k, cb in evidence.items() if cb.active]
-            # The guard lives in _confirm_speaker_as_is so that every caller gets
-            # it; the popup just shows whatever reason comes back.
-            error_label.text = self._confirm_speaker_as_is(pane, ticked, review_note.text.strip())
-            if error_label.text:
-                return
-            popup.dismiss()
-
-        save_btn = Button(text="Save")
-        save_btn.bind(on_press=on_save)
-        confirm_btn = Button(text="Confirm as is")
-        confirm_btn.bind(on_press=on_confirm)
-        cancel_btn = Button(text="Cancel")
-        cancel_btn.bind(on_press=lambda _: popup.dismiss())
-        button_layout.add_widget(save_btn)
-        button_layout.add_widget(confirm_btn)
-        button_layout.add_widget(cancel_btn)
-        content.add_widget(button_layout)
-        popup.open()
+    # ── speaker ───────────────────────────────────────────────────────────────
 
     def _story_cast(self) -> frozenset[str]:
         """Return the current story's extra cast names, cached per title.
 
-        Each name gets a radio of its own after the global roster (see
-        ``_build_speaker_rows``), and the cast is also handed to
+        Each name gets a button of its own after the global roster in the review
+        panel, and the cast is also handed to
         ``normalize_speaker``: a story-tagged name like ``Goldie O'Gilt`` typed
         into the free-text box has ``other:`` prepended, and that is what unwraps
         it again, the same way a typed ``other:Donald`` is unwrapped. Without it
         one story ends up with two speakers for one character, which is what
         happened on Back to the Klondike 073 g1.
 
-        A character the story is NOT tagged with has no radio and stays behind
+        A character the story is NOT tagged with has no button and stays behind
         ``other:`` -- the ``untagged cast`` row of ``volume_audit.py`` lists
         those, and the fix is the tag, in the reader's ``barks_tags_data.py``.
         """
@@ -2855,14 +2476,7 @@ class EditorApp(App):
             self._story_casts[title] = cached
         return cached
 
-    def _apply_speaker(
-        self,
-        pane: EnginePane,
-        speaker: str,
-        cap_colour: str | None,
-        identified_by: list[str] | None = None,
-        review_note: str = "",
-    ) -> str:
+    def _apply_speaker(self, pane: EnginePane, choice: SpeakerChoice) -> None:
         """Write a reviewed speaker attribution to this pane's current group.
 
         ``speaker_confidence`` becomes ``high`` — a human has now looked at the
@@ -2891,15 +2505,11 @@ class EditorApp(App):
         """
         group = pane.json_group()
         if group is None:
-            return ""
-        problem = self._evidence_error(
-            group, normalize_speaker(speaker, self._story_cast()), identified_by
-        )
-        if problem:
-            return problem
+            return
+        cap_colour = choice.cap_colour
         # Canonicalize before storing: the free-text box can produce doubled
         # spaces, and a roster name typed behind "other:" is just that name.
-        speaker = normalize_speaker(speaker, self._story_cast())
+        speaker = normalize_speaker(choice.speaker, self._story_cast())
         was_speaker = group.get(SPEAKER_KEY)
         was_cap = group.get(CAP_COLOUR_KEY)
         # Only on a real change, and only the first time: a second edit of an
@@ -2942,113 +2552,22 @@ class EditorApp(App):
             del group[SPEAKER_WAS_KEY]
         if CAP_COLOUR_WAS_KEY in group and group[CAP_COLOUR_WAS_KEY] == group[CAP_COLOUR_KEY]:
             del group[CAP_COLOUR_WAS_KEY]
-        if identified_by:
-            group[IDENTIFIED_BY_KEY] = identified_by
-        if review_note:
-            group[SPEAKER_REVIEW_NOTE_KEY] = review_note
+        # What the panel shows is what is stored, so one that has been emptied goes.
+        for key, value in (
+            (IDENTIFIED_BY_KEY, list(choice.identified_by)),
+            (SPEAKER_REVIEW_NOTE_KEY, choice.note),
+        ):
+            if value:
+                group[key] = value
+            else:
+                group.pop(key, None)
         self._has_changes = True
         self._refresh_pane_labels()
         logger.debug(
             f'{pane.name} group {pane.group_id}: speaker set to "{speaker}" (cap {cap_colour}).'
         )
-        return ""
 
-    @staticmethod
-    def _chosen_speaker(radios: dict, other_text: TextInput) -> tuple[str, str]:
-        """Resolve the popup's speaker selection into a stored speaker value.
-
-        Args:
-            radios: The roster radio buttons, keyed by option name.
-            other_text: The free-text input beside the ``other:`` row.
-
-        Returns:
-            ``(speaker, error)``. Both empty means nothing was picked, which is
-            not a mistake -- the caller closes the popup.
-
-        """
-        selected = next((n for n, c in radios.items() if c.active), None)
-        if selected is None:
-            return "", ""
-        if selected != SPEAKER_OTHER_OPTION:
-            return selected, ""
-        free_text = other_text.text.strip()
-        if not free_text:
-            return "", f'Type a name for "{OTHER_PREFIX}", or pick a roster entry.'
-        return OTHER_PREFIX + free_text, ""
-
-    @staticmethod
-    def _evidence_error(group: dict, speaker: str, ticked: list[str] | None) -> str:
-        """Return why this call cannot be stored yet, or "" if it can.
-
-        The editor is where a review is entered and ``vision_apply`` is where it
-        is validated, and the two disagreed: apply refuses a group whose speaker
-        is anything but ``none`` and which carries no ``identified_by``, while
-        the editor stamped ``speaker_reviewed`` regardless. A group could
-        therefore be walked through review, marked reviewed, drop out of every
-        ``--unreviewed`` queue, and still be rejected on the next apply -- which
-        is what happened to all three groups added to *The Pixilated Parrot*.
-
-        Ticking nothing on a group that already carries evidence is fine: the
-        stored value stands, and a confirmation is not obliged to restate it.
-
-        Args:
-            group: The stored group being reviewed.
-            speaker: The speaker about to be written.
-            ticked: Evidence kinds ticked in the popup, if any.
-
-        Returns:
-            The message to show the reviewer, or "" when the write may proceed.
-
-        """
-        if speaker == NO_SPEAKER or ticked or group.get(IDENTIFIED_BY_KEY):
-            return ""
-        return f'"{speaker}" has no identified_by — tick what the call rests on.'
-
-    @staticmethod
-    def _speaker_widgets_differ(
-        group: dict,
-        radios: dict,
-        other_text: TextInput,
-        cap_radios: dict,
-        story_cast: frozenset[str] = frozenset(),
-    ) -> bool:
-        """Return whether the popup's selection has moved off the stored call.
-
-        "Confirm as is" means what is on disk, so an edited selection has to be
-        refused rather than silently thrown away: a reviewer who retyped a name
-        and then pressed the wrong button would otherwise record a confirmation
-        of the value they had just replaced.
-
-        Args:
-            group: The stored group dict being reviewed.
-            radios: The roster radio buttons, keyed by option name.
-            other_text: The free-text input beside the ``other:`` row.
-            cap_radios: The cap-colour radio buttons, keyed by colour.
-            story_cast: The story's extra cast names, so a story-tagged name
-                typed into the free-text box compares equal to the same name
-                stored bare.
-
-        Returns:
-            ``True`` if the widgets no longer show what is stored.
-
-        """
-        picked = next((name for name, cb in radios.items() if cb.active), None)
-        if picked == SPEAKER_OTHER_OPTION:
-            picked = OTHER_PREFIX + other_text.text.strip()
-        # A cleared free-text box is not a rename, just an empty box.
-        if picked is not None and picked != OTHER_PREFIX:
-            stored = group.get(SPEAKER_KEY) or ""
-            if normalize_speaker(picked, story_cast) != normalize_speaker(stored, story_cast):
-                return True
-        picked_cap = next((c for c, cb in cap_radios.items() if cb.active), CAP_COLOUR_NONE)
-        return picked_cap != (group.get(CAP_COLOUR_KEY) or CAP_COLOUR_NONE)
-
-    def _confirm_speaker_as_is(
-        self,
-        pane: EnginePane,
-        identified_by: list[str] | None = None,
-        review_note: str = "",
-    ) -> str:
+    def _confirm_speaker_as_is(self, pane: EnginePane) -> str:
         """Stamp this group's existing speaker call as human-reviewed, unchanged.
 
         ``speaker`` and ``cap_colour`` are left exactly as the vision pass wrote
@@ -3062,33 +2581,20 @@ class EditorApp(App):
         population that was low-confidence *before* review still survives in the
         ``--queue-speakers`` file, so the error rate stays measurable.
 
+        The evidence guard is here, and not only where picks are stored, because a
+        group with no evidence can be confirmed without picking anything.
+
         Args:
             pane: The engine pane whose current group is being confirmed.
-            identified_by: Evidence kinds ticked in the popup, recorded even on a
-                confirmation. Saying what a call rested on does not contradict
-                agreeing with it, and every group annotated before that field
-                existed has none -- so this is the only way to backfill the
-                evidence for the population that most needs it.
-            review_note: The reviewer's own reasoning, recorded on a confirmation
-                as readily as on a correction: agreeing with a call for a stated
-                reason is worth more than agreeing silently.
-
-        The evidence guard lives HERE rather than at the call sites, because one
-        of those is `_handle_confirm_and_next` -- the one-keystroke queue
-        confirm, which opens no popup and so passes no ``identified_by`` at all.
-        Guarding only the popup left the fast path, which is the one a reviewer
-        working a queue actually uses, still able to stamp a review that records
-        nothing. A group with no stored evidence now cannot be confirmed by
-        keystroke: it has to be opened and the evidence ticked.
 
         Returns:
             "" when the call was stamped, otherwise why it was not.
 
         """
         group = pane.json_group()
-        if group is None or not group.get(SPEAKER_KEY):
-            return "the vision pass set no speaker here."
-        problem = self._evidence_error(group, group.get(SPEAKER_KEY, ""), identified_by)
+        if group is None:
+            return "There is no group here."
+        problem = GroupReview.from_group(group, self._story_cast()).speaker.get_problem()
         if problem:
             return problem
         group[SPEAKER_CONFIDENCE_KEY] = REVIEWED_CONFIDENCE
@@ -3097,10 +2603,6 @@ class EditorApp(App):
         # reviewed group is what marks this as a confirmation rather than a
         # correction, which is what makes the error rate readable off disk.
         group[SPEAKER_REVIEWED_DATE_KEY] = _today()
-        if identified_by:
-            group[IDENTIFIED_BY_KEY] = identified_by
-        if review_note:
-            group[SPEAKER_REVIEW_NOTE_KEY] = review_note
         self._has_changes = True
         self._refresh_pane_labels()
         logger.debug(

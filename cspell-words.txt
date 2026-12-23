@@ -68,6 +68,7 @@ gemr
 genai
 getbbox
 getchannel
+gridlayout
 getrgb
 gttl
 halign
