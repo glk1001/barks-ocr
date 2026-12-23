@@ -45,10 +45,12 @@ much they share (``comic_utils.panel_segmentation.match_panels``). It only repor
 A page that gained a panel, or whose panels are read in another order, has its rows
 renumbered, and that is written only with ``--renumber`` as well, because the page's OCR
 groups and page capture name its panels by number and are renumbered in the same step
-(``barks_ocr.utils.panel_renumber``). It has to be the same step: the tags' rows are what
-still hold the old boxes, and once they are moved nothing says which panel was which. A
-note in a capture that may be about a new panel is listed for a person to read. A page
-that lost a panel is never written, as the row has nowhere to go.
+(``barks_ocr.utils.panel_renumber``). So are the panels that vision notes name in their
+words, on that page and on the volume's others (``barks_ocr.utils.panel_note_refs``). It
+has to be the same step: the tags' rows are what still hold the old boxes, and once they
+are moved nothing says which panel was which. A note in a capture that may be about a new
+panel is listed for a person to read. A page that lost a panel is never written, as the row
+has nowhere to go.
 
 A leftover row is usually not a lost panel but a piece of one: a panel the segmenter split in
 two, which a bounds override has since made whole. Its row is merged into the whole

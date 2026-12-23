@@ -1,10 +1,14 @@
 """Apply a page's panel renumbering to its OCR groups and page capture on disk.
 
 The rules are in ``barks_ocr.utils.panel_renumber``; this finds the files, changes them
-and says what it did. A one-pager's panel tags are kept under its page in the "All
-One-Pagers" collection and its OCR under its page in its own volume, so a collection page
-is renumbered in its own volume's OCR. Each file is copied into the prelim backup tree before it is
-written, as every other writer of those files does.
+and says what it did. The words of the notes that name a renumbered panel are changed with
+them (``barks_ocr.utils.panel_note_refs``): the page's own vision notes, and those of the
+volume's other pages that name this one, as in "the same hat as on 110 p4".
+
+A one-pager's panel tags are kept under its page in the "All One-Pagers" collection and its
+OCR under its page in its own volume, so a collection page is renumbered in its own volume's
+OCR. Each file is copied into the prelim backup tree before it is written, as every other
+writer of those files does.
 """
 
 import json
@@ -25,7 +29,9 @@ from barks_fantagraphics.speech_groupers import (
 )
 from comic_utils.panel_segmentation import RawPanel, get_panel_outlines
 
+from barks_ocr.utils.panel_note_refs import RenumberedPage, get_renumbered_page, renumber_note
 from barks_ocr.utils.panel_renumber import (
+    NO_PANEL,
     PanelNumbers,
     Renumbering,
     renumber_capture,
@@ -33,6 +39,8 @@ from barks_ocr.utils.panel_renumber import (
 )
 
 CAPTURE_FILE_SUFFIX = "-page-capture.json"
+GROUPS_FILE_SUFFIX = "-gemini-prelim-groups.json"
+VISION_NOTE_KEY = "vision_note"
 
 
 def _backup(file: Path) -> None:
@@ -50,6 +58,77 @@ def _lines(what: str, result: Renumbering, *, written: bool) -> list[str]:
     return [f"{what}: {change}{how}" for change in result.changes] + [
         f"{what}: TO CHECK: {question}" for question in result.to_review
     ]
+
+
+def _renumber_notes(
+    groups: dict[str, dict[str, Any]],
+    renumbered: RenumberedPage,
+    old_panel_of: dict[str, int] | None,
+) -> Renumbering:
+    """Give the panels that groups' vision notes name their new numbers.
+
+    Args:
+        groups: A page's groups by id, changed in place.
+        renumbered: The page whose panels were renumbered.
+        old_panel_of: The panel each group was in, if the groups are that page's own and
+            have been given their new panels, or None for another page's groups.
+
+    Returns:
+        What changed, and what a person has to read.
+
+    """
+    result = Renumbering()
+    for group_id, group in groups.items():
+        note = group.get(VISION_NOTE_KEY)
+        if not isinstance(note, str):
+            continue
+        own_panel = None
+        if old_panel_of is not None and old_panel_of[group_id] in renumbered.numbers.new_for_old:
+            own_panel = (old_panel_of[group_id], int(group["panel_num"]))
+        change = renumber_note(
+            note, renumbered, is_own_page=old_panel_of is not None, own_panel=own_panel
+        )
+        group[VISION_NOTE_KEY] = change.text
+        result.changes += [f"group {group_id}'s note: {what}" for what in change.changes]
+        result.to_review += [f"group {group_id}'s note: {what}" for what in change.to_review]
+    return result
+
+
+def _renumber_other_pages_notes(
+    prelim_dir: Path, renumbered: RenumberedPage, *, write: bool
+) -> list[str]:
+    """Change the notes of a volume's other pages that name a renumbered page's panels.
+
+    Args:
+        prelim_dir: The volume's prelim folder.
+        renumbered: The page whose panels were renumbered.
+        write: Whether to write the files, or only say what would change.
+
+    Returns:
+        What to print.
+
+    """
+    lines: list[str] = []
+    for file in sorted(prelim_dir.glob(f"*{GROUPS_FILE_SUFFIX}")):
+        if file.name.startswith(f"{renumbered.page}-"):
+            continue
+        text = file.read_text(encoding="utf-8")
+        if renumbered.page not in text:
+            continue
+
+        page_json = json.loads(text)
+        is_as_written = json.dumps(page_json, indent=4) == text
+        result = _renumber_notes(page_json.get("groups", {}), renumbered, None)
+        what = f"page {file.name.removesuffix(GROUPS_FILE_SUFFIX)}"
+        if result.changes and not is_as_written:
+            # Writing it would reformat the whole file for the sake of one number.
+            result.to_review += [f"{change}: not in the usual format" for change in result.changes]
+            result.changes.clear()
+        if result.changes and write:
+            _backup(file)
+            file.write_text(json.dumps(page_json, indent=4), encoding="utf-8")
+        lines += _lines(what, result, written=write)
+    return lines
 
 
 def get_ocr_page(volume: int, fanta_page: str) -> tuple[int, str]:
@@ -80,7 +159,7 @@ def _renumber_groups_file(  # noqa: PLR0913 -- one page's inputs, all distinct.
     volume: int,
     fanta_page: str,
     ocr_type: OcrTypes,
-    numbers: PanelNumbers,
+    renumbered: RenumberedPage,
     segments: dict[str, Any],
     *,
     write: bool,
@@ -99,12 +178,14 @@ def _renumber_groups_file(  # noqa: PLR0913 -- one page's inputs, all distinct.
         fanta_page,
         str(comic_page),
     )
+    groups = page_group.speech_page_json.get("groups", {})
+    old_panel_of = {group_id: int(g.get("panel_num", NO_PANEL)) for group_id, g in groups.items()}
     result = renumber_groups(
-        page_group.speech_page_json.get("groups", {}),
-        numbers,
-        segments["panels"],
-        get_panel_outlines(segments),
+        groups, renumbered.numbers, segments["panels"], get_panel_outlines(segments)
     )
+    notes = _renumber_notes(groups, renumbered, old_panel_of)
+    result.changes += notes.changes
+    result.to_review += notes.to_review
     if result.changes and write:
         try:
             # Groups are kept in reading order, panel first, and are numbered by it.
@@ -128,7 +209,7 @@ def renumber_page_ocr(  # noqa: PLR0913 -- one page's inputs, all distinct.
     *,
     write: bool,
 ) -> list[str]:
-    """Bring a page's OCR groups and page capture into step with its renumbered panels.
+    """Bring a page's OCR and the notes that name it into step with its renumbered panels.
 
     Args:
         comics_database: The comics database, which knows where the prelim files are.
@@ -142,7 +223,8 @@ def renumber_page_ocr(  # noqa: PLR0913 -- one page's inputs, all distinct.
 
     Returns:
         One line per number that changed or needs a person to look, each starting with
-        the file it is in. Empty if nothing names a renumbered panel.
+        the file it is in. The notes of the volume's other pages come last.
+        Empty if nothing names a renumbered panel.
 
     """
     if numbers.is_unchanged:
@@ -150,6 +232,7 @@ def renumber_page_ocr(  # noqa: PLR0913 -- one page's inputs, all distinct.
 
     volume, fanta_page = get_ocr_page(volume, fanta_page)
     segments = json.loads(segments_file.read_text())
+    renumbered = get_renumbered_page(fanta_page, numbers, old_panels, segments["panels"])
     lines: list[str] = []
     prelim_dir: Path | None = None
     for ocr_type in OcrTypes:
@@ -157,7 +240,7 @@ def renumber_page_ocr(  # noqa: PLR0913 -- one page's inputs, all distinct.
         prelim_dir = groups_file.parent
         if groups_file.is_file():
             lines += _renumber_groups_file(
-                comics_database, volume, fanta_page, ocr_type, numbers, segments, write=write
+                comics_database, volume, fanta_page, ocr_type, renumbered, segments, write=write
             )
 
     if prelim_dir is None:
@@ -170,5 +253,6 @@ def renumber_page_ocr(  # noqa: PLR0913 -- one page's inputs, all distinct.
             _backup(capture_file)
             capture_file.write_text(json.dumps(capture, indent=2, ensure_ascii=False) + "\n")
         lines += _lines("page capture", result, written=write)
+    lines += _renumber_other_pages_notes(prelim_dir, renumbered, write=write)
 
     return lines

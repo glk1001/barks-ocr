@@ -7,6 +7,9 @@ nothing else, and so go on naming the old one:
 - each **group** of a page's prelim groups file, in ``panel_num``;
 - each entry of a page capture's ``panels_of_note``, a ``[panel, phrase]`` pair.
 
+The words of a vision note can name one too, and are seen to by
+``barks_ocr.utils.panel_note_refs``.
+
 This module works out the new numbers. It reads and writes no files, so it can be tested
 on groups made up by hand; ``barks-ocr-panel-tags rebox`` applies it, because the panel
 tags are what still hold the old boxes and so are what the old and new panels are paired
@@ -274,13 +277,13 @@ def renumber_capture(
         result.to_review += [
             f"note on panel {new} may be about new panel {gained}, which was part of it: {phrase!r}"
             for gained in numbers.gained
-            if _was_part_of(panels[gained - 1], old_panels[old - 1])
+            if was_part_of(panels[gained - 1], old_panels[old - 1])
         ]
 
     return result
 
 
-def _was_part_of(gained: RawPanel, old: RawPanel) -> bool:
+def was_part_of(gained: RawPanel, old: RawPanel) -> bool:
     """Return whether most of a new panel lies inside an old panel's box.
 
     Most, and not any: the boxes of panels side by side can share a few pixels.
