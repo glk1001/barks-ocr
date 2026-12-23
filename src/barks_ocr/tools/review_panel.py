@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import Any
 
 from kivy.clock import Clock
+from kivy.graphics import Color, Line
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.gridlayout import GridLayout
@@ -55,6 +56,8 @@ EVIDENCE_KEYS = {str(i): kind for i, kind in enumerate(IDENTIFIED_BY_OPTIONS, st
 
 ROW_HEIGHT = 36
 _SPACING = 4
+_BORDER = (0.45, 0.45, 0.45, 1)
+_BORDER_PADDING = 6
 _PLAIN = (0.27, 0.27, 0.27, 1)
 _CHOSEN = (0.13, 0.5, 0.75, 1)
 _CAP_CHOSEN = {"red": (0.8, 0.15, 0.15, 1), "green": (0.1, 0.55, 0.2, 1)}
@@ -135,6 +138,27 @@ class ChoiceGrid(GridLayout):
             button.background_color = colour if option in lit else _PLAIN
 
 
+class BorderedGroup(BoxLayout):
+    """A column with a border round it, as tall as what is in it."""
+
+    def __init__(self) -> None:
+        """Make the column, empty."""
+        super().__init__(
+            orientation="vertical", spacing=_SPACING, padding=_BORDER_PADDING, size_hint_y=None
+        )
+        self.bind(minimum_height=self.setter("height"))
+        # Widget.canvas comes from Kivy's compiled base class, which ships no stubs;
+        # both checkers read it as possibly-None. It is always set on a live widget.
+        # pyrefly: ignore[missing-attribute]
+        with self.canvas.after:  # ty: ignore[missing-union-attribute]
+            Color(*_BORDER)
+            self._border = Line(width=1)
+        self.bind(pos=self._draw_border, size=self._draw_border)
+
+    def _draw_border(self, *_args: object) -> None:
+        self._border.rectangle = (*self.pos, *self.size)
+
+
 class ReviewPanel(BoxLayout):
     """Shows a group's type and speaker, and holds what the reviewer picks instead.
 
@@ -162,13 +186,15 @@ class ReviewPanel(BoxLayout):
         self._group: Mapping[str, Any] = {}
         self.choice = self._stored
 
-        self._type_status = self._add_heading("Type", on_confirm_type)
+        type_group = self._add_group()
+        self._type_status = self._add_heading(type_group, "Type", on_confirm_type)
         self._types = ChoiceGrid(GROUP_TYPE_OPTIONS, {}, self._pick_type, cols=3)
-        self.add_widget(self._types)
+        type_group.add_widget(self._types)
 
-        self._speaker_status = self._add_heading("Speaker", on_confirm_speaker)
+        speaker_group = self._add_group()
+        self._speaker_status = self._add_heading(speaker_group, "Speaker", on_confirm_speaker)
         self._speakers = ChoiceGrid(SPEAKER_OPTIONS, SPEAKER_KEYS, self._pick_speaker, cols=4)
-        self.add_widget(self._speakers)
+        speaker_group.add_widget(self._speakers)
         self.other_input = TextInput(
             multiline=False,
             font_size="14sp",
@@ -182,15 +208,19 @@ class ReviewPanel(BoxLayout):
             make_label(f"{OTHER_PREFIX}  (T)", size_hint_x=None, width=66, height=ROW_HEIGHT)
         )
         other_row.add_widget(self.other_input)
-        self.add_widget(other_row)
+        speaker_group.add_widget(other_row)
 
         self._caps = ChoiceGrid((*CAP_COLOUR_OPTIONS, NO_CAP), CAP_KEYS, self._pick_cap, cols=4)
-        self.add_widget(self._caps)
-        self.add_widget(make_label("Rests on:", height=18))
+        cap_group = self._add_group()
+        cap_group.add_widget(make_label("Cap", bold=True, height=20))
+        cap_group.add_widget(self._caps)
+
         self._evidence = ChoiceGrid(
             IDENTIFIED_BY_OPTIONS, EVIDENCE_KEYS, self._pick_evidence, cols=4
         )
-        self.add_widget(self._evidence)
+        evidence_group = self._add_group()
+        evidence_group.add_widget(make_label("Rests on", bold=True, height=20))
+        evidence_group.add_widget(self._evidence)
 
         self._vision_note = Label(
             font_size="13sp", halign="left", valign="top", color=_NOTE, size_hint_y=None
@@ -215,8 +245,14 @@ class ReviewPanel(BoxLayout):
         self._error = make_label(color=_ERROR, height=22)
         self.add_widget(self._error)
 
-    def _add_heading(self, title: str, on_confirm: Callable[[], object]) -> Label:
-        """Add a section's title, status and Confirm button; return the status label."""
+    def _add_group(self) -> BorderedGroup:
+        group = BorderedGroup()
+        self.add_widget(group)
+        return group
+
+    @staticmethod
+    def _add_heading(group: BorderedGroup, title: str, on_confirm: Callable[[], object]) -> Label:
+        """Add a group's title, status and Confirm button; return the status label."""
         row = BoxLayout(size_hint_y=None, height=28, spacing=6)
         row.add_widget(make_label(title, bold=True, size_hint_x=None, width=66, height=28))
         status = make_label(height=28)
@@ -224,7 +260,7 @@ class ReviewPanel(BoxLayout):
         confirm = Button(text="Confirm", size_hint_x=None, width=90, font_size="13sp")
         confirm.bind(on_press=lambda _b: on_confirm())
         row.add_widget(confirm)
-        self.add_widget(row)
+        group.add_widget(row)
         return status
 
     # ── what is chosen ────────────────────────────────────────────────────────

@@ -156,10 +156,10 @@ REVIEW_PANEL_WIDTH = 520
 TEXT_SLOT_HEIGHT = 200
 
 # Height of the box that shows a proposed text correction: its heading and buttons, and
-# each line up to as many as leave room for the panel below.
+# each line up to as many as leave room for the panel below. A longer one scrolls.
 CORRECTION_FRAME_HEIGHT = 68
 CORRECTION_LINE_HEIGHT = 22
-MAX_CORRECTION_LINES = 10
+MAX_CORRECTION_LINES = 6
 # Round each word of a proposed correction that the stored text does not have.
 _NEW_WORD = ("[color=#ffcc44][b]", "[/b][/color]")
 
@@ -1685,9 +1685,19 @@ class EditorApp(App):
     def _build_correction_box(self) -> BoxLayout:
         """Build the box for a proposed text correction. It has no height while there is none."""
         self._correction_label = Label(
-            markup=True, font_name=SPEECH_FONT, font_size="18sp", halign="left", valign="top"
+            markup=True,
+            font_name=SPEECH_FONT,
+            font_size="18sp",
+            halign="left",
+            valign="top",
+            size_hint_y=None,
         )
-        self._correction_label.bind(size=self._correction_label.setter("text_size"))
+        self._correction_label.bind(
+            width=lambda label, width: setattr(label, "text_size", (width, None)),
+            texture_size=lambda label, size: setattr(label, "height", size[1]),
+        )
+        text_view = ScrollView(do_scroll_x=False)
+        text_view.add_widget(self._correction_label)
         buttons = BoxLayout(size_hint_y=None, height=34, spacing=6)
         # Turning one down changes nothing on the group, so without a button for it
         # the correction would be offered again on every run forever.
@@ -1703,7 +1713,7 @@ class EditorApp(App):
                 height=22,
             )
         )
-        box.add_widget(self._correction_label)
+        box.add_widget(text_view)
         box.add_widget(buttons)
         self._correction_box = box
         return box
