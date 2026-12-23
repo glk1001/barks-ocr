@@ -1,6 +1,6 @@
-"""Lettering a panel's outline leaves out although the panel's box holds it."""
+"""Lettering and art a panel's outline leaves out although the panel holds them."""
 
-from barks_ocr.utils.outline_cuts import find_outline_cut
+from barks_ocr.utils.outline_cuts import find_art_cuts, find_outline_cut
 
 # Two panels with a slanted gutter between them; the right one's box takes in the bottom
 # of the gutter.
@@ -46,3 +46,40 @@ class TestFindOutlineCut:
         cut = find_outline_cut([LEFT_BOX], [CUT_OUTLINE], (200.0, 50.0, 200.0, 80.0))
 
         assert cut is None
+
+
+PANEL = [0, 0, 1000, 600]
+WHOLE = [[0, 0], [1000, 0], [1000, 600], [0, 600]]
+# Traced in through a break at the bottom left corner and round a patch of sky 200 by 400,
+# leaving a sliver of the panel down its left side.
+LEAKED = [[0, 0], [1000, 0], [1000, 600], [6, 600], [200, 596], [200, 200], [6, 200], [0, 598]]
+
+
+class TestFindArtCuts:
+    def test_a_whole_outline_cuts_nothing(self) -> None:
+        assert find_art_cuts([PANEL], [WHOLE]) == []
+
+    def test_a_panel_that_is_its_box_cuts_nothing(self) -> None:
+        assert find_art_cuts([PANEL], [None]) == []
+
+    def test_a_trace_that_leaked_in_is_found(self) -> None:
+        cuts = find_art_cuts([[2000, 0, 500, 600], PANEL], [None, LEAKED])
+
+        assert [number for number, _ in cuts] == [2]
+        assert 0.1 < cuts[0][1] < 0.15  # noqa: PLR2004
+
+    def test_an_l_shaped_panel_cuts_nothing(self) -> None:
+        # As large a corner given up as the leak takes, but open to the page.
+        l_shape = [[200, 0], [1000, 0], [1000, 600], [0, 600], [0, 400], [200, 400]]
+
+        assert find_art_cuts([PANEL], [l_shape]) == []
+
+    def test_a_pocket_another_panel_fills_is_not_a_cut(self) -> None:
+        inset = [0, 190, 210, 410]
+
+        assert find_art_cuts([PANEL, inset], [LEAKED, None]) == []
+
+    def test_a_nick_is_not_a_cut(self) -> None:
+        nick = [*WHOLE[:3], [40, 600], [60, 560], [20, 560], [30, 600], [0, 600]]
+
+        assert find_art_cuts([PANEL], [nick]) == []

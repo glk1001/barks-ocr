@@ -71,6 +71,13 @@ FAIL
                        queue.
 
 WARN
+  art cut              a panel whose outline goes round a pocket of its own art and
+                       leaves it out: the trace leaked in through a break in the frame
+                       line. ``outline cut`` is about lettering and misses it. Look at
+                       the page with ``just show-panel-bounds``, then close the break on
+                       a copy of it and trace that (``just outline-page N PAGE --panels P
+                       --force --image COPY``, both in ``barks-comic-building``). Not
+                       written to the queue, for the reason ``outline cut`` is not.
   near-missed text     capture lettering a group nearly matches -- usually the capture
                        off by a letter, sometimes a truncated group.
   end logo             a story whose last page has no ``the End`` group. One-pagers are
@@ -201,7 +208,7 @@ from barks_ocr.tools.panel_tags import (
 from barks_ocr.tools.vision_corrections import _text_correction, _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
-from barks_ocr.utils.outline_cuts import find_outline_cut
+from barks_ocr.utils.outline_cuts import find_art_cuts, find_outline_cut
 from barks_ocr.utils.panel_tag_rows import describe_out_of_step, describe_unlabelled_outlines
 from barks_ocr.utils.story_cast import REPRINTED_PAGES, all_character_tags, story_characters
 from barks_ocr.utils.vision_schema import (
@@ -234,6 +241,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("narration", "narration", FAIL),
     ("panel_tags", "panel tags", FAIL),
     ("outline_cut", "outline cut", FAIL),
+    ("art_cut", "art cut", WARN),
     ("near_missed", "near-missed text", WARN),
     ("end_logo", "end logo", WARN),
     ("census", "census", WARN),
@@ -730,6 +738,25 @@ def check_outline_cuts(
     return out
 
 
+def check_art_cuts(comics_database: ComicsDatabase, volume: int) -> list[Finding]:
+    """Return the volume's panels whose outline leaves out a pocket of their own art.
+
+    By the segments files on disk and not by the groups files, so a page with no
+    lettering is looked at too.
+    """
+    out = []
+    segments_dir = comics_database.get_fantagraphics_panel_segments_volume_dir(volume)
+    for segments_file in sorted(segments_dir.glob("*.json")):
+        segments = json.loads(segments_file.read_text())
+        outlines = get_panel_outlines(segments)
+        if all(outline is None for outline in outlines):
+            continue
+        for number, share in find_art_cuts(segments["panels"], outlines):
+            detail = f"panel {number}'s outline leaves out art, {share:.0%} of its box"
+            out.append(Finding("art_cut", volume, segments_file.stem, None, None, detail))
+    return out
+
+
 # ── Rare words ────────────────────────────────────────────────────────────────
 
 
@@ -1150,6 +1177,7 @@ def audit_volume(
     findings: list[Finding] = slips_on_no_page(volume, pages) + reprints_misfiled(volume, pages)
     findings += check_panel_tags(comics_database, volume)
     findings += check_outline_cuts(comics_database, volume, pages)
+    findings += check_art_cuts(comics_database, volume)
     for page in pages:
         for check in PAGE_CHECKS:
             findings += check(page)
