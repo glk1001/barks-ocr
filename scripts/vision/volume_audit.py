@@ -205,12 +205,13 @@ from barks_ocr.tools.panel_tags import (
     load_segments,
     tagged_pages,
 )
-from barks_ocr.tools.vision_corrections import _text_correction, _type_correction
+from barks_ocr.tools.vision_corrections import _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
 from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
 from barks_ocr.utils.outline_cuts import find_art_cuts, find_outline_cut
 from barks_ocr.utils.panel_tag_rows import describe_out_of_step, describe_unlabelled_outlines
 from barks_ocr.utils.story_cast import REPRINTED_PAGES, all_character_tags, story_characters
+from barks_ocr.utils.text_correction import get_text_correction
 from barks_ocr.utils.vision_schema import (
     LETTERING_PLACEHOLDERS,
     OTHER_PREFIX,
@@ -443,7 +444,7 @@ def check_corrections(page: Page) -> list[Finding]:
     out = []
     for engine in page.engines:
         for gid, group in page.groups(engine).items():
-            if (text := _text_correction(group)) is not None:
+            if (text := get_text_correction(group)) is not None:
                 out.append(
                     Finding(
                         "corrections", page.volume, page.page, engine, gid, f"text: {text[1]!r}"

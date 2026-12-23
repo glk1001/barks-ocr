@@ -34,6 +34,7 @@ from loguru import logger
 from PIL import Image as PilImage
 
 from barks_ocr.cli_setup import init_logging
+from barks_ocr.utils.emphasis_edit import carry_emphasis, toggle_bold
 from barks_ocr.utils.group_checks import (
     DISMISSABLE_ISSUE_TYPES,
     DISMISSABLE_PREDICATES,
@@ -50,6 +51,7 @@ from barks_ocr.utils.panel_frames import (
 from barks_ocr.utils.show_codes import read_codes, show_codes
 from barks_ocr.utils.speech_font import register_speech_font
 from barks_ocr.utils.story_cast import story_characters
+from barks_ocr.utils.text_correction import get_text_correction, mark_changed_words
 from barks_ocr.utils.vision_schema import (
     CAP_COLOUR_KEY,
     CAP_COLOUR_WAS_KEY,
@@ -70,9 +72,9 @@ from barks_ocr.utils.vision_schema import (
     UNPLACED_CONFIDENCE,
     UNPLACED_SPEAKER,
     VISION_ADDED_KEY,
-    VISION_CORRECTED_TEXT_KEY,
     VISION_NOTE_KEY,
     VISION_SPEAKER_ISSUE,
+    VISION_TEXT_ISSUE,
     VISION_TEXT_REVIEWED_DATE_KEY,
     VISION_TEXT_REVIEWED_KEY,
     VISION_TYPE_ISSUE,
@@ -152,6 +154,14 @@ REVIEW_PANEL_WIDTH = 520
 # Height of a pane's text slot. Both the editable input and the rendered view
 # occupy it, so they swap without the column reflowing.
 TEXT_SLOT_HEIGHT = 200
+
+# Height of the box that shows a proposed text correction: its heading and buttons, and
+# each line up to as many as leave room for the panel below.
+CORRECTION_FRAME_HEIGHT = 68
+CORRECTION_LINE_HEIGHT = 22
+MAX_CORRECTION_LINES = 10
+# Round each word of a proposed correction that the stored text does not have.
+_NEW_WORD = ("[color=#ffcc44][b]", "[/b][/color]")
 
 # TextInput's own defaults, repeated so the rendered view can match them. A Label
 # has no background of its own and defaults to white text, so left alone it would
@@ -969,6 +979,11 @@ class EditorApp(App):
         self._info_label: Label | None = None
         self._panel: ReviewPanel | None = None
         self._main_button: Button | None = None
+        self._correction_box: BoxLayout | None = None
+        self._correction_label: Label | None = None
+        # The page's groups whose text has been edited by hand, by the identity of their
+        # JSON. The main button must not put a proposed correction over an edit.
+        self._edited_texts: set[int] = set()
         self._decode_checkbox: CheckBox | None = None
         self._has_changes = False
 
@@ -1029,6 +1044,7 @@ class EditorApp(App):
         )
         pane.speech_groups = pane.page_group.speech_groups
         self._ids_on_disk = PageGroupIds(pane.json_groups())
+        self._edited_texts.clear()
 
         self._srce_image_file = self._get_srce_image_file(title_str, fanta_page)
         self._panel_segments_file = self._get_panel_segments_file(title_str, volume, fanta_page)
@@ -1292,6 +1308,7 @@ class EditorApp(App):
         Ctrl+Enter — What the main button says (queue mode) or Save (single mode).
         Ctrl+S     — Save without advancing.
         Ctrl+K     — Confirm the speaker as shown, and advance (queue mode).
+        Ctrl+B     — Bold the selection, or the word at the cursor, or undo that.
         Alt+Left   — Previous group on the page.
         Alt+Right  — Next group on the page.
         Alt+Up     — Back to the previous queue entry (queue mode).
@@ -1326,6 +1343,7 @@ class EditorApp(App):
             shortcuts = {
                 ord("s"): save,
                 ord("k"): self._handle_confirm_speaker,
+                ord("b"): self._toggle_bold,
                 **dict.fromkeys(KEYS_ENTER, enter),
             }
         elif "shift" not in modifier and self._panel is not None and not self._is_typing:
@@ -1364,6 +1382,8 @@ class EditorApp(App):
             return
         pane.speech_groups[pane.group_id] = speech_group.with_stored_text(text)
         self._has_changes = True
+        self._edited_texts.add(id(pane.json_group()))
+        self._refresh_correction()
 
     def _on_box_changed(self, pane: EnginePane, new_text_box: list) -> None:
         """Handle a bounding box change reported by a canvas."""
@@ -1635,12 +1655,9 @@ class EditorApp(App):
         code_row = BoxLayout(size_hint_y=None, height=32, spacing=6)
         checkbox_layout, self._decode_checkbox = self._add_decode_checkbox()
         code_row.add_widget(checkbox_layout)
-        # The only way to say "no" to a proposed text correction. Accepting one
-        # needs no button -- editing the text is the answer, and the queue reads
-        # it off the text itself -- but turning one down changes nothing on the
-        # group, so without this the correction is re-offered on every run
-        # forever.
-        code_row.add_widget(_make_button("Keep Text", self._keep_text_as_is, width=110))
+        code_row.add_widget(
+            Label(text="Ctrl+B: bold the word or selection", font_size="13sp", halign="right")
+        )
 
         self._panel = ReviewPanel(
             on_change=self._refresh_main_button,
@@ -1657,12 +1674,39 @@ class EditorApp(App):
         column.add_widget(self._build_header_row(pane))
         column.add_widget(self._build_text_slot(pane))
         column.add_widget(code_row)
+        column.add_widget(self._build_correction_box())
         column.add_widget(self._panel)
         column.add_widget(self._main_button)
         # Fill the pane's text slot for the checkbox's initial state.
         self._sync_text_widgets()
         self._load_review()
         return column
+
+    def _build_correction_box(self) -> BoxLayout:
+        """Build the box for a proposed text correction. It has no height while there is none."""
+        self._correction_label = Label(
+            markup=True, font_name=SPEECH_FONT, font_size="18sp", halign="left", valign="top"
+        )
+        self._correction_label.bind(size=self._correction_label.setter("text_size"))
+        buttons = BoxLayout(size_hint_y=None, height=34, spacing=6)
+        # Turning one down changes nothing on the group, so without a button for it
+        # the correction would be offered again on every run forever.
+        buttons.add_widget(_make_button("Accept", self._accept_correction))
+        buttons.add_widget(_make_button("Keep Text", self._keep_text_as_is))
+
+        box = BoxLayout(orientation="vertical", spacing=4, size_hint_y=None, height=0, opacity=0)
+        box.add_widget(
+            Label(
+                text="The vision pass read this, with what is new in yellow:",
+                font_size="13sp",
+                size_hint_y=None,
+                height=22,
+            )
+        )
+        box.add_widget(self._correction_label)
+        box.add_widget(buttons)
+        self._correction_box = box
+        return box
 
     def _build_header_row(self, pane: EnginePane) -> BoxLayout:
         """Build the row that says which group this is, and which panel it is in."""
@@ -1801,25 +1845,73 @@ class EditorApp(App):
         correction comes back on every run. Vol. 1 130 g6 is the case that found
         this: a sound effect whose stored spelling the reviewer kept.
 
-        Only a group actually carrying a proposal is stamped, so pressing this on
-        an ordinary group is a no-op rather than a flag nobody can interpret.
+        Only a group with a proposal still open is stamped, as the button is not there
+        on any other.
         """
         pane = self._pane
         json_group = pane.json_group()
-        if json_group is None or not json_group.get(VISION_CORRECTED_TEXT_KEY):
-            self._show_confirm_popup(
-                "Keep Text",
-                "No proposed text correction on this group.",
-                on_confirm=lambda: None,
-                confirm_label="OK",
-                cancel_label=None,
-            )
+        if json_group is None or self._get_correction() is None:
             return
         json_group[VISION_TEXT_REVIEWED_KEY] = True
         json_group[VISION_TEXT_REVIEWED_DATE_KEY] = _today()
         self._has_changes = True
         self._refresh_pane_labels()
-        logger.info(f"Text correction kept as is on group {pane.group_id}.")
+        self._refresh_correction()
+        logger.info(f"Text correction turned down on group {pane.group_id}.")
+
+    def _get_correction(self) -> tuple[str, str] | None:
+        """Return the current group's text and the correction proposed for it, if one is open."""
+        pane = self._pane
+        json_group = pane.json_group()
+        speech_group = pane.speech_groups.get(pane.group_id)
+        if json_group is None or speech_group is None:
+            return None
+        # The text on the screen, which reaches the JSON only when it is saved.
+        return get_text_correction({**json_group, "ai_text": speech_group.raw_ai_text})
+
+    def _refresh_correction(self) -> None:
+        """Show the proposed correction while there is one to decide on, and hide it after."""
+        box, label = self._correction_box, self._correction_label
+        if box is not None and label is not None:
+            correction = self._get_correction()
+            # Without height a widget still takes clicks where its children are.
+            box.disabled = correction is None
+            box.opacity = 0 if correction is None else 1
+            label.text = "" if correction is None else mark_changed_words(*correction, *_NEW_WORD)
+            lines = min(label.text.count("\n") + 1, MAX_CORRECTION_LINES)
+            box.height = (
+                0
+                if correction is None
+                else CORRECTION_FRAME_HEIGHT + lines * CORRECTION_LINE_HEIGHT
+            )
+        self._refresh_main_button()
+
+    def _accept_correction(self) -> None:
+        """Take the proposed text, keeping the emphasis of the words it does not change."""
+        pane = self._pane
+        correction = self._get_correction()
+        if correction is None:
+            return
+        text = carry_emphasis(*correction)
+        pane.speech_groups[pane.group_id] = pane.speech_groups[pane.group_id].with_stored_text(text)
+        self.text_str = show_codes(text) if self._decode_on else text
+        self._show_text_from_top(pane)
+        self._has_changes = True
+        self._refresh_correction()
+        logger.info(f"Text correction accepted on group {pane.group_id}.")
+
+    def _toggle_bold(self) -> None:
+        """Make the word at the cursor, or the selection, bold; or stop it being bold."""
+        text_input = self._pane.text_input
+        if text_input is None or not text_input.focus:
+            return
+        start = end = text_input.cursor_index()
+        if text_input.selection_text:
+            start, end = text_input.selection_from, text_input.selection_to
+        text, start, end = toggle_bold(text_input.text, start, end)
+        text_input.text = text
+        text_input.cursor = text_input.get_cursor_from_index(end)
+        text_input.select_text(start, end)
 
     def _apply_type_to_current_group(self, type_name: str) -> None:
         """Write *type_name*, and stamp the review, on the current group.
@@ -1882,7 +1974,7 @@ class EditorApp(App):
         """Show the current group in the review panel, dropping any picks made there."""
         if self._panel is not None:
             self._panel.load(self._pane.json_group() or {}, self._story_cast())
-            self._refresh_main_button()
+            self._refresh_correction()
 
     def _commit_review(self) -> bool:
         """Store the panel's picks on the current group, if there are any.
@@ -1952,6 +2044,11 @@ class EditorApp(App):
                 bool(group.get(SPEAKER_KEY)) and not panel.is_speaker_changed,
                 "Confirm Speaker",
                 self._confirm_speaker,
+            ),
+            VISION_TEXT_ISSUE: (
+                self._get_correction() is not None and id(group) not in self._edited_texts,
+                "Accept Correction",
+                self._accept_correction,
             ),
             VISION_TYPE_ISSUE: (
                 bool(group.get(TYPE_WAS_KEY)) and not panel.is_type_changed,

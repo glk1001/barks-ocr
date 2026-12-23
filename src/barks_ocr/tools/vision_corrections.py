@@ -55,19 +55,17 @@ from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_utils import get_backup_file
 from barks_fantagraphics.ocr_file_paths import OCR_PRELIM_BACKUP_DIR, OCR_PRELIM_DIR
 from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups
-from barks_fantagraphics.speech_markup import strip_markup
 from comic_utils.common_typer_options import TitleArg, VolumesArg
 from loguru import logger
 
+from barks_ocr.utils.text_correction import get_text_correction
 from barks_ocr.utils.title_selection import resolve_titles
 from barks_ocr.utils.vision_schema import (
     TYPE_KEY,
     TYPE_REVIEWED_DATE_KEY,
     TYPE_REVIEWED_KEY,
     TYPE_WAS_KEY,
-    VISION_CORRECTED_TEXT_KEY,
     VISION_TEXT_ISSUE,
-    VISION_TEXT_REVIEWED_KEY,
     VISION_TYPE_ISSUE,
 )
 
@@ -104,33 +102,6 @@ class Correction:
     def sort_key(self) -> tuple[int, str, int, str]:
         """Volume, page, group, engine -- the order the reviewer asked queues to be in."""
         return (self.volume, self.fanta_page, int(self.group_id), self.engine.value)
-
-
-def _text_correction(group: dict) -> tuple[str, str] | None:
-    """Return (stored, proposed) when a text correction is still outstanding.
-
-    Two ways out, because a correction can be finished by being taken *or*
-    turned down:
-
-    Accepted -- the stored ``ai_text`` now says what the proposal says. Markup
-    is stripped from both sides, matching ``vision_apply``: a reviewer applying
-    a correction in the editor keeps the emphasis tags, so the stored text
-    legitimately carries markup the proposal -- written before the tags existed
-    -- never had. Comparing raw would re-offer finished work forever, which is
-    exactly what an audit that skipped the stripping reported before this was
-    written.
-
-    Rejected -- ``vision_text_reviewed`` is set and the text was deliberately
-    left alone. Without this the queue has no way to hear "no", and a
-    correction the reviewer disagreed with is offered again on every run.
-    """
-    proposed = group.get(VISION_CORRECTED_TEXT_KEY)
-    if not proposed or group.get(VISION_TEXT_REVIEWED_KEY):
-        return None
-    stored = group.get("ai_text") or ""
-    if strip_markup(stored) == strip_markup(proposed):
-        return None
-    return stored, proposed
 
 
 def _type_correction(group: dict) -> tuple[str, str] | None:
@@ -181,7 +152,7 @@ def _collect(  # noqa: PLR0913
                 continue
             for group_id, group in page_group.speech_page_json.get("groups", {}).items():
                 checks = (
-                    (want_text, VISION_TEXT_ISSUE, _text_correction(group)),
+                    (want_text, VISION_TEXT_ISSUE, get_text_correction(group)),
                     (want_type, VISION_TYPE_ISSUE, _type_correction(group)),
                 )
                 for wanted, issue, pair in checks:
