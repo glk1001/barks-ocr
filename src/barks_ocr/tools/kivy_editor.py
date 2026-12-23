@@ -1499,10 +1499,6 @@ class EditorApp(App):
             raise ValueError(msg)
         pane.group_id = group_id
         speech_group = pane.speech_groups[group_id]
-        pane.label = self._get_group_label(pane)
-        # Always push the label to the StringProperty so the header updates even
-        # when the text value doesn't change (Kivy skips dispatch for same values).
-        self.edit_label = pane.label
         self.text_str = (
             show_codes(speech_group.raw_ai_text) if self._decode_on else speech_group.raw_ai_text
         )
@@ -1533,11 +1529,17 @@ class EditorApp(App):
             pane.panel_num_input.text = str(panel_num)
 
     def _get_group_label(self, pane: EnginePane) -> str:
-        """Return the header: which group this is, of how many on the page."""
+        """Return the header: which group this is, of how many, and its speaker and type.
+
+        The speaker and type are the ones the review panel shows, stored yet or not.
+        """
         group_ids = list(pane.speech_groups)
         label = f"Group {pane.group_id}"
         if pane.group_id in group_ids:
             label += f"  ({group_ids.index(pane.group_id) + 1} of {len(group_ids)})"
+        if self._panel is not None:
+            choice = self._panel.choice
+            label += f"  |  {choice.speaker.speaker or 'no speaker yet'}  |  {choice.type_name}"
         if self._get_pane_florence_ack(pane):
             label += "  [florence ack]"
         return label
@@ -1726,7 +1728,7 @@ class EditorApp(App):
         )
 
         self._panel = ReviewPanel(
-            on_change=self._refresh_main_button,
+            on_change=self._on_review_changed,
             on_confirm_type=self._confirm_type,
             on_confirm_speaker=self._confirm_speaker,
         )
@@ -1794,9 +1796,13 @@ class EditorApp(App):
         label_widget = Label(
             text=self.edit_label,
             bold=True,
+            font_size="14sp",
             size_hint_x=1,
             halign="left",
             valign="middle",
+            # A long speaker is cut in the middle, which keeps the group and the type.
+            shorten=True,
+            shorten_from="center",
         )
         label_widget.bind(size=label_widget.setter("text_size"))
         self.bind(edit_label=label_widget.setter("text"))
@@ -2057,6 +2063,13 @@ class EditorApp(App):
         if self._panel is not None:
             self._panel.load(self._pane.json_group() or {}, self._story_cast())
             self._refresh_correction()
+        # After the panel is loaded, as the header says what the panel shows.
+        self._refresh_pane_labels()
+
+    def _on_review_changed(self) -> None:
+        """Bring what depends on the panel's picks into step with a new one."""
+        self._refresh_pane_labels()
+        self._refresh_main_button()
 
     def _commit_review(self) -> bool:
         """Store the panel's picks on the current group, if there are any.
