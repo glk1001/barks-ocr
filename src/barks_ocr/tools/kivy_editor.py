@@ -119,6 +119,7 @@ from kivy.core.window import Window
 from kivy.graphics import Color, Ellipse, InstructionGroup, Line, Rectangle
 from kivy.input.motionevent import MotionEvent
 from kivy.properties import (  # ty:ignore[import-not-found]
+    BooleanProperty,
     StringProperty,
 )
 from kivy.uix.boxlayout import BoxLayout
@@ -177,6 +178,8 @@ HANDLE_RADIUS = 14
 
 # SDL key codes: Enter and the numpad's Enter, and the arrows.
 KEYS_ENTER = (13, 271)
+KEY_UP = 273
+KEY_DOWN = 274
 KEY_RIGHT = 275
 KEY_LEFT = 276
 
@@ -901,6 +904,7 @@ class EditorApp(App):
     text_str = StringProperty()
     edit_label = StringProperty(EASY_OCR)
     queue_progress_text = StringProperty()
+    is_first_in_queue = BooleanProperty(True)  # noqa: FBT003  # a Kivy property's default
 
     def __init__(
         self,
@@ -1060,12 +1064,13 @@ class EditorApp(App):
             return False
         return True
 
-    def _load_queue_entry(self, index: int) -> bool:
+    def _load_queue_entry(self, index: int, direction: int = 1) -> bool:
         """Load the queue entry at *index* and refresh the entire UI.
 
         Args:
             index: Where to start looking. Entries whose page cannot be opened
-                are stepped over, so the entry that loads may be a later one.
+                are stepped over, so the entry that loads may be a further one.
+            direction: Which way to step over them: 1 for on, -1 for back.
 
         Returns:
             ``True`` if an entry was loaded, ``False`` if the queue ran out of
@@ -1077,9 +1082,9 @@ class EditorApp(App):
         # Bind a local: the narrowing above would not survive the _load_page_data /
         # _set_group_id calls below, which the checkers must assume can reassign it.
         queue = self._queue
-        while index < len(queue) and not self._load_entry_page(queue[index]):
-            index += 1
-        if index >= len(queue):
+        while 0 <= index < len(queue) and not self._load_entry_page(queue[index]):
+            index += direction
+        if not 0 <= index < len(queue):
             return False
 
         entry = queue[index]
@@ -1093,6 +1098,7 @@ class EditorApp(App):
             self._set_group_id(pane, resolved)
 
         self.queue_progress_text = f"{index + 1} / {len(queue)}"
+        self.is_first_in_queue = index == 0
 
         if pane.canvas is not None:
             self._load_canvas_content(pane)
@@ -1256,6 +1262,8 @@ class EditorApp(App):
         Ctrl+K     — Confirm the speaker call as is and advance (queue mode).
         Alt+Left   — Previous group on the page.
         Alt+Right  — Next group on the page.
+        Alt+Up     — Back to the previous queue entry (queue mode).
+        Alt+Down   — Skip to the next queue entry (queue mode).
 
         None of them acts while a popup is open: see `EditorPopup`.
         """
@@ -1275,6 +1283,8 @@ class EditorApp(App):
                 KEY_LEFT: lambda: self._handle_step(self._pane, -1),
                 KEY_RIGHT: lambda: self._handle_step(self._pane, 1),
             }
+            if self._queue:
+                shortcuts |= {KEY_UP: self._handle_back, KEY_DOWN: self._handle_skip}
         elif "ctrl" in modifier:
             save = partial(self._handle_save, renumber=True)
             enter = partial(self._handle_save_and_next, renumber=True) if self._queue else save
@@ -1674,7 +1684,7 @@ class EditorApp(App):
 
         checkbox_layout, self._decode_checkbox = self._add_decode_checkbox()
         checkbox_layout.size_hint_x = None
-        checkbox_layout.width = 160
+        checkbox_layout.width = 140
         row.add_widget(checkbox_layout)
 
         row.add_widget(Widget())  # spacer
@@ -1707,6 +1717,12 @@ class EditorApp(App):
         if not self._queue:
             row.add_widget(self._get_save_exit_button())
         else:
+            back_btn = Button(text="Back", size_hint_x=None, width=80, size_hint_y=None, height=44)
+            back_btn.bind(on_press=lambda _: self._handle_back())
+            back_btn.disabled = self.is_first_in_queue
+            self.bind(is_first_in_queue=back_btn.setter("disabled"))
+            row.add_widget(back_btn)
+
             row.add_widget(self._get_save_next_queue_item_button())
 
             # Beside Skip on purpose: they are the two ways to move on without
@@ -1984,7 +2000,7 @@ class EditorApp(App):
     # ── save / delete / navigation ────────────────────────────────────────────
 
     def _get_save_button(self) -> Button:
-        btn = Button(text="Save", size_hint_x=None, width=150, size_hint_y=None, height=46)
+        btn = Button(text="Save", size_hint_x=None, width=100, size_hint_y=None, height=46)
 
         def on_save(_instance: Button) -> None:
             self._handle_save()
@@ -2004,7 +2020,7 @@ class EditorApp(App):
         return btn
 
     def _get_save_next_queue_item_button(self) -> Button:
-        btn = Button(text="Save & Next", size_hint_x=None, width=150, size_hint_y=None, height=46)
+        btn = Button(text="Save & Next", size_hint_x=None, width=130, size_hint_y=None, height=46)
         btn.bind(on_press=lambda _: self._handle_save_and_next(renumber=True))
 
         return btn
@@ -2187,18 +2203,23 @@ class EditorApp(App):
         self._advance_queue()
 
     def _handle_skip(self) -> None:
+        self._discard_changes_then("Skip and discard them?", self._advance_queue)
+
+    def _handle_back(self) -> None:
+        """Go back to the queue entry before this one, to look again or to put it right."""
+        if self._queue and self._queue_index > 0:
+            self._discard_changes_then("Go back and discard them?", self._retreat_queue)
+
+    def _discard_changes_then(self, question: str, move: Callable[[], None]) -> None:
+        """Make *move*, asking *question* first if there are unsaved changes to lose."""
         if self._has_changes:
             self._show_confirm_popup(
                 title="Unsaved Changes",
-                message="You have unsaved changes.\nSkip and discard them?",
-                on_confirm=self._do_skip,
+                message=f"You have unsaved changes.\n{question}",
+                on_confirm=move,
             )
         else:
-            self._do_skip()
-
-    def _do_skip(self) -> None:
-        self._has_changes = False
-        self._advance_queue()
+            move()
 
     def _handle_step(self, pane: EnginePane, direction: int) -> None:
         """Step to the previous (direction=-1) or next (direction=+1) group.
@@ -3096,8 +3117,20 @@ class EditorApp(App):
         popup.open()
 
     def _advance_queue(self) -> None:
-        if self._queue is None or not self._load_queue_entry(self._queue_index + 1):
+        if not self._move_in_queue(1):
             self._show_queue_done_popup()
+
+    def _retreat_queue(self) -> None:
+        self._move_in_queue(-1)
+
+    def _move_in_queue(self, direction: int) -> bool:
+        """Go to the nearest entry that opens, on (1) or back (-1); False if there is none."""
+        if self._load_queue_entry(self._queue_index + direction, direction):
+            return True
+        # Trying pages that would not open has unloaded this one.
+        if self._queue and 0 <= self._queue_index + direction < len(self._queue):
+            self._load_queue_entry(self._queue_index)
+        return False
 
     def _show_queue_done_popup(self) -> None:
         self._show_confirm_popup(
