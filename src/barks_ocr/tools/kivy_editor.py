@@ -4,6 +4,7 @@ import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 from typing import ClassVar
@@ -168,8 +169,16 @@ CROP_PADDING_UNKNOWN = 400
 # amber so it reads as a different statement on a canvas that may show both.
 _ALL_PANELS_COLOR = ((0.2, 0.8, 0.8, 0.7), (0.2, 1.0, 1.0, 1.0))
 _EMPTY_PANEL_COLOR = ((1.0, 0.65, 0.0, 0.9), (1.0, 0.8, 0.3, 1.0))
+# The boxes of the groups that are not the current one. Not a colour used above, nor the
+# current box's orange, and thin, as a page can have thirty of them.
+_OTHER_BOX_COLOR = (0.8, 0.1, 0.9, 0.8)
 # Screen-space radius (px) for corner drag handles on the bounding box
 HANDLE_RADIUS = 14
+
+# SDL key codes: Enter and the numpad's Enter, and the arrows.
+KEYS_ENTER = (13, 271)
+KEY_RIGHT = 275
+KEY_LEFT = 276
 
 # Allowed values for a group's "type" field, shown in the bottom-bar radio row.
 # Defined in `vision_schema` so the radio row, `group_checks` and the vision
@@ -473,7 +482,12 @@ class BoundingBoxCanvas(Widget):
     space (y=0 at bottom) for drawing and touch handling.
     """
 
-    def __init__(self, on_box_changed: Callable[[list], None], **kwargs: object) -> None:
+    def __init__(
+        self,
+        on_box_changed: Callable[[list], None],
+        on_group_clicked: Callable[[str], None],
+        **kwargs: object,
+    ) -> None:
         super().__init__(**kwargs)
         self._texture = None
         self._img_w = 1
@@ -489,7 +503,11 @@ class BoundingBoxCanvas(Widget):
         # is framed by its box.
         self._panel_outlines_local: dict[int, list[Point]] = {}
 
+        # The other groups' boxes by group id, as crop-local (left, top, right, bottom)
+        self._other_boxes_local: dict[str, tuple[float, float, float, float]] = {}
+
         self._on_box_changed = on_box_changed
+        self._on_group_clicked = on_group_clicked
 
         # Computed each redraw
         self._scale = 1.0
@@ -523,6 +541,7 @@ class BoundingBoxCanvas(Widget):
         panel_num: int | None = None,
         empty_panels_full_page: list[tuple[int, tuple[int, int, int, int]]] | None = None,
         panel_outlines_full_page: dict[int, list[Point]] | None = None,
+        other_boxes_full_page: dict[str, list] | None = None,
     ) -> None:
         """Load a new image + bounding box.  All coords in full-page PIL space.
 
@@ -540,6 +559,9 @@ class BoundingBoxCanvas(Widget):
         that has one. Every overlay frames such a panel by its outline: its box
         takes in parts of the panels beside it. The bounds are still wanted for
         it, as they are what the crop was cut from.
+
+        other_boxes_full_page, by group id, is the text box of every other group on
+        the page. Those in the crop are outlined, and clicking one selects its group.
         """
         self._img_w, self._img_h = pil_image.size
         self._crop_offset = crop_offset
@@ -570,11 +592,26 @@ class BoundingBoxCanvas(Widget):
             for num, outline in (panel_outlines_full_page or {}).items()
         }
 
+        self._other_boxes_local = self._get_boxes_in_crop(other_boxes_full_page or {})
+
         buf = BytesIO()
         pil_image.save(buf, format="png")
         buf.seek(0)
         self._texture = CoreImage(buf, ext="png").texture
         self._redraw()
+
+    def _get_boxes_in_crop(
+        self, boxes_full_page: dict[str, list]
+    ) -> dict[str, tuple[float, float, float, float]]:
+        """Return the part of each box that is in the crop, leaving out those with none."""
+        in_crop = {}
+        for group_id, box in boxes_full_page.items():
+            (x0, y0), _, (x1, y1), _ = self._to_local_rect(box, self._crop_offset)
+            left, top = max(x0, 0.0), max(y0, 0.0)
+            right, bottom = min(x1, float(self._img_w)), min(y1, float(self._img_h))
+            if left < right and top < bottom:
+                in_crop[group_id] = (left, top, right, bottom)
+        return in_crop
 
     @staticmethod
     def _to_local_rect(text_box_full_page: list, crop_offset: tuple[int, int]) -> list:
@@ -638,6 +675,7 @@ class BoundingBoxCanvas(Widget):
         # After the highlighted panel, not instead of it — both are wanted here.
         if self._empty_panels_local:
             self._draw_numbered_panels(g, self._empty_panels_local, _EMPTY_PANEL_COLOR)
+        self._draw_other_boxes(g)
         if self._text_box:
             self._draw_text_box(g, self._text_box)
 
@@ -710,6 +748,13 @@ class BoundingBoxCanvas(Widget):
                 g.add(Color(*label_color))
                 g.add(Rectangle(texture=texture, pos=(tx, ty), size=texture.size))
 
+    def _draw_other_boxes(self, g: InstructionGroup) -> None:
+        g.add(Color(*_OTHER_BOX_COLOR))
+        for left, top, right, bottom in self._other_boxes_local.values():
+            x0, y0 = self._local_to_screen(left, bottom)
+            x1, y1 = self._local_to_screen(right, top)
+            g.add(Line(rectangle=(x0, y0, x1 - x0, y1 - y0), width=1.2))
+
     def _draw_text_box(self, g: InstructionGroup, text_box: list) -> None:
         pts = [self._local_to_screen(p[0], p[1]) for p in text_box]
         # Box outline
@@ -749,7 +794,23 @@ class BoundingBoxCanvas(Widget):
             touch.grab(self)
             return True
 
+        # Last, so that a drag of the current box is never taken for a click on one
+        # it overlaps.
+        group_id = self._get_other_group_at(*self._screen_to_local(touch.x, touch.y))
+        if group_id is not None:
+            self._on_group_clicked(group_id)
+            return True
+
         return False
+
+    def _get_other_group_at(self, x: float, y: float) -> str | None:
+        """Return the group whose box holds a crop-local point: the smallest, if several do."""
+        hits = [
+            ((right - left) * (bottom - top), group_id)
+            for group_id, (left, top, right, bottom) in self._other_boxes_local.items()
+            if left <= x <= right and top <= y <= bottom
+        ]
+        return min(hits)[1] if hits else None
 
     def on_touch_move(self, touch: MotionEvent) -> bool:
         if touch.grab_current is not self or not self._dragging:
@@ -1069,6 +1130,7 @@ class EditorApp(App):
         full_img = load_pil_image_for_reading(self._srce_image_file)
         img_w, img_h = full_img.size
         panel_outlines = get_panel_outlines_from_file(self._panel_segments_file)
+        other_boxes = self._get_other_text_boxes(pane)
 
         if panel_num <= 0:
             # Unknown panel: show wider crop and overlay all panel outlines
@@ -1085,6 +1147,7 @@ class EditorApp(App):
                 panel_bounds_full_page=None,
                 all_panel_bounds_full_page=all_panel_bounds or None,
                 panel_outlines_full_page=panel_outlines,
+                other_boxes_full_page=other_boxes,
             )
         else:
             panel_bounds = get_panel_bounds_from_file(self._panel_segments_file, panel_num)
@@ -1101,10 +1164,21 @@ class EditorApp(App):
                 panel_num=panel_num,
                 empty_panels_full_page=empty_panels or None,
                 panel_outlines_full_page=panel_outlines,
+                other_boxes_full_page=other_boxes,
             )
             logger.debug(
                 f"Panel {panel_num}: text_box = {text_box}, panel_bounds = {panel_bounds}."
             )
+
+    @staticmethod
+    def _get_other_text_boxes(pane: EnginePane) -> dict[str, list]:
+        """Return the text box of every group the pane can show but the current one."""
+        boxes = {
+            group_id: (pane.json_group(group_id) or {}).get("text_box")
+            for group_id in pane.speech_groups
+            if group_id != pane.group_id
+        }
+        return {group_id: box for group_id, box in boxes.items() if box}
 
     def _empty_panels_to_show(
         self, pane: EnginePane, panel_num: int
@@ -1180,27 +1254,34 @@ class EditorApp(App):
         Ctrl+Enter — Save & Next (queue mode) or Save (single mode).
         Ctrl+S     — Save without advancing.
         Ctrl+K     — Confirm the speaker call as is and advance (queue mode).
+        Alt+Left   — Previous group on the page.
+        Alt+Right  — Next group on the page.
 
         None of them acts while a popup is open: see `EditorPopup`.
         """
         if EditorPopup.open_popups:
             return False
-        if "ctrl" not in modifier:
+        action = self._get_shortcut(key, modifier)
+        if action is None:
             return False
-        # Enter (13) or numpad Enter (271)
-        if key in (13, 271):
+        action()
+        return True
+
+    def _get_shortcut(self, key: int, modifier: list[str]) -> Callable[[], None] | None:
+        """Return what a key does, or None if it is not a shortcut."""
+        shortcuts: dict[int, Callable[[], None]] = {}
+        if "alt" in modifier:
+            shortcuts = {
+                KEY_LEFT: lambda: self._handle_step(self._pane, -1),
+                KEY_RIGHT: lambda: self._handle_step(self._pane, 1),
+            }
+        elif "ctrl" in modifier:
+            save = partial(self._handle_save, renumber=True)
+            enter = partial(self._handle_save_and_next, renumber=True) if self._queue else save
+            shortcuts = {ord("s"): save, **dict.fromkeys(KEYS_ENTER, enter)}
             if self._queue:
-                self._handle_save_and_next(renumber=True)
-            else:
-                self._handle_save(renumber=True)
-            return True
-        if key == ord("s"):
-            self._handle_save(renumber=True)
-            return True
-        if key == ord("k") and self._queue:
-            self._handle_confirm_and_next()
-            return True
-        return False
+                shortcuts[ord("k")] = self._handle_confirm_and_next
+        return shortcuts.get(key)
 
     def _show_exit_popup(self) -> None:
         self._show_confirm_popup(
@@ -1218,9 +1299,13 @@ class EditorApp(App):
         """Handle text edit in a pane's TextInput."""
         if not instance.focus:
             return
-        pane.speech_groups[pane.group_id] = pane.speech_groups[pane.group_id].with_stored_text(
-            self._get_current_text()
-        )
+        # A shortcut can change the group while the input has the focus. Its text then
+        # changes to the new group's own, which is not an edit.
+        speech_group = pane.speech_groups[pane.group_id]
+        text = self._get_current_text()
+        if text == speech_group.raw_ai_text:
+            return
+        pane.speech_groups[pane.group_id] = speech_group.with_stored_text(text)
         self._has_changes = True
 
     def _on_box_changed(self, pane: EnginePane, new_text_box: list) -> None:
@@ -1560,8 +1645,8 @@ class EditorApp(App):
         # The current group's action buttons
         btn_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=36, spacing=6)
         for btn_text, handler in (
-            ("Prev", lambda _inst, p=pane: self._handle_prev(p)),
-            ("Next", lambda _inst, p=pane: self._handle_next(p)),
+            ("Prev (Alt+Left)", lambda _inst, p=pane: self._handle_prev(p)),
+            ("Next (Alt+Right)", lambda _inst, p=pane: self._handle_next(p)),
             ("Select", lambda _inst, p=pane: self._show_speech_item_popup_for(p)),
             ("New Group", lambda _inst, p=pane: self._handle_new_group(p)),
             ("Mark OK", lambda _inst, p=pane: self._show_acknowledge_popup(p)),
@@ -1576,6 +1661,7 @@ class EditorApp(App):
         # Canvas below buttons
         pane.canvas = BoundingBoxCanvas(
             on_box_changed=lambda tb, p=pane: self._on_box_changed(p, tb),
+            on_group_clicked=lambda group_id, p=pane: self._select_group(p, group_id),
             size_hint_y=1,
         )
         col.add_widget(pane.canvas)
@@ -1857,12 +1943,13 @@ class EditorApp(App):
         self._show_speech_item_popup(
             f"Select {pane.name} Speech Item",
             items,
-            lambda item, p=pane: self._on_speech_item_selected(p, item),
+            lambda item, p=pane: self._select_group(p, item.group_id),
         )
 
-    def _on_speech_item_selected(self, pane: EnginePane, speech_item: SpeechItem) -> None:
+    def _select_group(self, pane: EnginePane, group_id: str) -> None:
+        """Go to a group on the page, keeping any edits made to the one being left."""
         self._commit_panel_nums()
-        self._set_group_id(pane, speech_item.group_id)
+        self._set_group_id(pane, group_id)
         self._load_canvas_content(pane)
 
     @staticmethod
@@ -2122,13 +2209,11 @@ class EditorApp(App):
         group_ids = list(pane.speech_groups.keys())
         if not group_ids:
             return
-        self._commit_panel_nums()
         try:
             idx = group_ids.index(pane.group_id)
         except ValueError:
             idx = 0 if direction < 0 else -1
-        self._set_group_id(pane, group_ids[(idx + direction) % len(group_ids)])
-        self._load_canvas_content(pane)
+        self._select_group(pane, group_ids[(idx + direction) % len(group_ids)])
 
     def _handle_prev(self, pane: EnginePane) -> None:
         self._handle_step(pane, -1)
