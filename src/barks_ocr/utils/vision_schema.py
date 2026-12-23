@@ -1,7 +1,7 @@
 """The vocabulary the vision pass writes, and that the editor offers back.
 
 ``vision_apply`` validates a Claude Code vision result against these names
-before writing anything; ``kivy_editor``'s speaker popup offers the same names
+before writing anything; ``kivy_editor``'s review panel offers the same names
 for review. They live here so the two cannot drift — a roster entry the editor
 offers but the validator rejects would be a silent trap.
 

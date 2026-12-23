@@ -207,7 +207,7 @@ def _confirm_all(targets: list[tuple[Any, str, str]]) -> tuple[int, int]:
 
     For the reviewer who has walked the whole queue and agrees with all of it.
     That is the one outcome the editor makes expensive: agreeing changes no
-    value, so unless the type popup is opened and saved on each entry there is
+    value, so unless the type is confirmed there on each entry there is
     nothing to persist, and a whole review can be done and leave no trace. It
     happened -- 52 corrections checked, 0 stamped, the working tree clean and no
     backups written.

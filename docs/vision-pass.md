@@ -711,36 +711,39 @@ it does not recognise; it stops at `--` and leaves the rest to Typer. Neither
 tool sets `KIVY_NO_ARGS=1`, which would remove the need for it. Every other
 command in this document takes its flags bare.
 
-Keys, none of which act while a popup is open:
+The type, the speaker, the cap, the evidence and, read-only, what the vision pass
+said and why are in a panel beside the art. A pick there is a draft: it is stored
+on a save, or on going to another group, and Skip or Back drops it after asking.
+A group that was only looked at is not stamped.
 
 | | |
 |---|---|
-| Alt+Left, Alt+Right | previous, next group on the page (or click a group's box) |
-| Ctrl+K | confirm the speaker as is, and go on |
-| Ctrl+Enter | save, and go on |
-| Alt+Up, Alt+Down | back to the previous queue entry, skip to the next |
+| Ctrl+Enter | what the main button says: give the queue entry its answer, save, and go on |
+| Ctrl+K | confirm the speaker as shown, save, and go on, in any queue |
 | Ctrl+S | save and stay |
+| Alt+Left, Alt+Right | previous, next group on the page (or click a group's box) |
+| Alt+Up, Alt+Down | back to the previous queue entry, skip to the next |
+| Ctrl+B | bold the selection, or the word at the cursor |
+| a letter or digit | the choice it is shown beside; Escape leaves a text box first |
 
-The group column has a **Speaker** button. It opens the roster, the cap-colour
-row, and — read-only — what the vision pass itself said and why.
+**The main button agrees.** On a `vision-speaker` entry it is Confirm Speaker, on a
+`vision-type` one Confirm Type, and on a `vision-text` one Accept Correction. Once
+something else has been picked, or the text edited, it is only Save, as that is the
+answer. To move on with no verdict, Skip.
 
-(While the editor had a pane per engine it was deliberately per-pane: the two
-engines' group ids did not correspond.)
-
-Saving records the human's answer, sets `speaker_confidence` to `high` — someone
-has now looked at the art — and sets `speaker_reviewed`, which is what
+Storing a speaker records the human's answer, sets `speaker_confidence` to `high`
+— someone has now looked at the art — and sets `speaker_reviewed`, which is what
 distinguishes a confirmation from the model's own confident guess. The
 population that *was* low-confidence before review survives in the
 `--queue-speakers` file, so the correction rate is still measurable afterwards.
 
-Nothing is written unless a roster entry is picked: opening the popup on a group
-the vision pass never saw and pressing Save is a no-op. `other:` with an empty
-box is refused rather than saved as a nameless speaker.
+A speaker with no evidence ticked is refused, and so is `other:` with an empty
+box. The panel says why, and the group cannot be left until it is put right.
 
-**Confirm as is** covers the other outcome — agreeing with the call. Added
-2026-08-03, before the *Plenty of Pets* queue was reviewed. It stamps
-`speaker_reviewed` and moves the confidence to `high` while leaving `speaker`
-and `cap_colour` exactly as the pass wrote them.
+**Confirm** covers the other outcome — agreeing with the call. Added
+2026-08-03 as **Confirm as is**, before the *Plenty of Pets* queue was reviewed.
+It stamps `speaker_reviewed` and moves the confidence to `high` while leaving
+`speaker` and `cap_colour` exactly as the pass wrote them.
 
 Without it, agreeing wrote nothing at all, so **a confirmation was
 indistinguishable on disk from a group nobody ever opened** — which is why
@@ -749,16 +752,10 @@ on the data, and why the pilot's four genuinely-unjudgeable entries cannot be
 told from entries no one reached. The denominator of the speaker-review rate is
 now self-evidencing.
 
-The button refuses rather than guesses if the popup's selection has been moved
-off the stored value: "as is" means what is on disk, and a reviewer who retyped
-a name and then hit the wrong button would otherwise record a confirmation of
-the value they had just replaced. Comparison runs through `normalize_speaker`,
-so `other:Donald` typed over a stored `Donald` is correctly seen as *unchanged*
-rather than as an edit. It saves through `save_json()` on `_has_changes` alone,
-so a group whose text never changed still reaches disk.
-
-The pane header carries `[spkr: <name>]` once a group has one, so the queue can
-be walked without opening the popup on every entry.
+Confirm records what the panel shows. If the selection has been moved off the
+stored value it is stored as a correction, with the pass's answer kept beside it.
+Comparison runs through `normalize_speaker`, so `other:Donald` typed over a stored
+`Donald` is correctly seen as *unchanged* rather than as an edit.
 
 ---
 
