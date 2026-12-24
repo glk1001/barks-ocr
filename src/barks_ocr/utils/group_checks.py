@@ -79,15 +79,18 @@ BOX_OUTSIDE_PANEL_ISSUE = "box-outside-panel"
 # all three, since they are one measurement read against two thresholds.
 BOX_PADDING_OK_ISSUE = "box-padding-is-right"
 
-# Acknowledging these silences two of `scripts/vision/volume_audit.py`'s WARN
-# heuristics on the group, neither of which has a word list to put the answer in.
+# Acknowledging these silences three of `scripts/vision/volume_audit.py`'s WARN
+# heuristics on the group, none of which has a word list to put the answer in.
 # `speaker-names-self`: the speaker's own name is in their line and they really
 # do say it -- Scrooge announcing himself, a radio call sign -- rather than the
 # pair being swapped. `glyphs-are-right`: the digit, lowercase letter, `|`,
 # bracket or doubled word is what is printed (Vol. 30's lowercase `No`).
+# `noise-is-not-a-voice`: the sound effect in a balloon, or worded like a cry, is
+# one -- a burst, a rubber frog, a satellite that quacks.
 # Recorded on the group, so they survive the renumbering an add or a re-sort does.
 SELF_NAMED_OK_ISSUE = "speaker-names-self"
 GLYPHS_OK_ISSUE = "glyphs-are-right"
+NOT_A_VOICE_ISSUE = "noise-is-not-a-voice"
 
 
 def panels_with_no_groups(json_groups: dict, panel_count: int) -> list[int]:
@@ -156,6 +159,7 @@ DISMISSABLE_ISSUE_TYPES: tuple[str, ...] = (
     BOX_PADDING_OK_ISSUE,
     SELF_NAMED_OK_ISSUE,
     GLYPHS_OK_ISSUE,
+    NOT_A_VOICE_ISSUE,
 )
 
 # The `type` vocabulary Gemini is asked for. Anything else is a mis-labelled
@@ -601,10 +605,11 @@ DISMISSABLE_PREDICATES: dict[str, Callable[[dict], bool]] = {
     BOX_OUTSIDE_PANEL_ISSUE: _never_fires,
     # And again: the verdict is read off the page image, which no group holds.
     BOX_PADDING_OK_ISSUE: _never_fires,
-    # And these two belong to volume_audit, a script outside the package, which
+    # And these three belong to volume_audit, a script outside the package, which
     # consults `is_acknowledged` for its own checks.
     SELF_NAMED_OK_ISSUE: _never_fires,
     GLYPHS_OK_ISSUE: _never_fires,
+    NOT_A_VOICE_ISSUE: _never_fires,
 }
 
 # Issue types that were renamed or merged. 75 groups carry an acknowledgement

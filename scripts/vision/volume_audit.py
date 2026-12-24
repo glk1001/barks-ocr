@@ -23,9 +23,10 @@ is parked on the page's first group, as the missed-text queues are.
 SILENCING A WARN THAT IS RIGHT. Rare words go in ``rare-word-allow.txt`` and near
 misses in ``missed-text-ignore.txt``. A printed slip that is itself a word (``WERE`` for
 ``WE'RE``) raises no warn at all, and is recorded in ``printed-slips.txt`` so that it
-is neither corrected nor raised again. The glyph and self-named checks have no word to
-list, so they are dismissed on the group instead, with the editor's Mark OK popup
-(``glyphs-are-right``, ``speaker-names-self``), which their queue lines pre-tick.
+is neither corrected nor raised again. The glyph, self-named and voiced-sound checks have
+no word to list, so they are dismissed on the group instead, with the editor's Mark OK
+popup (``glyphs-are-right``, ``speaker-names-self``, ``noise-is-not-a-voice``), which
+their queue lines pre-tick.
 
 ONE ENGINE. Since the prelim repo's ``two-engines-final`` tag (2026-12-14) the easyocr
 file is the only copy of a page that is edited, so this reads easyocr alone and reports
@@ -142,6 +143,14 @@ WARN
   speaker/type         dialogue or thought with no speaker, or with ``none``. Narration
                        against the narrator is the ``narration`` FAIL row instead.
                        Read pages only.
+  voiced sound         a ``sound_effect`` that looks like a voice, which makes it
+                       ``dialogue``: it has a speaker and sits in a balloon, or it is a
+                       cry, a laugh or an animal's call however it is lettered
+                       (``barks_ocr.utils.voiced_sounds``, which says what each test
+                       misses). Flute and horn notes are left alone. The one check but
+                       ``padding`` that opens page images, and only those of pages with
+                       such a noise. A burst, a machine or a toy is Marked OK as
+                       ``noise-is-not-a-voice``.
 
 ``narration`` is the one speaker/type pairing that FAILS: a group typed narration whose
 speaker is not the narrator, or the narrator on any other type. The reviewer ruled on
@@ -207,7 +216,12 @@ from barks_ocr.tools.panel_tags import (
 )
 from barks_ocr.tools.vision_corrections import _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
-from barks_ocr.utils.group_checks import GLYPHS_OK_ISSUE, SELF_NAMED_OK_ISSUE, is_acknowledged
+from barks_ocr.utils.group_checks import (
+    GLYPHS_OK_ISSUE,
+    NOT_A_VOICE_ISSUE,
+    SELF_NAMED_OK_ISSUE,
+    is_acknowledged,
+)
 from barks_ocr.utils.outline_cuts import find_art_cuts, find_outline_cut
 from barks_ocr.utils.panel_tag_rows import describe_out_of_step, describe_unlabelled_outlines
 from barks_ocr.utils.story_cast import REPRINTED_PAGES, all_character_tags, story_characters
@@ -224,6 +238,7 @@ from barks_ocr.utils.vision_schema import (
     normalize_speaker,
     troop_of_member,
 )
+from barks_ocr.utils.voiced_sounds import find_cry, is_in_balloon, is_instrument
 
 GROUPS_SUFFIX = "-gemini-prelim-groups.json"
 EASY = OcrTypes.EASYOCR.value  # the one engine whose prelim files are still edited
@@ -258,6 +273,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("printed_slip", "printed slip", WARN),
     ("self_named", "self-named speaker", WARN),
     ("speaker_type", "speaker/type", WARN),
+    ("voiced_sound", "voiced sound", WARN),
 )
 GATE = {key: gate for key, _, gate in CHECKS}
 
@@ -586,6 +602,39 @@ def check_placeholder(page: Page) -> list[Finding]:
                         "placeholder", page.volume, page.page, engine, gid, "; ".join(why)[:120]
                     )
                 )
+    return out
+
+
+# ── Voiced sounds ─────────────────────────────────────────────────────────────
+
+
+def check_voiced_sounds(comics_database: ComicsDatabase, pages: list[Page]) -> list[Finding]:
+    """Return the sound effects that a voice seems to make, by their words or their balloon."""
+    out = []
+    for page in pages:
+        in_question = {}
+        for gid, group in page.groups(EASY).items():
+            if group.get("type") != "sound_effect" or is_acknowledged(group, NOT_A_VOICE_ISSUE):
+                continue
+            text, speaker = group.get("ai_text") or "", group.get(SPEAKER_KEY) or NO_SPEAKER
+            if cry := find_cry(text, speaker):
+                detail = f"{cry} by {speaker} is a voice's word"
+                out.append(Finding("voiced_sound", page.volume, page.page, EASY, gid, detail))
+            elif speaker != NO_SPEAKER and group.get("text_box") and not is_instrument(text):
+                in_question[gid] = group
+        if not in_question:
+            continue
+        try:
+            image_file = page_image_file(comics_database, STR_TITLE_TO_ENUM[page.title], page.page)
+            image = np.asarray(load_pil_image_for_reading(image_file).convert("RGB"))
+        except (OSError, ValueError, KeyError, IndexError) as e:
+            logger.warning(f"Vol {page.volume} page {page.page}: no page image ({e}).")
+            continue
+        for gid, group in in_question.items():
+            xs, ys = ([int(point[axis]) for point in group["text_box"]] for axis in (0, 1))
+            if is_in_balloon(image, (min(xs), min(ys), max(xs), max(ys))):
+                detail = f"{_plain(group)[:30]!r} by {group[SPEAKER_KEY]} is in a balloon"
+                out.append(Finding("voiced_sound", page.volume, page.page, EASY, gid, detail))
     return out
 
 
@@ -1179,6 +1228,7 @@ def audit_volume(
     findings += check_panel_tags(comics_database, volume)
     findings += check_outline_cuts(comics_database, volume, pages)
     findings += check_art_cuts(comics_database, volume)
+    findings += check_voiced_sounds(comics_database, pages)
     for page in pages:
         for check in PAGE_CHECKS:
             findings += check(page)
@@ -1250,7 +1300,11 @@ def print_report(
 # Checks a reviewer can Mark OK on the group in the kivy editor. Their queue lines
 # carry the acknowledgement's own name as the kind, so the editor's Mark OK popup
 # opens with it pre-ticked; every other check's kind is `audit-<check>`.
-ACKNOWLEDGE_AS = {"self_named": SELF_NAMED_OK_ISSUE, "glyphs": GLYPHS_OK_ISSUE}
+ACKNOWLEDGE_AS = {
+    "self_named": SELF_NAMED_OK_ISSUE,
+    "glyphs": GLYPHS_OK_ISSUE,
+    "voiced_sound": NOT_A_VOICE_ISSUE,
+}
 
 
 def write_queue(findings: list[Finding], dest: Path) -> int:

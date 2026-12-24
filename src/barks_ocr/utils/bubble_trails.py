@@ -134,7 +134,7 @@ def find_bubbles(page: np.ndarray, rect: Rect, other_text: Sequence[Rect] = ()) 
     )
     in_text[0] = 0
     balloon = int(in_text.argmax())
-    solid = _filled(labels == balloon)
+    solid = filled(labels == balloon)
     from_balloon = cv2.distanceTransform((~solid).astype(np.uint8), cv2.DIST_L2, 5)
     near_ink = cv2.dilate(
         cv2.inRange(crop, np.zeros(3, np.uint8), np.full(3, INK_MAX - 1, np.uint8)) // 255,
@@ -172,7 +172,7 @@ def find_bubbles(page: np.ndarray, rect: Rect, other_text: Sequence[Rect] = ()) 
     return sorted(bubbles, key=lambda b: b.gap)
 
 
-def _filled(balloon: np.ndarray) -> np.ndarray:
+def filled(balloon: np.ndarray) -> np.ndarray:
     """Return the balloon with its lettering filled in."""
     outside = np.pad((~balloon).astype(np.uint8), 1, constant_values=1)
     cv2.floodFill(outside, None, (0, 0), (2,))
