@@ -93,11 +93,17 @@ BRU'S       # the spirit Bru -- Vol. 17 027 g11
 SKU         # the chief's own language -- Vol. 17 028 g5
 YU          # the same -- Vol. 17 028 g5
 MUP         # MUP SCRUM OP TUM! -- Vol. 17 030 g1
+HOLO        # HOLE, in Donald's mock-Indian talk -- Vol. 18 114 g0 (2026-12-24, Vol. 18 audit)
+HOKAY       # OKAY, the same talk -- Vol. 18 115 g11
+GAMEY       # Vol. 18 174 g5
 
 # Sung or stretched syllables (reviewer, 2026-12-16): a word lettered with its own hyphens
 MEM         # MEM-O-REE, sung -- Vol. 6 065 g27
 AWA         # AWA-A-A-AY -- Vol. 17 122 g0
 GOLL        # GOLL-EE! -- Vol. 17 165 g10
+MLAY        # YO-LAY-O-MLAY-OB-OO, chanted -- Vol. 18 113 g12
+AWO         # COM-BLU-AWO, the same chant -- Vol. 18 113 g12
+GETTER      # GO-GETTER -- Vol. 18 160 g0
 
 # Spanish, lettered with its accent (2026-12-16)
 SÍ          # Vol. 25 115 g1
