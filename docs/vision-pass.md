@@ -2353,6 +2353,19 @@ against *Plenty of Pets*' `?` as `background` (205 g9) and `sound_effect`
 (207 g12) and as no group at all (208 panel 5). `046 g18` has a drawn `?` with no
 group. It still makes no sound in any of them.
 
+### Speech or thought is in the balloon's foot, and nothing was checking it
+
+Found 2026-12-24. A thought balloon has a trail of bubbles at its foot and a speech balloon a
+pointed tail; the words are as good either way. OCR typed about 150 of Vols. 15 to 18's thoughts
+as `dialogue`, and the pass, the review and the volume audit all let them by, since none of them
+looks at the foot. It goes wrong the other way too: 14 of those volumes' `thought` balloons have
+a pointed tail.
+
+`scripts/vision/bubble_trails.py` measures the foot of every balloon in a volume and tiles the
+ones that disagree with their type onto contact sheets, then turns what was found on them into
+an editor queue. It ranks and does not decide: most tiles are right as stored. A `GLUB!` under
+water has air bubbles, and pince-nez flying off a startled Scrooge pass for a trail.
+
 ### A panel-segmentation defect, found by the size assertion
 
 `047`'s panel 1 crop is 1872x1345 and 854KB — the largest in the title — and the

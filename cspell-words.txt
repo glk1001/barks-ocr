@@ -28,6 +28,7 @@ capsum
 capwide
 chkg
 chkr
+chunksize
 codepoint
 colorfmt
 colourist
