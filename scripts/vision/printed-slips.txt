@@ -57,6 +57,9 @@
 # Vol. 13 script-read queue (reviewer, 2026-12-24)
 13 022  I'VE BEEN WITCHED -> I'VE BEEN BEWITCHED
 
+# Vol. 15 script read (reviewer, 2026-12-24)
+15 156  IT IS NEW YEARS -> IT IS NEW YEAR'S
+
 # Vol. 17 script-read queue (reviewer, 2026-12-15)
 17 118  WHO'S RESOLUTION -> WHOSE RESOLUTION
 
