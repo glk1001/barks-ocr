@@ -16,6 +16,11 @@ export UV_OFFLINE := env("UV_OFFLINE", "1")
 
 uv_run := "uv run --project " + source_dir()
 
+# The Kivy editor skips the sync altogether. Even offline, `uv run` stops if anything the
+# lock names is not installed (torch, after a slow-network rebuild), and the editor
+# needs none of it. After a dependency change, run `uv sync` before using it.
+uv_run_no_sync := uv_run + " --no-sync"
+
 _default:
     @just --list --unsorted
 
@@ -76,12 +81,12 @@ check-ocr volume queue_file *extras:
 # Invoke the kivy editor for one page only
 [group('OCR')]
 kivy-editor volume fanta_page group_id='0':
-    KIVY_NO_ARGS=1 {{uv_run}} "barks-ocr-kivy-editor" --volume {{volume}} --fanta-page {{fanta_page}} --group-id {{group_id}}
+    KIVY_NO_ARGS=1 {{uv_run_no_sync}} "barks-ocr-kivy-editor" --volume {{volume}} --fanta-page {{fanta_page}} --group-id {{group_id}}
 
 # Invoke the kivy editor for a queue
 [group('OCR')]
 kivy-editor-queue qfile:
-    KIVY_NO_ARGS=1 {{uv_run}} "barks-ocr-kivy-editor" --queue-file {{qfile}}
+    KIVY_NO_ARGS=1 {{uv_run_no_sync}} "barks-ocr-kivy-editor" --queue-file {{qfile}}
 
 # The two checks run in this order on purpose. The second reads the Image column at face
 # value, so a row whose image has drifted from the story it names would send it looking
