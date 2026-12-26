@@ -41,7 +41,7 @@ Safety, checked on every file before anything is written:
     were found written at indent=4 (Vol. 2 159, Vol. 8 185, 2026-12-26);
   * after the edit, the file differs from before in those two fields and nowhere
     else;
-  * a page is judged only as part of a title that owns it (`title_pages`): the raw
+  * a page is judged only as part of a title that owns it (`owned_page_groups`): the raw
     page walk reaches past a story into its neighbours -- Sheriff of Bullet Valley
     comes back with three one-pagers' pages -- and would judge them against the
     wrong cast. The one-pagers are walked too, since the story list leaves them out;
@@ -59,14 +59,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from barks_fantagraphics.barks_titles import ENUM_TO_STR_TITLE, STR_TITLE_TO_ENUM
-from barks_fantagraphics.comic_book_info import ONE_PAGERS
+from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.ocr_file_paths import OCR_PRELIM_DIR
-from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups
+from barks_fantagraphics.speech_groupers import SpeechGroups
 
 from barks_ocr.utils.story_cast import story_characters
-from barks_ocr.utils.title_selection import resolve_titles, title_pages
+from barks_ocr.utils.title_selection import owned_page_groups, resolve_titles_with_one_pagers
 from barks_ocr.utils.vision_schema import OTHER_PREFIX, ROSTER, SPEAKER_KEY, normalize_speaker
 
 CHARACTERS_KEY = "characters"
@@ -255,22 +254,16 @@ def _build_plan(table: dict[str, dict[str, str]]) -> Plan:
     olds = frozenset(old for renames in table.values() for old in renames)
     comics_database = ComicsDatabase()
     speech_groups = SpeechGroups(comics_database)
-    titles = resolve_titles(comics_database, "", "")
-    titles += [ENUM_TO_STR_TITLE[t] for t in ONE_PAGERS if ENUM_TO_STR_TITLE[t] not in titles]
-    for title_str in titles:
+    for title_str in resolve_titles_with_one_pagers(comics_database, "", ""):
         title = STR_TITLE_TO_ENUM[title_str]
         story = Story(title_str, frozenset(story_characters(title)), table.get(title_str, {}))
         try:
             volume = comics_database.get_fanta_volume_int(title_str)
-            owned = set(
-                title_pages(comics_database, speech_groups, title_str, OcrTypes.EASYOCR, warn=False)
-            )
+            page_groups = owned_page_groups(comics_database, speech_groups, title_str)
         except Exception:  # noqa: BLE001 -- a title that cannot be placed is reported, not fatal
             plan.unresolved.append(title_str)
             continue
-        for page_group in speech_groups.get_speech_page_groups(title, skip_missing=True):
-            if page_group.ocr_index != OcrTypes.EASYOCR or page_group.fanta_page not in owned:
-                continue
+        for page_group in page_groups:
             groups_path = page_group.ocr_prelim_groups_json_file
             capture_path = groups_path.parent / f"{page_group.fanta_page}{CAPTURE_SUFFIX}"
             where = f"Vol. {volume} | {title_str} | {page_group.fanta_page}"

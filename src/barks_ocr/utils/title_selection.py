@@ -12,13 +12,18 @@ story into the ones around it — *Sheriff of Bullet Valley* comes back with 103
 176 and 177 on top of its real 144-175.  Every tool that walks the map hits
 this, so the filter belongs in one place rather than in whichever tool noticed
 it first.
+
+``resolve_titles`` has a hole of its own: the title list it builds is stories
+only, so a tool that walks it never sees a one-pager's page.  A corpus-wide
+census or sweep wants ``resolve_titles_with_one_pagers`` and ``owned_page_groups``
+together -- every page, each judged as part of the title that owns it.
 """
 
 from pathlib import Path
 from typing import Any
 
 import typer
-from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
+from barks_fantagraphics.barks_titles import ENUM_TO_STR_TITLE, STR_TITLE_TO_ENUM
 from barks_fantagraphics.comic_book import get_page_str
 from barks_fantagraphics.comic_book_info import (
     ONE_PAGERS,
@@ -30,7 +35,7 @@ from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_helpers import get_title_from_volume_page, get_titles
 from barks_fantagraphics.fanta_comics_info import FIRST_VOLUME_NUMBER, LAST_VOLUME_NUMBER
 from barks_fantagraphics.ocr_file_paths import get_ocr_prelim_groups_json_filename
-from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups
+from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups, SpeechPageGroup
 from comic_utils.comic_consts import SVG_FILE_EXT
 from intspan import intspan
 from loguru import logger
@@ -66,6 +71,72 @@ def resolve_titles(comics_database: ComicsDatabase, volumes_str: str, title_str:
         volumes = list(range(FIRST_VOLUME_NUMBER, LAST_VOLUME_NUMBER + 1))
 
     return get_titles(comics_database, volumes, title_str, exclude_non_comics=True)
+
+
+def resolve_titles_with_one_pagers(
+    comics_database: ComicsDatabase, volumes_str: str, title_str: str
+) -> list[str]:
+    """Return the titles selected by ``--volume`` / ``--title``, one-pagers included.
+
+    ``resolve_titles`` lists stories only, so a corpus walk built on it never sees a
+    one-pager's page: 36 groups files, measured 2026-12-27, which is where a missed
+    `other:Ludwig Von Drake` and `other:Joe` were. The located one-pagers whose home
+    volume is selected are added after the stories; an unlocated one-pager has no
+    page to walk. A ``--title`` run is left as ``resolve_titles`` makes it.
+
+    Args:
+        comics_database: The database to look titles up in.
+        volumes_str: The ``--volume`` value, e.g. ``"1-3"``. Empty if unset.
+        title_str: The ``--title`` value. Empty if unset.
+
+    Returns:
+        The canonical title strings: the stories, then the one-pagers.
+
+    """
+    titles = resolve_titles(comics_database, volumes_str, title_str)
+    if title_str:
+        return titles
+    volumes = set(intspan(volumes_str)) if volumes_str else None
+    for title in ONE_PAGERS:
+        volume, _ = get_one_pager_fanta_vol_and_page(title)
+        title_str_one = ENUM_TO_STR_TITLE[title]
+        if volume is None or title_str_one in titles:
+            continue
+        if volumes is None or volume in volumes:
+            titles.append(title_str_one)
+    return titles
+
+
+def owned_page_groups(
+    comics_database: ComicsDatabase,
+    speech_groups: SpeechGroups,
+    title_str: str,
+    engine: OcrTypes = OcrTypes.EASYOCR,
+) -> list[SpeechPageGroup]:
+    """Return one engine's page groups of a title, only on pages the title owns.
+
+    ``get_speech_page_groups`` alone hands back its neighbours' pages too, and a
+    walk that takes them judges another story's page as this one's -- against the
+    wrong cast, in a speaker census. This keeps the pages ``title_pages`` agrees on.
+
+    Args:
+        comics_database: The database to resolve page ownership against.
+        speech_groups: The speech-group reader to walk.
+        title_str: The story or located one-pager.
+        engine: Which OCR engine's pages to return.
+
+    Returns:
+        The owned page groups, in the order the page map gives them.
+
+    """
+    owned = set(title_pages(comics_database, speech_groups, title_str, engine, warn=False))
+    return [
+        page_group
+        for page_group in speech_groups.get_speech_page_groups(
+            STR_TITLE_TO_ENUM[title_str], skip_missing=True
+        )
+        if page_group.ocr_index == engine and page_group.fanta_page in owned
+    ]
 
 
 def title_pages(

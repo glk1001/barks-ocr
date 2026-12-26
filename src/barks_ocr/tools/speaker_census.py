@@ -15,16 +15,18 @@ Read-only.  It reports what a human should decide about; it changes nothing.
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated
 
 import typer
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
 from barks_fantagraphics.comics_database import ComicsDatabase
+from barks_fantagraphics.ocr_file_paths import OCR_PRELIM_DIR
 from barks_fantagraphics.speech_groupers import SpeechGroups
 from comic_utils.common_typer_options import TitleArg, VolumesArg
 
 from barks_ocr.utils.story_cast import story_characters
-from barks_ocr.utils.title_selection import resolve_titles
+from barks_ocr.utils.title_selection import owned_page_groups, resolve_titles_with_one_pagers
 from barks_ocr.utils.vision_schema import (
     OTHER_PREFIX,
     ROSTER,
@@ -41,6 +43,9 @@ DEFAULT_PROMOTE_AT = 10
 
 # How many places to name when listing where a spelling was used.
 MAX_SHOWN_OCCURRENCES = 4
+
+# Every groups file in the prelim tree, for the coverage line of an unfiltered run.
+GROUPS_GLOB = "*/*-easyocr-gemini-prelim-groups.json"
 
 # Dropped from the front of a free-form name before comparing two of them, so
 # that `a policeman` and `the policeman` collapse onto one another.
@@ -62,19 +67,38 @@ class Occurrence:
         return f"vol {self.volume} p{self.fanta_page} {self.engine} g{self.group_id}"
 
 
+@dataclass
+class Walk:
+    """Every stored speaker value mapped to where it occurs, and what was walked."""
+
+    found: dict[str, list[Occurrence]]
+    files: set[Path]
+    unplaced: list[str]
+
+
 def _collect(
     comics_database: ComicsDatabase, speech_groups: SpeechGroups, title_list: list[str]
-) -> dict[str, list[Occurrence]]:
-    """Return every stored speaker value mapped to where it occurs."""
-    found: dict[str, list[Occurrence]] = defaultdict(list)
+) -> Walk:
+    """Walk each title's own pages and gather every stored speaker value.
+
+    Only pages a title owns are counted (``owned_page_groups``). The page map alone
+    reaches into a story's neighbours, which counted a one-pager's lines as the
+    story's and judged them against the story's cast.
+    """
+    walk = Walk(defaultdict(list), set(), [])
     for title_str in title_list:
-        title = STR_TITLE_TO_ENUM[title_str]
-        volume = comics_database.get_fanta_volume_int(title_str)
-        for page_group in speech_groups.get_speech_page_groups(title, skip_missing=True):
+        try:
+            volume = comics_database.get_fanta_volume_int(title_str)
+            page_groups = owned_page_groups(comics_database, speech_groups, title_str)
+        except Exception:  # noqa: BLE001 -- a title that cannot be placed is reported
+            walk.unplaced.append(title_str)
+            continue
+        for page_group in page_groups:
+            walk.files.add(page_group.ocr_prelim_groups_json_file.resolve())
             for group_id, group in page_group.speech_page_json.get("groups", {}).items():
                 speaker = group.get(SPEAKER_KEY)
                 if isinstance(speaker, str) and speaker:
-                    found[speaker].append(
+                    walk.found[speaker].append(
                         Occurrence(
                             title_str,
                             volume,
@@ -83,7 +107,7 @@ def _collect(
                             group_id,
                         )
                     )
-    return found
+    return walk
 
 
 def _print_counts(heading: str, counts: list[tuple[str, int]]) -> None:
@@ -299,12 +323,20 @@ def main(
     ] = DEFAULT_PROMOTE_AT,
 ) -> None:
     comics_database = ComicsDatabase()
-    title_list = resolve_titles(comics_database, volumes_str, title_str)
+    title_list = resolve_titles_with_one_pagers(comics_database, volumes_str, title_str)
     speech_groups = SpeechGroups(comics_database)
-    found = _collect(comics_database, speech_groups, title_list)
+    walk = _collect(comics_database, speech_groups, title_list)
 
-    print(f"Speaker census over {len(title_list)} title(s).")
-    _report(found, _story_casts(title_list), promote_at)
+    print(f"Speaker census over {len(title_list)} title(s), one-pagers included.")
+    if walk.unplaced:
+        print(f"Not placed, so not counted: {', '.join(walk.unplaced)}.")
+    if not volumes_str and not title_str:
+        on_disk = {p.resolve() for p in Path(OCR_PRELIM_DIR).glob(GROUPS_GLOB)}
+        missed = len(on_disk - walk.files)
+        print(f"Groups files walked: {len(walk.files & on_disk)} of {len(on_disk)} on disk.")
+        if missed:
+            print(f"  {missed} file(s) belong to no title walked: their speakers are not counted.")
+    _report(walk.found, _story_casts(title_list), promote_at)
 
 
 if __name__ == "__main__":
