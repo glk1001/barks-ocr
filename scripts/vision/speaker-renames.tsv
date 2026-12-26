@@ -1,0 +1,49 @@
+# Per-story speaker renames: a name stored behind `other:` that the reader's character
+# tags now name differently. Read by unwrap_cast_speakers.py --renames.
+#
+# One row per story: old value as stored, TAB, the tag's name, TAB, the story. A rename
+# applies ONLY in its story, because one stored name can be different characters in
+# different stories (`other:Butch` is five Butches, `other:Pete` in Pizen Spring Dude
+# Ranch is not Black Pete). The new name must be in that story's tagged cast; the tool
+# refuses the whole table otherwise.
+#
+# From the barks-compleat-reader session's review of the speaker calls against the new
+# tags (c0cc0c90, 2026-12-26), which the maintainer marked row by row there.
+other:Baron De Sleezy	Baron de Sleezy	Rocket Race to the Moon
+other:Blacksnake McQuirt	Black Pete	Sheriff of Bullet Valley
+other:Bruto	Bruto (The Thrifty Spendthrift)	The Thrifty Spendthrift
+other:Butch	Butch (Pool Sharks)	Pool Sharks
+other:Butch	Butch (Swimming Swindlers)	Swimming Swindlers
+other:Butch	Butch (Ten-Dollar Dither)	Ten-Dollar Dither
+other:Butch	Butch (The Pixilated Parrot)	The Pixilated Parrot
+other:Butch	Butch (Truant Officer Donald)	Truant Officer Donald
+other:Charley	Charley (That's No Fable!)	That's No Fable!
+other:Clarabelle	Clarabelle Cow	The Riddle of the Red Hat
+other:Eiprah Ali	Harpie Ila	The Golden Fleecing
+other:Foxy Pete	Black Pete	Frozen Gold
+other:Grandpa Beagle	Blackheart Beagle	The Money Well
+other:J.P. Diamondtubs	Black Pete	Rival Boatmen
+other:Joe	Joe (Maharajah Donald)	Maharajah Donald
+other:Joe	Joe (Mechanized Mess)	Mechanized Mess
+other:Joe	Joe (Pool Sharks)	Pool Sharks
+other:Joe	Joe (The Black Forest Rescue)	The Black Forest Rescue
+other:Joe	Joe (The Fraidy Falcon)	The Fraidy Falcon
+other:Joe	Joe (The Horseradish Story)	The Horseradish Story
+other:Joe	Joe (The Wax Museum)	The Wax Museum
+other:Ludwig Von Drake	Ludwig von Drake	Flowers Are Flowers
+other:McChain	Mr. McChain	Flour Follies
+other:Miss De Wak	Miss de Wak	The Librarian
+other:Monsieur Le Blade	Monsieur le Blade	Hobblin' Goblins
+other:Pedro	Pedro (That's No Fable!)	That's No Fable!
+other:Pedro	Pedro (The Ghost of the Grotto)	The Ghost of the Grotto
+other:Pedro	Pedro (The Gilded Man)	The Gilded Man
+other:Pedro	Pedro (The Tramp Steamer)	The Tramp Steamer
+other:Pete	Pete (Pizen Spring Dude Ranch)	Pizen Spring Dude Ranch
+other:Prof. Brainwhiz	Professor Brainwhiz	The Runaway Train
+other:Prof. Dustdiver	Professor Dustdiver	Cave of Ali Baba
+other:Prof. Slyrat	Professor Slyrat	Missile Fizzle
+other:Roscoe	Roscoe (The Code of Duckburg)	The Code of Duckburg
+other:Tallin De Saddle	Tallin de Saddle	Sitting High
+other:Tony	Tony (Somethin' Fishy Here)	Somethin' Fishy Here
+other:Tony	Tony (The Ghost of the Grotto)	The Ghost of the Grotto
+other:Tony	Tony (The Golden River)	The Golden River
