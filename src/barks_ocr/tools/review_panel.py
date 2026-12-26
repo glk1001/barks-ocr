@@ -340,12 +340,12 @@ class ReviewPanel(BoxLayout):
         if speaker == OTHER_PREFIX:
             # Not at once: the key that asked for the box would be typed into it.
             Clock.schedule_once(lambda _dt: setattr(self.other_input, "focus", True), 0.05)
-            self._choose(speaker=OTHER_PREFIX + self.other_input.text.strip())
+            self._choose_speaker(OTHER_PREFIX + self.other_input.text.strip())
         else:
-            self._choose(speaker=speaker)
+            self._choose_speaker(speaker)
 
     def _on_other_typed(self, _input: TextInput, text: str) -> None:
-        self._choose(speaker=OTHER_PREFIX + text.strip())
+        self._choose_speaker(OTHER_PREFIX + text.strip())
 
     def _pick_cap(self, colour: str) -> None:
         self._choose(cap_colour=None if colour == NO_CAP else colour)
@@ -359,9 +359,17 @@ class ReviewPanel(BoxLayout):
 
     def _choose(self, type_name: str | None = None, **speaker_changes: Any) -> None:  # noqa: ANN401
         now = self.choice
-        self.choice = GroupReview(
-            type_name or now.type_name, replace(now.speaker, **speaker_changes)
+        self._show_choice(
+            GroupReview(type_name or now.type_name, replace(now.speaker, **speaker_changes))
         )
+
+    def _choose_speaker(self, speaker: str) -> None:
+        # Through `with_speaker`, so a call that is not a nephew's drops the cap.
+        now = self.choice
+        self._show_choice(GroupReview(now.type_name, now.speaker.with_speaker(speaker)))
+
+    def _show_choice(self, choice: GroupReview) -> None:
+        self.choice = choice
         self.show_error("")
         self._refresh()
         self._on_change()

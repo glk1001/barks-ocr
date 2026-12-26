@@ -6,8 +6,10 @@ changing anything stores nothing.
 """
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Self
+
+from barks_fantagraphics.speech_speakers import NEPHEW_NAMES, NEPHEWS_COLLECTIVE
 
 from barks_ocr.utils.vision_schema import (
     CAP_COLOUR_KEY,
@@ -22,6 +24,11 @@ from barks_ocr.utils.vision_schema import (
 )
 
 DEFAULT_TYPE = "dialogue"
+
+# The calls a cap colour belongs on. A shared `other:` line that names a nephew is not
+# one of them: the field records one boy's cap, and such a line names more than him.
+CAP_WEARERS: frozenset[str] = NEPHEW_NAMES | {NEPHEWS_COLLECTIVE}
+CAP_COLOUR_EVIDENCE = "cap-colour"
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +62,30 @@ class SpeakerChoice:
         if self.speaker != NO_SPEAKER and not self.identified_by:
             return f'"{self.speaker}" has no evidence. Tick what the call rests on.'
         return ""
+
+    def with_speaker(self, speaker: str) -> Self:
+        """Return this choice with ``speaker`` picked, and no cap unless he is a nephew.
+
+        Picking a speaker used to leave the cap as it was, so a call moved from a boy
+        to anybody else kept the boy's colour, and ``cap-colour`` as its evidence. All
+        nine such calls in the corpus (2026-12-26) were made that way in review, and
+        one of them had the wrong speaker as well: Daisy for a blue-capped Dewey.
+
+        Args:
+            speaker: The speaker picked, or typed behind ``other:``.
+
+        Returns:
+            The new choice. A cap can still be picked again after it.
+
+        """
+        if speaker in CAP_WEARERS:
+            return replace(self, speaker=speaker)
+        return replace(
+            self,
+            speaker=speaker,
+            cap_colour=None,
+            identified_by=tuple(k for k in self.identified_by if k != CAP_COLOUR_EVIDENCE),
+        )
 
 
 @dataclass(frozen=True, slots=True)
