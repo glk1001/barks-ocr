@@ -216,7 +216,6 @@ TITLE_PAGE_ISSUE_TYPE = "title_page"
 # whole job is to look at the empty panel -- which holds no group, so no amount
 # of Prev/Next reaches it. The canvas widens to include it instead.
 PANEL_GAP_ISSUE_TYPE = "panel_nums_not_contiguous"
-FLORENCE_CHECK_ISSUE_TYPE = "florence-check"
 # A `--fanta-page` span, worked as a queue of whole pages. Not an issue any
 # checker raises -- there is nothing to dismiss and nothing to land on, just a
 # page to browse -- so it matches no dismissable type, which is the point.
@@ -1540,16 +1539,7 @@ class EditorApp(App):
         if self._panel is not None:
             choice = self._panel.choice
             label += f"  |  {choice.speaker.speaker or 'no speaker yet'}  |  {choice.type_name}"
-        if self._get_pane_florence_ack(pane):
-            label += "  [florence ack]"
         return label
-
-    @staticmethod
-    def _get_pane_florence_ack(pane: EnginePane) -> bool:
-        group = pane.json_group()
-        if group is None:
-            return False
-        return FLORENCE_CHECK_ISSUE_TYPE in (group.get("acknowledged_issues") or [])
 
     def _refresh_pane_labels(self) -> None:
         """Re-compute the pane's header label and push it to the label prop."""
@@ -2042,20 +2032,6 @@ class EditorApp(App):
         self._refresh_pane_labels()
         logger.debug(f'Type set to "{type_name}" and stamped reviewed.')
 
-    def _apply_florence_ack_to_current_group(self) -> None:
-        """Add ``florence-check`` to acknowledged_issues on the current group."""
-        json_group = self._pane.json_group()
-        if json_group is None:
-            return
-        acked = list(json_group.get("acknowledged_issues") or [])
-        if FLORENCE_CHECK_ISSUE_TYPE in acked:
-            return
-        acked.append(FLORENCE_CHECK_ISSUE_TYPE)
-        json_group["acknowledged_issues"] = acked
-        self._has_changes = True
-        self._refresh_pane_labels()
-        logger.debug(f"florence-check acknowledged on group {self._pane.group_id}.")
-
     # ── the review panel ──────────────────────────────────────────────────────
 
     def _load_review(self) -> None:
@@ -2154,11 +2130,6 @@ class EditorApp(App):
                 group.get(TYPE_KEY) != TITLE_PAGE_DEFAULT_TYPE and not panel.is_type_changed,
                 f'Set Type to "{TITLE_PAGE_DEFAULT_TYPE}"',
                 partial(self._apply_type_to_current_group, TITLE_PAGE_DEFAULT_TYPE),
-            ),
-            FLORENCE_CHECK_ISSUE_TYPE: (
-                not self._get_pane_florence_ack(pane),
-                "Mark Florence OK",
-                self._apply_florence_ack_to_current_group,
             ),
         }
         is_wanted, label, give = verdicts.get(entry.issue_type, (False, "", bool))

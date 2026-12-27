@@ -13,7 +13,7 @@ exclude = [
     "src/barks_ocr/nano/nano_banana_create_cover.py",
 ]
 
-# The `torch` dependency group is not installed by default. As Any, these check the same
+# The `torch` dependency group is not installed by default. As Any, it checks the same
 # with it and without it. Same list in pyrefly.toml.
 [analysis]
-replace-imports-with-any = ["sentence_transformers.**", "torch.**", "transformers.**"]
+replace-imports-with-any = ["sentence_transformers.**"]

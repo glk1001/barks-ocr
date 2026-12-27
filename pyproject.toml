@@ -89,7 +89,6 @@ barks-ocr-name-grep            = "barks_ocr.tools.name_grep:app"
 barks-ocr-speaker-queue        = "barks_ocr.tools.speaker_queue:app"
 barks-ocr-retrieval-score      = "barks_ocr.tools.retrieval_score:app"
 barks-ocr-speech-script        = "barks_ocr.tools.speech_script:app"
-barks-ocr-florence-check       = "barks_ocr.tools.florence_check:app"
 barks-ocr-string-replacer      = "barks_ocr.tools.string_replacer:app"
 barks-ocr-list-models          = "barks_ocr.tools.list_models:main"
 barks-ocr-nano-test            = "barks_ocr.nano.nano_banana_test:main"
@@ -133,19 +132,11 @@ dev = [
     "pytest>=8.4.1",
 ]
 
-# Everything that needs torch, about 4 GB installed. Not a default group: only
-# `barks-ocr-florence-check` and `barks-ocr-retrieval-score --matcher v3` use it.
-#
-#     uv sync --group torch
-#
-# A plain `uv sync` takes it out again, so run those two commands with
-# `uv run --group torch ...`.
+# What brings in torch, about 4 GB installed. Not a default group: only
+# `barks-ocr-retrieval-score --matcher v3` uses it. A plain `uv sync` takes it out
+# again, so run that command with `uv run --group torch ...`.
 torch = [
-    "einops>=0.8.2",
     "sentence-transformers>=5.6.1",
-    "timm>=1.0.27",
-    "torch>=2.11.0",
-    "transformers>=4.49,<5",
 ]
 
 [tool.pytest.ini_options]

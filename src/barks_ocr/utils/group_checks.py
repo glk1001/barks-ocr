@@ -566,7 +566,9 @@ def _never_fires(group: dict) -> bool:
     # never auto-checks them; the user toggles them by hand to opt the group out
     # of the check that does own them:
     #
-    #   florence-check       -- florence_check.py, an external model run.
+    #   florence-check       -- an external model run, removed 2026-12-27; a
+    #                           stored acknowledgement only, kept so the files
+    #                           that carry it still load.
     #   text-will-never-fit  -- ocr_check's layout checks, which need the
     #                           rendered font and the page context.
     #   lettering-is-large   -- ocr_check's box_too_big, the same page context

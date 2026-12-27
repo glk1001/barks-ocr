@@ -633,6 +633,8 @@ FIELD_CLASS: dict[str, PublicationClass] = {
     "type": PublicationClass.FACT,
     "style": PublicationClass.FACT,
     "use_as_final": PublicationClass.FACT,
+    # Nothing writes this since florence_check was removed (2026-12-27), but Vols. 1-8
+    # still carry it.
     "florence_passed": PublicationClass.FACT,
     "ai_text": PublicationClass.VERBATIM,
     "ocr_text": PublicationClass.VERBATIM,
