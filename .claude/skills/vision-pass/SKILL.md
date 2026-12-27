@@ -335,6 +335,17 @@ group's `text_box` into PANEL coordinates, so a balloon can be placed against a
 head without doing the origin arithmetic by hand — it places balloons, it does
 not name speakers, and the tail still has to be traced.
 
+**A scan's zero is about the scan.** `docs/cap-scanning.md` is the authority on
+why the cap tools report no ink on a cap that is plainly there — the band edges
+and the one-degree crack between them, `leafgrn` being where a cap green
+actually lives, the 25px default floor that hides whole constructions, the 0.40
+saturation floor that hides shaded and indoor caps, and which ink the S0.75
+cool-band floor applies to. The rule itself (quote the census's own
+`N blob(s) total` before ever writing "no cap ink") is in `roster.txt` and is
+what `vision_apply` validates against; that doc is the operational half. An
+absence claim written off a filtered view cost 19 wrong collectives in one
+batch and 17 in another.
+
 **Find the title's clean cap-reference panel before page 1**, not when you reach
 it — scan for the panel where caps are big and lit (held, removed, backs to
 reader, a close row) and fix the palette from it. Getting this wrong costs a
@@ -404,9 +415,8 @@ The prelim JSON is **its own git repo** at
 `Fantagraphics-restored-ocr/Prelim` — not the parent.
 
 **Stage explicit file paths. Never a directory, never a glob.** A pathspec of
-`"Carl Barks Vol. 2*"` matches Vol. 20 through Vol. 29 — ten volumes — and
-**Vol. 19 must stay out**. Build the list from the page numbers and assert before
-committing:
+`"Carl Barks Vol. 2*"` matches Vol. 20 through Vol. 29 — ten volumes.
+Build the list from the page numbers and assert before committing:
 
 ```python
 assert len(staged) == expected
@@ -421,6 +431,16 @@ newline** — but that is only the **groups** files. `NNN-page-capture.json` and
 `NNN-panel-descriptions.json` are `indent=2` **with** a trailing newline; an
 apply writes those too. Measured over all 12,372 tracked files. Prove the round trip before any scripted edit; get it wrong and a
 one-string change reformats the whole file.
+
+**Close-out is scripted.** `bash scripts/closeout.sh [--stage apply|review]
+"<title>"` runs the read-only checks in one go — missed-text audit,
+outstanding text/type corrections, unreviewed speakers, the group audit,
+`git status` in this repo and the prelim repo, and a session cost
+census (`scripts/vision/usage_census.py`: context re-reading is ~91% of token
+consumption, so average context per API call is the figure to record) — and
+exits non-zero if any gating check is dirty. It writes nothing and commits
+nothing. Use it instead of re-typing the sequence; read the WARN rows, which
+are advisory by design. `UV_OFFLINE=1` when there is no network.
 
 ## When the reviewer says a title's review is done
 
