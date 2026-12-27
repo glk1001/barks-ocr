@@ -203,10 +203,10 @@ worth passing on with the queue: **New Group keeps the seed group's `ai_text` an
 `type`** (the speaker is reset to `unknown`), and a box dragged onto the right
 lettering does not change the text, so check both. Details in `docs/missed-text.md`.
 
-**MISSED TEXT GOES AT THE TOP OF THE HAND-BACK, ITEM BY ITEM, AND IS WORKED
-FIRST.** Write it as a real queue, `<out-dir>/queue-missed.txt`, and open the
+**Put the missed text at the top of the hand-back, item by item, so that it is worked
+first.** Write it as a real queue, `<out-dir>/queue-missed.txt`, and open the
 hand-back message with the list itself — page, panel, the lettering, and which
-of the three classes it is — not a count in a table. The audit's printout is
+of the two classes it is — not a count in a table. The audit's printout is
 NOT a queue file: the editor takes five fields per line, `volume page engine
 group kind`, with an integer group id, and a missed item has no group yet. Park
 each entry on a neighbouring group in the same panel, and put the lettering and
@@ -238,9 +238,9 @@ where something looks unusual.
 
 ## Reading the pages
 
-**One message per page**: `groups.json`, `page.png` and every panel crop issued
-together. This is 1.6 min/page against 11 — the per-page cost becomes one model
-turn rather than ten round trips.
+**One message per page**: `groups.json` and the views the image budget below allows
+for that page, issued together, with the montage already made. Reading a page in
+one model turn measured 1.6 min against 11 for ten round trips.
 
 ### The image budget — target 3 images read per page, 5 the ceiling
 
@@ -387,9 +387,11 @@ barks-ocr-vision-corrections --title "…" -o <dir>/queue-corrections.txt
 barks-ocr-vision-corrections                                   # the WHOLE corpus
 ```
 
-Sort every queue by **volume, page, group (numeric), engine** — group is field 4,
-engine field 3 — keep the summary header, drop the `# --- category ---`
-separators. **Report all four counts per title** — speakers, text, type and
+Review queues run in **volume, page, group (numeric), engine** order.
+`speaker-queue` and `vision-corrections` already write them that way. The queues
+`vision-apply` writes are sorted as plain text, so group 10 comes before group 5:
+run `python3 scripts/vision/sort_queue.py <queue.txt>` on those.
+**Report all four counts per title** — speakers, text, type and
 missed text — not just the speaker ones: reporting only speakers is how the text
 corrections went unnoticed for fifteen titles, and missed text has no count at
 all unless the audit is run and its result said out loud. Missed text is not a
@@ -428,8 +430,9 @@ not yours. End messages with the `Co-Authored-By` trailer.
 
 Prelim JSON is `json.dumps(d, indent=4)` — 4-space, `ensure_ascii`, **no trailing
 newline** — but that is only the **groups** files. `NNN-page-capture.json` and
-`NNN-panel-descriptions.json` are `indent=2` **with** a trailing newline; an
-apply writes those too. Measured over all 12,372 tracked files. Prove the round trip before any scripted edit; get it wrong and a
+`NNN-panel-descriptions.json` are `indent=2`, **`ensure_ascii=False`**, **with** a
+trailing newline; an apply writes those too. Prove the round trip before any
+scripted edit, with the right escaping for the kind of file; get it wrong and a
 one-string change reformats the whole file.
 
 **Close-out is scripted.** `bash scripts/closeout.sh [--stage apply|review]
@@ -474,12 +477,12 @@ plural pairs like `a mine guard` / `the mine guards` are deliberate and it is
 built not to flag them, but `a Chickadee` / `the Chickadee nest leader` is a
 real pair of different people. Read it; do not merge on the count alone.
 
-**A review can also add groups.** *Good Neighbors* 069 gained a group for a
-`ZOOM` the pass had recorded only as page-level `visible_text`. The editor seeds
-a new group from a neighbour, so it arrives carrying that neighbour's `ai_text`,
-`type`, `vision_note` and `identified_by` — all wrong for the new box, and
-`ai_text` is the searchable text. Check any group the review added against its
-own crop before closing the review out: nothing downstream will question them.
+**A review can also add groups.** The editor's New Group starts from a neighbouring
+group and keeps its `ai_text`, `type`, panel and box until the reviewer changes
+them; the speaker is reset to `unknown` and the neighbour's other judgements are
+dropped. `ai_text` is the searchable text, so check any group the review added
+against its own crop before closing the review out: nothing downstream will
+question a leftover.
 
 Check for groups left without `speaker_reviewed` and say so — a "review complete"
 commit that is really 140/141 is bad provenance. `--unreviewed` with no
@@ -510,7 +513,7 @@ commit that is really 140/141 is bad provenance. `--unreviewed` with no
   **ask before touching anything**.
 - That gate **fails silently** in `vision-status`, which swallows it at DEBUG, so
   an affected title just vanishes from `--titles`/`--todo`/`--next`. If the
-  "N of 430 title(s)" denominator drops, loop the suspect volume's titles through
+  "N of M title(s) done" denominator drops, loop the suspect volume's titles through
   `title_pages()` to find which.
 - **Deleting a group in the editor renumbers ids**, invalidating a stored
   `result.json`.

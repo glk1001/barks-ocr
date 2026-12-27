@@ -14,9 +14,10 @@ bash scripts/full-lint.sh
 ```
 It does not run the tests — use `uv run pytest` for those.
 
-**Tests.** `tests/` is small and new (2026-12-16), and covers what is easy to break without
-noticing and cheap to pin on made-up pages: which panel a piece of text is in, asked of each
-caller, and how panel-tag rows move onto new boxes. Most of this repo is pipelines against paid
+**Tests.** `tests/` covers what is easy to break without noticing and cheap to pin on
+made-up pages: which panel a piece of text is in, panel outlines and crops, renumbering,
+bubble trails, emphasis edits, and the helpers behind the editor and the annotate tool.
+Most of this repo is pipelines against paid
 services and a library on disk, and is still checked by running it. Geometry shared with the
 other repos is tested where it lives, in `../barks-compleat-reader/src/comic-utils`.
 
