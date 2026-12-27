@@ -6,9 +6,10 @@ runs Florence-2 OCR on the crop, and prints a fuzzy-string similarity score
 against the cleaned ``raw_ai_text``.  Intended as a quick final-stage validator
 on top of the EasyOCR/PaddleOCR + Gemini cleanup pipeline.
 
-Florence-2 is loaded on demand and is NOT a hard dependency.  Install with:
+Florence-2 is loaded on demand and is NOT a hard dependency.  What it needs is in the
+``torch`` dependency group, which is not installed by default:
 
-    uv pip install transformers torch einops timm
+    uv run --group torch barks-ocr-florence-check ...
 """
 
 import math
@@ -110,7 +111,7 @@ def _load_florence(model_id: str, *, quantize: bool = True) -> tuple[Any, Any, s
     except ImportError as exc:
         msg = (
             "Florence-2 needs transformers/torch/einops/timm.\n"
-            "  Install: uv pip install transformers torch einops timm"
+            "  Run with: uv run --group torch barks-ocr-florence-check ..."
         )
         raise typer.BadParameter(msg) from exc
 
@@ -135,13 +136,11 @@ def _load_florence(model_id: str, *, quantize: bool = True) -> tuple[Any, Any, s
         # torch.ao.quantization API is deprecated in favour of torchao; migration
         # is tracked separately and not blocking here.
         from torch.ao.quantization import (  # noqa: PLC0415
-            quantize_dynamic,  # ty: ignore[deprecated]
+            quantize_dynamic,
         )
 
         print("Applying int8 dynamic quantization (CPU)...")
-        model = quantize_dynamic(  # ty: ignore[deprecated]
-            model, {torch.nn.Linear}, dtype=torch.qint8
-        )
+        model = quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
 
     return model, processor, device, dtype
 

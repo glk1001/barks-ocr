@@ -16,9 +16,8 @@ export UV_OFFLINE := env("UV_OFFLINE", "1")
 
 uv_run := "uv run --project " + source_dir()
 
-# The Kivy editor skips the sync altogether. Even offline, `uv run` stops if anything the
-# lock names is not installed (torch, after a slow-network rebuild), and the editor
-# needs none of it. After a dependency change, run `uv sync` before using it.
+# The Kivy editor skips the sync altogether. Even offline, `uv run` stops if a package it
+# wants is neither installed nor cached, whether or not the editor needs it. After a dependency change, run `uv sync` before using it.
 uv_run_no_sync := uv_run + " --no-sync"
 
 _default:

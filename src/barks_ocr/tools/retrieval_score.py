@@ -688,7 +688,14 @@ def _model() -> Any:  # noqa: ANN401 -- SentenceTransformer, imported lazily.
     """
     global _MODEL  # noqa: PLW0603 -- a process-wide cache for a multi-second load.
     if _MODEL is None:
-        from sentence_transformers import SentenceTransformer  # noqa: PLC0415
+        try:
+            from sentence_transformers import SentenceTransformer  # noqa: PLC0415
+        except ImportError as exc:
+            msg = (
+                "The v3 matcher needs sentence-transformers.\n"
+                "  Run with: uv run --group torch barks-ocr-retrieval-score ..."
+            )
+            raise typer.BadParameter(msg) from exc
 
         _MODEL = SentenceTransformer(EMBED_MODEL)
     return _MODEL

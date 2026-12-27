@@ -260,8 +260,10 @@ semantic misses closed and **nothing regressed**. It is not the default, because
 it loads a model; `v2` stays the default for a quick check.
 
 ```bash
-barks-ocr-retrieval-score --title "Plenty of Pets" --matcher v3
+uv run --group torch barks-ocr-retrieval-score --title "Plenty of Pets" --matcher v3
 ```
+
+The model needs the `torch` dependency group, which is not installed by default.
 
 See `docs/vision-pass.md` for what each change bought, what it cost, and the two
 rounds where the hit count rose for the wrong reasons.

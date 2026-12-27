@@ -69,6 +69,14 @@ replace-imports-with-any = [
     # loader, so the exported `Label`/`LabelBase` names are typed as possibly-None and
     # every `CoreLabel(...)` construction reads as "expected a callable, got None".
     "kivy.core.text",
+    # The `torch` dependency group, not installed by default. As Any, these check the
+    # same with it and without it. Same list in ty.toml.
+    "sentence_transformers",
+    "sentence_transformers.*",
+    "torch",
+    "torch.*",
+    "transformers",
+    "transformers.*",
 ]
 
 # Override-shape mismatches against Kivy's *compiled* base classes (Widget,

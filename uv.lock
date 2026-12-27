@@ -79,6 +79,7 @@ dependencies = [
     { name = "google-genai" },
     { name = "google-generativeai" },
     { name = "httpx" },
+    { name = "huggingface-hub" },
     { name = "intspan" },
     { name = "kivy" },
     { name = "language-tool-python" },
@@ -91,9 +92,10 @@ dependencies = [
     { name = "pyenchant" },
     { name = "pyspellchecker" },
     { name = "pyuca" },
+    { name = "pyyaml" },
     { name = "rich" },
+    { name = "scipy" },
     { name = "screeninfo" },
-    { name = "sentence-transformers" },
     { name = "shapely" },
     { name = "spacy" },
     { name = "thefuzz" },
@@ -103,7 +105,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "einops" },
     { name = "en-core-web-sm" },
     { name = "llama-cloud" },
     { name = "prek" },
@@ -111,10 +112,14 @@ dev = [
     { name = "pyrefly" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "ty" },
+]
+torch = [
+    { name = "einops" },
+    { name = "sentence-transformers" },
     { name = "timm" },
     { name = "torch" },
     { name = "transformers" },
-    { name = "ty" },
 ]
 
 [package.metadata]
@@ -127,6 +132,7 @@ requires-dist = [
     { name = "google-genai", specifier = ">=1.32.0" },
     { name = "google-generativeai", specifier = ">=0.8.5" },
     { name = "httpx", specifier = ">=0.28.1" },
+    { name = "huggingface-hub", specifier = ">=0.36.2" },
     { name = "intspan", specifier = ">=1.6.1" },
     { name = "kivy", specifier = ">=2.3.2" },
     { name = "language-tool-python", specifier = ">=3.3.0" },
@@ -139,9 +145,10 @@ requires-dist = [
     { name = "pyenchant", specifier = ">=3.3.0" },
     { name = "pyspellchecker", specifier = ">=0.8.4" },
     { name = "pyuca", specifier = ">=1.2" },
+    { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "rich", specifier = ">=14.3.3" },
+    { name = "scipy", specifier = ">=1.17.1" },
     { name = "screeninfo", specifier = ">=0.8.1" },
-    { name = "sentence-transformers", specifier = ">=5.6.1" },
     { name = "shapely", specifier = ">=2.1.2" },
     { name = "spacy", specifier = ">=3.8.21" },
     { name = "thefuzz", specifier = ">=0.22.1" },
@@ -151,7 +158,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "einops", specifier = ">=0.8.2" },
     { name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
     { name = "llama-cloud", specifier = ">=1.6.0" },
     { name = "prek", specifier = ">=0.3.8" },
@@ -159,10 +165,14 @@ dev = [
     { name = "pyrefly", specifier = ">=1.1.1" },
     { name = "pytest", specifier = ">=8.4.1" },
     { name = "ruff", specifier = "==0.17.6" },
+    { name = "ty", specifier = "==1.3.0" },
+]
+torch = [
+    { name = "einops", specifier = ">=0.8.2" },
+    { name = "sentence-transformers", specifier = ">=5.6.1" },
     { name = "timm", specifier = ">=1.0.27" },
     { name = "torch", specifier = ">=2.11.0" },
     { name = "transformers", specifier = ">=4.49,<5" },
-    { name = "ty", specifier = "==1.3.0" },
 ]
 
 [[package]]
