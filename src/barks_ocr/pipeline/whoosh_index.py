@@ -7,10 +7,9 @@ from pathlib import Path
 import typer
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
 from barks_fantagraphics.comic_book_info import NON_COMIC_TITLES
-from barks_fantagraphics.comics_consts import BARKS_ROOT_DIR
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.entity_types import EntityType
-from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups
+from barks_fantagraphics.speech_groupers import SpeechGroups
 from barks_fantagraphics.speech_speakers import is_character_speaker
 from barks_fantagraphics.whoosh_barks_terms import (
     ALL_CAPS,
@@ -30,13 +29,9 @@ from barks_ocr.pipeline.entity_store import get_merged_entity_provider, save_aut
 from barks_ocr.pipeline.entity_tagger import EntityTagger
 from barks_ocr.utils.story_cast import story_characters
 from barks_ocr.utils.vision_schema import is_valid_speaker
+from barks_ocr.utils.volumes_index import INDEX_ENGINE, get_volumes_index_dir
 
 APP_LOGGING_NAME = "whoi"
-
-# The one engine whose prelim files are still edited, and so the one the index is
-# built from. Until the prelim repo's `two-engines-final` tag (2026-12-14) the
-# shipped index was built from paddleocr and an `--ocr-index` option chose.
-INDEX_ENGINE = OcrTypes.EASYOCR
 
 # The last volume the vision pass has finished attributing speakers for. Below
 # this an index without speakers is a broken build; above it, absent speakers
@@ -48,16 +43,6 @@ SPEAKER_COVERAGE_WARN_PCT = 95.0
 # Whose lines the filter check runs on: the most-spoken characters in the index.
 SPEAKER_FILTER_SAMPLE = 3
 SPEAKER_FILTER_TERM = "money"
-
-
-def get_volumes_index_dir() -> Path:
-    """Return the index dir the reader ships.
-
-    Returns:
-        The index directory under the reader files.
-
-    """
-    return BARKS_ROOT_DIR / "Compleat Barks Disney Reader/Reader Files/Indexes"
 
 
 def check_index_integrity(

@@ -9,8 +9,8 @@ from barks_fantagraphics.whoosh_search_engine import ENTITY_TYPES, SearchEngine
 from comic_utils.common_typer_options import LogLevelArg
 
 from barks_ocr.cli_setup import init_logging
-from barks_ocr.pipeline.whoosh_index import INDEX_ENGINE, get_volumes_index_dir
 from barks_ocr.utils.paragraph_wrap import ParagraphWrapper
+from barks_ocr.utils.volumes_index import INDEX_ENGINE, get_volumes_index_dir
 
 APP_LOGGING_NAME = "whof"
 
