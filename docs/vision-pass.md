@@ -2366,6 +2366,18 @@ ones that disagree with their type onto contact sheets, then turns what was foun
 an editor queue. It ranks and does not decide: most tiles are right as stored. A `GLUB!` under
 water has air bubbles, and pince-nez flying off a startled Scrooge pass for a trail.
 
+### Stored bold is in the letters' weight, and nothing was checking that either
+
+Found 2026-12-29. The script read of Vol. 25 turned up words stored bold that the art draws
+plain, and the reverse. Measured over whole volumes, Vols. 21 and 22 had 116 and 202 such groups,
+Vols. 23 and 24 only 17 and 12. In "The Flying Dutchman" the bold often runs on to the plain word
+beside it; in Vol. 21 it had landed inside a longer word seven times (`H[b]ALL[/b]`).
+
+`scripts/vision/bold_check.py` measures every word's stroke width against the plain words of its
+group, tiles the ones that disagree with their tags onto contact sheets, then turns what was
+found on them into an editor queue. Like the balloon feet it ranks and does not decide.
+`allbold.py` is the same measure for a title that has no emphasis stored yet.
+
 ### A panel-segmentation defect, found by the size assertion
 
 `047`'s panel 1 crop is 1872x1345 and 854KB — the largest in the title — and the
