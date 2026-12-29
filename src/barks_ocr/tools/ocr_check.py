@@ -99,6 +99,7 @@ LINE_HEIGHT_OUTLIER_FRACTION = 0.85  # below this * page median => surplus line 
 LINE_HEIGHT_MARGINAL_FRACTION = 0.9  # ...and below this => marginal, opt-in
 MIN_GROUPS_FOR_LINE_HEIGHT = 5  # too few groups for a trustworthy page median
 MIN_LINES_FOR_LINE_HEIGHT = 2  # one-line boxes measure high; see _implied_line_height
+MUSIC_NOTES = "♪♫"  # a line of only these is not lettering; see _implied_line_height
 # When the plain median sits this far above the page's densest cluster of line
 # heights, the median is measuring the wrong lettering -- see
 # ``_page_median_line_height``. 1.2 clears the 1.05-1.15 shoulder of ordinary
@@ -623,6 +624,17 @@ def _group_text_fits(group: dict, fanta_page: str = "") -> bool:
     )
 
 
+def _is_music_note_line(line: str) -> bool:
+    """Return True for a line that holds music notes and nothing else."""
+    marks = "".join(line.split())
+    return bool(marks) and all(mark in MUSIC_NOTES for mark in marks)
+
+
+def _has_music_note_line(group: dict) -> bool:
+    """Return True when one of the group's lines holds only music notes."""
+    return any(_is_music_note_line(line) for line in _plain(group).split("\n"))
+
+
 def _implied_line_height(group: dict) -> float | None:
     """Box height per text line, or None when the group cannot be measured.
 
@@ -636,13 +648,18 @@ def _implied_line_height(group: dict) -> float | None:
     to the page median: 1.19 at one line against 1.00 at three). Left in, they
     inflate the median and push correctly wrapped multi-line groups under the
     threshold. They are not worth judging either: one line cannot be too many.
+
+    A line of only music notes is not counted. The notes of a sung balloon are
+    usually drawn on a line of their own below the words, and the ``text_box``
+    is mostly drawn round the words alone, so counting them makes a right
+    balloon read as one line too many.
     """
     ai_text = _plain(group)
     text_box = group.get("text_box") or []
     if not ai_text or _is_stylized(group) or text_box_problem(text_box) is not None:
         return None
 
-    n_lines = len(ai_text.split("\n"))
+    n_lines = sum(not _is_music_note_line(line) for line in ai_text.split("\n"))
     if n_lines < MIN_LINES_FOR_LINE_HEIGHT:
         return None
 
@@ -701,8 +718,17 @@ def _page_median_line_height(
     substituted unconditionally, and **every one of them has the mode above the
     median**, so the ratio gate excludes the lot. Of the pages it does catch,
     26 trip the gate (0.26%) and their flags fall from 101 to 4.
+
+    A group with a line of only music notes is judged but is not evidence. Some
+    boxes take the notes in and some do not, and one that does measures tall:
+    on vol 27 page 042, where nearly every balloon is sung, they lifted the
+    median and flagged four ordinary balloons.
     """
-    heights = [h for g in json_groups.values() if (h := _implied_line_height(g)) is not None]
+    heights = [
+        h
+        for g in json_groups.values()
+        if not _has_music_note_line(g) and (h := _implied_line_height(g)) is not None
+    ]
     if len(heights) < MIN_GROUPS_FOR_LINE_HEIGHT:
         return None
 
