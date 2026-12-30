@@ -99,3 +99,12 @@ foot 28 all d3b151e10  # 2026-12-25
 foot 29 all cb0ffe7fc  # 2026-12-25
 foot 30 all d663bb48d  # 2026-12-25
 foot 31 all 92daf3ad8  # 2026-12-24
+bold 14 all 59fc201b2  # 2026-12-30
+bold 15 all 59fc201b2  # 2026-12-30
+bold 16 all feb6d8eb9  # 2026-12-30
+bold 17 all 705fb9ff3  # 2026-12-30
+bold 18 all 8ca46dc9e  # 2026-12-30
+bold 19 all 1b9879dfd  # 2026-12-30
+bold 20 all a3441f7fd  # 2026-12-30
+bold 4 22 a3441f7fd  # 2026-12-30, the reviewer's own correction
+bold 8 159,187 a3441f7fd  # 2026-12-30, the reviewer's own corrections
