@@ -127,10 +127,10 @@ def normalize(text: str | None) -> str:
     the e and the capture spells it with a plain double e, which reduced to a
     one-letter difference. An accented E or N is the same case. Measured over
     1838 pages, folding removes that one false near miss and changes nothing
-    else.
+    else. A cent sign is a C for the same reason: a capture writes ``1c`` for it.
     """
     folded = unicodedata.normalize("NFKD", strip_markup(unescape_markup(text or "")))
-    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    folded = "".join(c for c in folded if not unicodedata.combining(c)).replace("\u00a2", "C")
     return re.sub(r"[^A-Z0-9]", "", folded.upper())
 
 
@@ -361,6 +361,26 @@ class PageIndex:
     logos: set[str]
 
 
+def times_boxed(needle: str, counts: Counter[str]) -> int:
+    """Return how many times groups carry this lettering, and nothing else.
+
+    A row of the same sign is often one group: seven dollar bills on a floor are ``BILL``
+    seven times over. That is the lettering boxed seven times, not a longer text that
+    happens to contain it.
+
+    Args:
+        needle: The lettering, as ``comparable`` returns it.
+        counts: How many groups on the page carry each text.
+
+    """
+    total = 0
+    for text, groups in counts.items():
+        repeats = len(text) // len(needle)
+        if repeats and text == needle * repeats:
+            total += groups * repeats
+    return total
+
+
 def classify(needle: str, item: str, wanted: int, index: PageIndex) -> tuple[str, str, list]:
     """Decide what one piece of ``visible_text`` is; return a verdict, a line and engines.
 
@@ -391,12 +411,14 @@ def classify(needle: str, item: str, wanted: int, index: PageIndex) -> tuple[str
     # this, every caption box, every drawn device typed `thought`, and every
     # character noise typed `dialogue` reported for ever, because `SPEECH_TYPES`
     # puts all three outside `lettering`: 920 of 1296 findings on 2026-09-17.
-    boxed = any(needle in index.per_engine[engine] for engine in have)
-    if not boxed and not any(covers(needle, index.lettering[engine]) for engine in have):
+    boxed = {engine: times_boxed(needle, index.counts[engine]) for engine in have}
+    if not any(boxed.values()) and not any(
+        covers(needle, index.lettering[engine]) for engine in have
+    ):
         return "missing", f"{item}  [quoted aloud, not boxed]", []
-    short = [engine for engine in have if index.counts[engine].get(needle, 0) < wanted]
+    short = [engine for engine in have if boxed[engine] < wanted]
     if short:
-        grouped_n = min(index.counts[engine].get(needle, 0) for engine in short)
+        grouped_n = min(boxed[engine] for engine in short)
         return "missing", f"{item}  [{wanted} in the art, {grouped_n} grouped]", []
     if len(have) < len(index.per_engine):
         return "one-engine", item, have
