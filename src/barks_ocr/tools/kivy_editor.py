@@ -48,7 +48,10 @@ from barks_ocr.utils.emphasis_edit import carry_emphasis, toggle_bold
 from barks_ocr.utils.group_checks import (
     DISMISSABLE_ISSUE_TYPES,
     DISMISSABLE_PREDICATES,
+    acknowledged_issues,
+    lapsed_issues,
     panels_with_no_groups,
+    set_acknowledged,
 )
 from barks_ocr.utils.group_review import GroupReview, SpeakerChoice
 from barks_ocr.utils.page_group_ids import PageGroupIds
@@ -2512,20 +2515,39 @@ class EditorApp(App):
                 on_confirm=self.stop,
             )
 
+    @staticmethod
+    def _group_as_shown(pane: EnginePane, group: dict) -> dict:
+        """Return the pane's group with the text and box on screen.
+
+        An edit to either reaches the group itself only on a save, and an
+        acknowledgement is of what the reviewer is looking at.
+        """
+        shown = dict(group)
+        speech_text = pane.speech_groups.get(pane.group_id)
+        if speech_text is not None:
+            shown["ai_text"] = speech_text.raw_ai_text
+        text_box = pane.canvas.get_text_box_full_page() if pane.canvas is not None else None
+        if text_box:
+            shown["text_box"] = text_box
+        return shown
+
     def _show_acknowledge_popup(self, pane: EnginePane) -> None:
         """Toggle which dismissable ocr_check issues are acknowledged on this group.
 
         Acknowledged types are skipped on future ocr_check runs. The popup
         shows whether each type is currently firing on the live group, but
         does not gate the checkbox — the user may pre-acknowledge or clear a
-        stale entry.
+        stale entry. One made for a text or a box the group no longer has says
+        so, and is not ticked: a Save that leaves it that way drops it.
         """
         group = pane.json_group()
         if group is None:
             logger.warning(f"Group {pane.group_id} not found for acknowledge popup.")
             return
 
-        current = set(group.get("acknowledged_issues") or [])
+        judged = self._group_as_shown(pane, group)
+        current = set(acknowledged_issues(judged))
+        lapsed = set(lapsed_issues(judged))
         checkboxes: dict[str, CheckBox] = {}
 
         # In queue mode the popup was opened to deal with one known issue, so
@@ -2558,7 +2580,7 @@ class EditorApp(App):
 
         for issue_type in DISMISSABLE_ISSUE_TYPES:
             row = BoxLayout(orientation="horizontal", size_hint_y=None, height=34, spacing=8)
-            firing = DISMISSABLE_PREDICATES[issue_type](group)
+            firing = DISMISSABLE_PREDICATES[issue_type](judged)
             cb = CheckBox(
                 active=issue_type in current or issue_type == queue_issue,
                 size_hint_x=None,
@@ -2566,6 +2588,8 @@ class EditorApp(App):
             )
             checkboxes[issue_type] = cb
             status = "firing" if firing else "not firing"
+            if issue_type in lapsed:
+                status += ", OK lapsed"
             lbl = Label(text=f"{issue_type}  ({status})", halign="left", valign="middle")
             lbl.bind(size=lbl.setter("text_size"))
             row.add_widget(cb)
@@ -2590,16 +2614,10 @@ class EditorApp(App):
             # Entries outside the registry are legacy names ("dash_wrong_space")
             # that is_acknowledged still honours via its aliases — keep them,
             # or one Save here would silently revive the issues they dismiss.
-            legacy = [
-                t
-                for t in (group.get("acknowledged_issues") or [])
-                if t not in DISMISSABLE_ISSUE_TYPES
-            ]
+            shown = self._group_as_shown(pane, group)
+            legacy = [t for t in acknowledged_issues(shown) if t not in DISMISSABLE_ISSUE_TYPES]
             new_list = [t for t in DISMISSABLE_ISSUE_TYPES if checkboxes[t].active] + legacy
-            if new_list:
-                group["acknowledged_issues"] = new_list
-            elif "acknowledged_issues" in group:
-                del group["acknowledged_issues"]
+            set_acknowledged(group, new_list, shown)
             self._has_changes = True
             self._refresh_pane_labels()
             popup.dismiss()

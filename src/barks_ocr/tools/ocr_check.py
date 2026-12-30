@@ -59,8 +59,10 @@ from barks_ocr.utils.group_checks import (
     get_fired_dismissable_issues,
     is_acknowledged,
     panels_with_no_groups,
+    was_ever_acknowledged,
     with_dash_fixes,
     with_ellipsis_fixes,
+    with_text_fixed,
 )
 from barks_ocr.utils.ocr_box import OcrBox, PointList, points_bbox, text_box_problem
 
@@ -1405,7 +1407,9 @@ class OcrChecker:
             # the measurement's own error (see box_padding.TOO_TIGHT_DEEP_ISSUE),
             # and it is never fixed, so it only ever adds queue entries.
             return None, False
-        if self._fixes.padding and verdict.fixed_box is not None:
+        # One acknowledged for another text or box is reported again, never fixed.
+        fixable = not was_ever_acknowledged(group, BOX_PADDING_OK_ISSUE)
+        if self._fixes.padding and fixable and verdict.fixed_box is not None:
             logger.info(
                 f"Vol {context.volume} page {context.fanta_page} ({context.engine})"
                 f" group {group_id}: padded text_box out from {group['text_box']}"
@@ -1414,7 +1418,7 @@ class OcrChecker:
             group["text_box"] = verdict.fixed_box
             return None, True
         note = verdict.note
-        if verdict.fixed_box is not None:
+        if fixable and verdict.fixed_box is not None:
             note += "; --fix-padding would fix it"
         return LayoutIssue(verdict.issue_type, note=note), False
 
@@ -1537,7 +1541,7 @@ class OcrChecker:
         for group_id, group in json_groups.items():
             before = group.get("ai_text") or ""
             after = before
-            if self._fixes.whitespace and not is_acknowledged(group, "whitespace"):
+            if self._fixes.whitespace and not was_ever_acknowledged(group, "whitespace"):
                 after = cleaned_whitespace(after)
             if self._fixes.dashes:
                 after = with_dash_fixes(after, group)
@@ -1551,11 +1555,11 @@ class OcrChecker:
             # The ellipsis fixer only inserts or deletes a space at an exact raw
             # index beside the dots, so it is the one text fix that is safe on a
             # group carrying markup, and it runs after the skip above.
-            if self._fixes.ellipses and not is_acknowledged(group, ELLIPSIS_SPACING_ISSUE):
+            if self._fixes.ellipses and not was_ever_acknowledged(group, ELLIPSIS_SPACING_ISSUE):
                 after = with_ellipsis_fixes(after)
             if after == before:
                 continue
-            group["ai_text"] = after
+            with_text_fixed(group, after)
             changed = True
             logger.info(f"Group {group_id}: cleaned up ai_text.")
         return changed

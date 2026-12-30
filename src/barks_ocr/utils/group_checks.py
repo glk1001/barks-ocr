@@ -7,14 +7,27 @@ JSON. Once acknowledged, future `ocr_check` runs skip them for that group.
 Adding a check means adding a predicate and one entry to
 `DISMISSABLE_PREDICATES` — both `ocr_check` and the editor's acknowledge popup
 read the registry, so neither needs touching.
+
+An acknowledgement remembers what it was made for -- the text, the box, the note
+-- in the group's `acknowledged_for`, and lapses when that changes, so a warning
+answered for one text comes back for another. If the new check judges something
+other than the text, say so in `_SUBJECTS`.
 """
 
+import copy
 import re
 from collections.abc import Callable
 
 from barks_fantagraphics.speech_markup import strip_markup, validate_markup
 
 from barks_ocr.utils.vision_schema import GROUP_TYPES
+
+# The group's acknowledged issue types, and what each one was judged on.
+ACKNOWLEDGED_ISSUES_KEY = "acknowledged_issues"
+ACKNOWLEDGED_FOR_KEY = "acknowledged_for"
+
+# A word broken over two lines at a soft hyphen is the word unbroken.
+_SOFT_BREAK_RE = re.compile("\u00ad\\s*")
 
 # Acknowledging this silences every layout check `ocr_check` runs on the group
 # -- `text_does_not_fit` and both `too_many_lines` bands. They are two symptoms
@@ -520,7 +533,8 @@ def with_dash_fixes(ai_text: str, group: dict) -> str:
     "SPUT! — --", and per-rewrite gating would have converted the hyphen run
     straight back to "— —" on the next run, undoing that by a rule the reviewer
     had just overruled. The old ``dash_wrong_space``/``dash_no_spaces`` names
-    count, since ``is_acknowledged`` honours them.
+    count, since ``was_ever_acknowledged`` honours them -- and it honours one that
+    has lapsed, which asks for another look and not for a rewrite.
 
     What is left wrong in an accepted group stays reported — the checks are
     dismissed per group, not per corpus — so nothing goes missing; it just
@@ -551,7 +565,7 @@ def with_dash_fixes(ai_text: str, group: dict) -> str:
     490. The result is idempotent, so the ``MAX_FIX_PASSES`` loop converges on
     the first pass.
     """
-    if any(is_acknowledged(group, issue) for issue in _DASH_ISSUES):
+    if any(was_ever_acknowledged(group, issue) for issue in _DASH_ISSUES):
         return ai_text
 
     text = _HYPHEN_RUN_RE.sub(EM_DASH, ai_text)
@@ -628,9 +642,194 @@ def get_fired_dismissable_issues(group: dict) -> list[str]:
     return [t for t, pred in DISMISSABLE_PREDICATES.items() if pred(group)]
 
 
+def _settled_text(group: dict) -> str:
+    # The words and their punctuation. Emphasis and line breaks are left out: both
+    # are changed in bulk long after a group is judged, and neither is what a
+    # reviewer looked at when they said the text was right.
+    text = _SOFT_BREAK_RE.sub("", strip_markup(group.get("ai_text") or ""))
+    return " ".join(text.split())
+
+
+# How to read off a group each thing an acknowledgement can be about.
+_SUBJECT_READERS: dict[str, Callable[[dict], object]] = {
+    "text": _settled_text,
+    "spacing": lambda group: strip_markup(group.get("ai_text") or ""),
+    "raw_text": lambda group: group.get("ai_text") or "",
+    "notes": lambda group: (group.get("notes") or "").strip(),
+    "type": lambda group: group.get("type"),
+    "speaker": lambda group: group.get("speaker"),
+    "panel_num": lambda group: group.get("panel_num"),
+    "text_box": lambda group: copy.deepcopy(group.get("text_box") or []),
+}
+
+# What each issue is a judgement of; anything not named here judges the text. An
+# acknowledgement holds while these stay as they were when it was made.
+_TEXT_SUBJECT = ("text",)
+_BOX_SUBJECT = ("text", "text_box")
+_SUBJECTS: dict[str, tuple[str, ...]] = {
+    "error_notes": ("notes",),
+    "page_number_notes": ("notes",),
+    "invalid_type": ("type",),
+    # The spacing, and the tags, are themselves what was judged.
+    "whitespace": ("spacing",),
+    "invalid_markup": ("raw_text",),
+    TEXT_NEVER_FITS_ISSUE: _BOX_SUBJECT,
+    LETTERING_IS_LARGE_ISSUE: _BOX_SUBJECT,
+    BOX_PADDING_OK_ISSUE: _BOX_SUBJECT,
+    # Judged against its own panel, so moving the group to another asks it again.
+    BOX_OUTSIDE_PANEL_ISSUE: (*_BOX_SUBJECT, "panel_num"),
+    SELF_NAMED_OK_ISSUE: ("text", "speaker"),
+    # About the panel, not about the group that carries it.
+    PANEL_HAS_NO_TEXT_ISSUE: (),
+    # Checks that are gone: there is nothing left to ask again.
+    "florence-check": (),
+    BOX_IS_WIDE_ISSUE: (),
+}
+
+# How far, in page pixels, any corner of a box may move and still be the box that was
+# judged. Of the 776 box acknowledgements in the corpus on 2026-12-30, 6 had moved
+# further since they were made.
+BOX_MOVE_TOLERANCE = 20
+
+
+def _is_same_box(was: list, group: dict) -> bool:
+    now = group.get("text_box") or []
+    if len(was) != len(now):
+        return False
+    return all(
+        abs(a - b) <= BOX_MOVE_TOLERANCE
+        for corner_was, corner_now in zip(was, now, strict=True)
+        for a, b in zip(corner_was, corner_now, strict=True)
+    )
+
+
+def _still_holds(group: dict, issue_type: str) -> bool:
+    # An acknowledgement from before 2026-12-30 recorded nothing, and holds.
+    judged = (group.get(ACKNOWLEDGED_FOR_KEY) or {}).get(issue_type) or {}
+    for subject, was in judged.items():
+        if subject == "text_box":
+            unchanged = _is_same_box(was, group)
+        else:
+            unchanged = was == _SUBJECT_READERS[subject](group)
+        if not unchanged:
+            return False
+    return True
+
+
+def acknowledged_issues(group: dict) -> list[str]:
+    """Return the acknowledgements on *group* that still hold, as stored.
+
+    Args:
+        group: The group, as stored.
+
+    Returns:
+        The issue types, superseded names included.
+
+    """
+    stored = group.get(ACKNOWLEDGED_ISSUES_KEY) or []
+    return [issue for issue in stored if _still_holds(group, issue)]
+
+
+def lapsed_issues(group: dict) -> list[str]:
+    """Return the acknowledgements on *group* made for something it no longer is.
+
+    Args:
+        group: The group, as stored.
+
+    Returns:
+        The issue types, superseded names included.
+
+    """
+    stored = group.get(ACKNOWLEDGED_ISSUES_KEY) or []
+    return [issue for issue in stored if not _still_holds(group, issue)]
+
+
+def set_acknowledged(group: dict, issue_types: list[str], judged: dict | None = None) -> None:
+    """Make *issue_types* the acknowledgements on *group*, each with what it is about.
+
+    One that already holds keeps what it has, which for an old one is nothing: saving the
+    popup for one issue is not a fresh look at the others.
+
+    Args:
+        group: The group to change.
+        issue_types: Every issue type to acknowledge. Any other is cleared.
+        judged: The group as the reviewer sees it, when that is ahead of *group*: the
+            editor writes a typed text or a dragged box into the group only on a save.
+
+    """
+    judged = group if judged is None else judged
+    holding = set(acknowledged_issues(judged))
+    records = group.get(ACKNOWLEDGED_FOR_KEY) or {}
+    judged_for = {}
+    for issue in issue_types:
+        if issue in holding:
+            record = records.get(issue)
+        else:
+            subjects = _SUBJECTS.get(issue, _TEXT_SUBJECT)
+            record = {subject: _SUBJECT_READERS[subject](judged) for subject in subjects}
+        if record:
+            judged_for[issue] = record
+    for key, value in (
+        (ACKNOWLEDGED_ISSUES_KEY, list(issue_types)),
+        (ACKNOWLEDGED_FOR_KEY, judged_for),
+    ):
+        if value:
+            group[key] = value
+        else:
+            group.pop(key, None)
+
+
+def with_text_fixed(group: dict, ai_text: str) -> None:
+    """Give *group* the text a mechanical fixer made, taking its acknowledgements along.
+
+    A fixer changes the spacing round a dash or an ellipsis, not what the reviewer judged,
+    so an acknowledgement that held for the old text is recorded again for the new one.
+
+    Args:
+        group: The group to change.
+        ai_text: Its new text.
+
+    """
+    holding = acknowledged_issues(group)
+    group["ai_text"] = ai_text
+    for issue, record in (group.get(ACKNOWLEDGED_FOR_KEY) or {}).items():
+        if issue in holding:
+            record.update({subject: _SUBJECT_READERS[subject](group) for subject in record})
+
+
+def _names_of(issue_type: str) -> tuple[str, ...]:
+    return (issue_type, *_ACKNOWLEDGEMENT_ALIASES.get(issue_type, ()))
+
+
 def is_acknowledged(group: dict, issue_type: str) -> bool:
-    """Return True if *issue_type*, or a name it superseded, is acknowledged."""
-    acknowledged = group.get("acknowledged_issues") or []
-    if issue_type in acknowledged:
-        return True
-    return any(alias in acknowledged for alias in _ACKNOWLEDGEMENT_ALIASES.get(issue_type, ()))
+    """Return True if *issue_type*, or a name it superseded, is acknowledged and still holds.
+
+    Args:
+        group: The group, as stored.
+        issue_type: The issue type.
+
+    Returns:
+        Whether a check should stay quiet about it.
+
+    """
+    holding = acknowledged_issues(group)
+    return any(name in holding for name in _names_of(issue_type))
+
+
+def was_ever_acknowledged(group: dict, issue_type: str) -> bool:
+    """Return True if *issue_type* is acknowledged, whether or not that still holds.
+
+    This is the question a FIXER asks. When an acknowledgement lapses the check speaks up
+    again, so that a person looks; it is not leave for a fixer to make the very change the
+    person turned down.
+
+    Args:
+        group: The group, as stored.
+        issue_type: The issue type.
+
+    Returns:
+        Whether a fixer should leave it alone.
+
+    """
+    stored = group.get(ACKNOWLEDGED_ISSUES_KEY) or []
+    return any(name in stored for name in _names_of(issue_type))

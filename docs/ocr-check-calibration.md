@@ -667,6 +667,19 @@ existed, including `AND IF WE\nWIN — ?` → `WIN —?`, dismissed years earlie
 under the old name. They were restored from `HEAD`; the guard that made it
 recoverable was, again, running against a clean repo and reading `git diff`.
 
+### An acknowledgement is for what was judged
+
+Since 2026-12-30 Mark OK also writes `acknowledged_for`: for each issue, the text, box,
+note or speaker it was judged on (`_SUBJECTS` in `utils/group_checks.py`). When that
+changes the acknowledgement lapses, the check reports the group again, and the popup
+says `OK lapsed`. Emphasis and line breaks do not count as a change, nor does a box
+moving 20 pixels or less. One with nothing recorded, as every older one is, holds
+whatever changes.
+
+A lapsed acknowledgement brings back the check, **not the fixer**: the fixers ask
+`was_ever_acknowledged`. Otherwise changing one word would let the next `--fix` pass
+undo the dash the reviewer had put back by hand.
+
 ## `MAX_FIX_PASSES = 5`
 
 Pages are checked and saved in order, and within a page easyocr is processed before
