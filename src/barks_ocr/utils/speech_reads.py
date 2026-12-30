@@ -231,11 +231,11 @@ def _groups(page_json: dict) -> list[dict]:
     return [groups[gid] for gid in sorted(groups, key=int)]
 
 
-def _get_renames(pages: list[tuple[list[dict], list[dict]]]) -> dict[str, str]:
+def _get_renames(pages: list[tuple[list[dict], list[dict]]], names_now: set[str]) -> dict[str, str]:
     # The names a volume gave up for one new one, wherever they stood: `Foxy Pete` for
     # `Black Pete`. That is not a line given to somebody else, which the reading would mind.
+    # The pages are those read at one commit: one read again since has the new name already.
     before = {_speaker(group) for old, _ in pages for group in old}
-    after = {_speaker(group) for _, new in pages for group in new}
     became = defaultdict(set)
     for old, new in pages:
         by_text = {_letters(group.get("ai_text") or ""): _speaker(group) for group in new}
@@ -246,7 +246,7 @@ def _get_renames(pages: list[tuple[list[dict], list[dict]]]) -> dict[str, str]:
     return {
         name: next(iter(new_names))
         for name, new_names in became.items()
-        if name not in after and len(new_names) == 1 and not new_names & before
+        if name not in names_now and len(new_names) == 1 and not new_names & before
     }
 
 
@@ -274,13 +274,16 @@ def get_read_states(
     at = {commit: _blobs_at(repo, commit, folder) for commit in {r.commit for r in mine}}
 
     was: dict[tuple[str, str], str] = {}  # (reading, page) -> the file it was read in
+    read_at: dict[tuple[str, str], str] = {}  # and the commit
     for record in mine:
         for page, blob in at[record.commit].items():
             if page in now and record.covers(page):
                 was[record.reading, page] = blob
+                read_at[record.reading, page] = record.commit
     old = _read_blobs(repo, (blob for (_, page), blob in was.items() if blob != ids[page]))
 
     groups_now = {page: _groups(json.loads(data)) for page, data in now.items()}
+    names_now = {_speaker(group) for groups in groups_now.values() for group in groups}
     states = {}
     for key, reading in READINGS.items():
         then = {
@@ -288,11 +291,16 @@ def get_read_states(
             for page, groups in groups_now.items()
             if (key, page) in was
         }
-        renames = _get_renames([(groups, groups_now[page]) for page, groups in then.items()])
+        read_together = defaultdict(list)
+        for page, groups in then.items():
+            read_together[read_at[key, page]].append((groups, groups_now[page]))
+        renames = {
+            commit: _get_renames(pages, names_now) for commit, pages in read_together.items()
+        }
         changed = [
             page
             for page, groups in then.items()
-            if not reading.is_same(groups, groups_now[page], renames)
+            if not reading.is_same(groups, groups_now[page], renames[read_at[key, page]])
         ]
         unread = [page for page in now if page not in then]
         states[key] = ReadState(len(then) - len(changed), tuple(changed), tuple(unread))

@@ -108,6 +108,31 @@ def test_a_name_changed_throughout_is_not_a_change_of_speaker(repo: SpeechRepo) 
     assert repo.due(commit) == set()
 
 
+def test_a_page_read_again_since_does_not_undo_that(repo: SpeechRepo) -> None:
+    for page in ("020", "021", "022"):
+        repo.write(page, [_group("HA!", "Foxy Pete"), _group("NO!")])
+    first = repo.commit()
+    for page in ("020", "021", "022"):
+        repo.write(page, [_group("HA!", "Black Pete"), _group("NO!")])
+    second = repo.commit()
+    records = [
+        ReadRecord("script", 7, None, first),
+        ReadRecord("script", 7, frozenset({20}), second),
+    ]
+    assert get_read_states(repo.path, FOLDER, 7, records)["script"].is_done()
+
+    repo.write("020", [_group("HA HA!", "Black Pete"), _group("NO!")])
+    assert get_read_states(repo.path, FOLDER, 7, records)["script"].changed == ("020",)
+
+
+def test_a_name_changed_to_one_already_in_the_volume_is(repo: SpeechRepo) -> None:
+    repo.write("020", [_group("HA!", "Foxy Pete")])
+    repo.write("021", [_group("HO!", "Black Pete")])
+    commit = repo.commit()
+    repo.write("020", [_group("HA!", "Black Pete")])
+    assert repo.due(commit) == {"script", "art"}
+
+
 def test_a_line_given_to_somebody_else_is(repo: SpeechRepo) -> None:
     repo.write("020", [_group("HA!", "Huey"), _group("NO!")])
     commit = repo.commit()
