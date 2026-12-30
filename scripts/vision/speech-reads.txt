@@ -108,3 +108,4 @@ bold 19 all 1b9879dfd  # 2026-12-30
 bold 20 all a3441f7fd  # 2026-12-30
 bold 4 22 a3441f7fd  # 2026-12-30, the reviewer's own correction
 bold 8 159,187 a3441f7fd  # 2026-12-30, the reviewer's own corrections
+bold 27 39,41,44 1f23a5aa4  # 2026-12-30, music notes merged into their balloons, reviewed
