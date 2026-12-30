@@ -1853,3 +1853,9 @@ HELP KEEP AMERICA STRONG
 # 6 044: the review split HELP! (g7) from the two impacts (g5) on 2026-12-17, so the capture
 # still holds the three as one piece. All of it is boxed.
 6 044 BAM! BIFF! HELP!
+
+# Sheriff of Bullet Valley, left ungrouped by the reviewer on 2026-12-30, when its early
+# captures were first audited. 6 144: the poster is boxed whole (g11); the capture's copy of
+# it stops at the R of RUSTLERS. 6 148: the brand, which a balloon reads aloud.
+6 144 $2000 00 REWARD FOR CAPTURE OF GANG OF CATTLE R-
+6 148 W
