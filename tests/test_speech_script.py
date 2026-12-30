@@ -6,7 +6,7 @@ from typing import Any
 from barks_fantagraphics.barks_titles import Titles
 from barks_fantagraphics.speech_groupers import OcrTypes, SpeechPageGroup, SpeechText
 
-from barks_ocr.tools.speech_script import _page_lines
+from barks_ocr.tools.speech_script import _format_reader, _page_lines
 
 
 def _group(panel_num: int, x: int, y: int, text: str, **extra: int) -> dict[str, Any]:
@@ -65,3 +65,12 @@ def test_a_place_given_by_hand_comes_before_position() -> None:
     )
 
     assert _texts(page) == ["caption", "balloon"]
+
+
+def test_the_reader_gets_one_plain_line_per_group() -> None:
+    lines = _page_lines(_page(_group(2, 0, 0, "[b]OH,[/b]\nNO!")))
+
+    out = _format_reader("Taming the Rapids", 3, OcrTypes.EASYOCR, lines).splitlines()
+
+    assert out[-1] == "085 p2 g0 | - [dialogue] | OH, / NO!"  # `-`: no speaker yet
+    assert out[1].startswith("# tagged cast")

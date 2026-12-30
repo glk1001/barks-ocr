@@ -516,8 +516,8 @@ A reader with no images goes through every title of a volume as a script and
 flags what does not read right: a word that breaks the sentence, a speaker the
 dialogue contradicts, a caption typed as dialogue. On the first volumes
 reviewed, between a third and a half of its flags led to a correction. It is
-run from the `--format json` scripts, one compact file per title, one line per
-group:
+run from the `--format reader` scripts, one compact file per title, one line per
+group. What the reader is told to flag, and not to, is `docs/script-read-brief.md`:
 
 ```
 page pPANEL gGROUP | speaker [type] | text ( / = line break)

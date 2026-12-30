@@ -34,9 +34,11 @@ from barks_fantagraphics.speech_groupers import (
     SpeechText,
     _group_sort_key,
 )
+from barks_fantagraphics.speech_markup import strip_markup
 from comic_utils.common_typer_options import TitleArg, VolumesArg
 from loguru import logger
 
+from barks_ocr.utils.story_cast import story_characters
 from barks_ocr.utils.title_selection import resolve_titles
 
 app = typer.Typer()
@@ -57,6 +59,11 @@ UNATTRIBUTED_MARK = "-"
 
 TEXT_FORMAT = "text"
 JSON_FORMAT = "json"
+# One line per group, with the story's tagged cast: what the text-only second read is
+# given (`docs/script-read-brief.md`).
+READER_FORMAT = "reader"
+READER_LINE_FORMAT = "page panel group | speaker [type] | text ( / = line break)"
+FORMAT_SUFFIXES = {TEXT_FORMAT: ".txt", JSON_FORMAT: ".json", READER_FORMAT: ".txt"}
 
 HEADER_RULE = "=" * 78
 
@@ -216,6 +223,23 @@ def _format_json(title_str: str, volume: int, engine: OcrTypes, lines: list[Line
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
 
+def _format_reader(title_str: str, volume: int, _engine: OcrTypes, lines: list[Line]) -> str:
+    """Render the script one line per group, for a reader looking for mistakes in it."""
+    cast = ", ".join(story_characters(STR_TITLE_TO_ENUM[title_str])) or "none beyond the main cast"
+    out = [
+        f"# {title_str} (Vol. {volume})  -- line format: {READER_LINE_FORMAT}",
+        f"# tagged cast, written plain (never behind other:): {cast}",
+        f"# {LOCAL_ONLY_NOTE}",
+        "",
+    ]
+    for line in lines:
+        text = " / ".join(strip_markup(line.text).split("\n"))
+        place = f"{line.fanta_page} p{line.panel_num} g{line.group_id}"
+        speaker = line.speaker or UNATTRIBUTED_MARK
+        out.append(f"{place} | {speaker} [{line.type}] | {text}")
+    return "\n".join(out) + "\n"
+
+
 def _slug(title_str: str) -> str:
     """Return a filename-safe form of a story title."""
     keep = [c.lower() if c.isalnum() else "-" for c in title_str]
@@ -241,8 +265,13 @@ def _export(  # noqa: PLR0913
     out_format: str,
 ) -> Totals:
     """Render every selected title, to files or to stdout. Returns the tallies."""
-    render = _format_text if out_format == TEXT_FORMAT else _format_json
-    suffix = ".txt" if out_format == TEXT_FORMAT else ".json"
+    renderers = {
+        TEXT_FORMAT: _format_text,
+        JSON_FORMAT: _format_json,
+        READER_FORMAT: _format_reader,
+    }
+    render = renderers[out_format]
+    suffix = FORMAT_SUFFIXES[out_format]
     totals = Totals()
 
     for title_str in title_list:
@@ -294,11 +323,11 @@ def main(
         typer.Option("--out-dir", "-o", help="Write one file per title here (default: stdout)."),
     ] = None,
     out_format: Annotated[
-        str, typer.Option("--format", "-f", help=f"'{TEXT_FORMAT}' or '{JSON_FORMAT}'.")
+        str, typer.Option("--format", "-f", help=f"One of: {', '.join(FORMAT_SUFFIXES)}.")
     ] = TEXT_FORMAT,
 ) -> None:
-    if out_format not in {TEXT_FORMAT, JSON_FORMAT}:
-        msg = f"Unknown --format {out_format!r}; want '{TEXT_FORMAT}' or '{JSON_FORMAT}'."
+    if out_format not in FORMAT_SUFFIXES:
+        msg = f"Unknown --format {out_format!r}; want one of: {', '.join(FORMAT_SUFFIXES)}."
         raise typer.BadParameter(msg)
 
     comics_database = ComicsDatabase()
