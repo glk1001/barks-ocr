@@ -109,3 +109,27 @@ bold 20 all a3441f7fd  # 2026-12-30
 bold 4 22 a3441f7fd  # 2026-12-30, the reviewer's own correction
 bold 8 159,187 a3441f7fd  # 2026-12-30, the reviewer's own corrections
 bold 27 39,41,44 1f23a5aa4  # 2026-12-30, music notes merged into their balloons, reviewed
+script 1 35,80,85,105 1494c65ef  # 2026-12-31, pages changed since their last read
+script 2 33,173,186,195,204 1494c65ef  # 2026-12-31, pages changed since their last read
+script 3 53,73,85,155,165,200,201,202,203,204,208,254,259 1494c65ef  # 2026-12-31, pages changed since their last read
+script 4 34,40,54,198 1494c65ef  # 2026-12-31, pages changed since their last read
+script 5 53,59,92,107,119 1494c65ef  # 2026-12-31, pages changed since their last read
+script 6 88,89,145,146,160,169 1494c65ef  # 2026-12-31, pages changed since their last read
+script 7 206 1494c65ef  # 2026-12-31, pages changed since their last read
+script 8 62,66 1494c65ef  # 2026-12-31, pages changed since their last read
+script 9 30,33,193 1494c65ef  # 2026-12-31, pages changed since their last read
+script 10 49,50 1494c65ef  # 2026-12-31, pages changed since their last read
+script 11 17,41,47,72,110 1494c65ef  # 2026-12-31, pages changed since their last read
+script 13 25,179 1494c65ef  # 2026-12-31, pages changed since their last read
+script 14 18,31 1494c65ef  # 2026-12-31, pages changed since their last read
+script 15 67,69,70,73 1494c65ef  # 2026-12-31, pages changed since their last read
+script 16 80,117 1494c65ef  # 2026-12-31, pages changed since their last read
+script 17 114 1494c65ef  # 2026-12-31, pages changed since their last read
+script 18 140,164 1494c65ef  # 2026-12-31, pages changed since their last read
+script 20 24,179,185 1494c65ef  # 2026-12-31, pages changed since their last read
+script 21 129,131,132,136 1494c65ef  # 2026-12-31, pages changed since their last read
+script 22 91 1494c65ef  # 2026-12-31, pages changed since their last read
+script 27 39,41,44 1494c65ef  # 2026-12-31, pages changed since their last read
+script 28 10,132,173 1494c65ef  # 2026-12-31, pages changed since their last read
+bold 2 173 1494c65ef  # 2026-12-31, three joined balloons split, reviewed
+bold 28 10 1494c65ef  # 2026-12-31, balloon of music notes added, reviewed
