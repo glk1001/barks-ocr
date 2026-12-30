@@ -14,19 +14,25 @@ re-sorts, corpus sweeps -- and running the close-out per title spawns a process 
 check, which over a volume of titles takes hours. This runs every check once, in one
 process, over whole volumes, and READS ONLY: it writes nothing but the queue file.
 
-It prints one row per check per volume and a verdict per volume, then up to
+It prints how much of each volume it looked at, one row per check per volume and a verdict
+per volume, then the pages a check could not judge and up to
 ``--details`` findings per check, and with ``-o`` writes every finding as a kivy-editor
 queue (``volume page engine group kind [detail]``; the editor shows the detail in its
 info line). A finding about a page rather than a group
 is parked on the page's first group, as the missed-text queues are.
 
-SILENCING A WARN THAT IS RIGHT. Rare words go in ``rare-word-allow.txt`` and near
-misses in ``missed-text-ignore.txt``. A printed slip that is itself a word (``WERE`` for
-``WE'RE``) raises no warn at all, and is recorded in ``printed-slips.txt`` so that it
-is neither corrected nor raised again. The glyph, self-named and voiced-sound checks have
-no word to list, so they are dismissed on the group instead, with the editor's Mark OK
-popup (``glyphs-are-right``, ``speaker-names-self``, ``noise-is-not-a-voice``), which
-their queue lines pre-tick.
+A PASS SPEAKS ONLY FOR WHAT WAS LOOKED AT. A check that cannot judge a page finds
+nothing there, which reads the same as a clean page, so each such page is counted under
+``not judged`` and listed with its reason. It does not fail the volume. A volume with no
+groups at all does: until 2026-12-30 that was a PASS. Exits 1 when any volume fails.
+
+SILENCING A WARN THAT IS RIGHT. Rare words go in ``rare-word-allow.txt``, and near
+misses in ``missed-text-ignore.txt``. A printed slip that is itself a word
+(``WERE`` for ``WE'RE``) raises no warn at all, and is recorded in ``printed-slips.txt``
+so that it is neither corrected nor raised again. The glyph, self-named and voiced-sound
+checks have no word to list, so they are dismissed on the group instead, with the
+editor's Mark OK popup (``glyphs-are-right``, ``speaker-names-self``,
+``noise-is-not-a-voice``), which their queue lines pre-tick.
 
 ONE ENGINE. Since the prelim repo's ``two-engines-final`` tag (2026-12-14) the easyocr
 file is the only copy of a page that is edited, so this reads easyocr alone and reports
@@ -386,6 +392,34 @@ class Finding:
     detail: str
 
 
+@dataclass(frozen=True)
+class NotJudged:
+    """A page one check could not judge, so that finding nothing there means nothing."""
+
+    check: str
+    volume: int
+    page: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class VolumeAudit:
+    """One volume's findings, and how much of the volume they speak for."""
+
+    volume: int
+    pages: int
+    groups: int
+    findings: list[Finding]
+    not_judged: list[NotJudged]
+
+    def failing(self) -> list[str]:
+        """Return why the volume is not finished: nothing to look at, or its FAIL checks."""
+        if not self.groups:
+            return ["nothing to audit"]
+        found = {f.check for f in self.findings}
+        return [label for key, label, gate in CHECKS if gate == FAIL and key in found]
+
+
 @dataclass
 class Page:
     """One page of one volume, its groups file as stored."""
@@ -407,6 +441,11 @@ class Page:
     def is_read(self) -> bool:
         """Return whether the vision pass ran here: ``vision_status``'s own definition."""
         return any(VISION_NOTE_KEY in g for g in self.groups(EASY).values())
+
+
+def _rect(text_box: list) -> tuple[int, int, int, int]:
+    xs, ys = ([int(point[axis]) for point in text_box] for axis in (0, 1))
+    return min(xs), min(ys), max(xs), max(ys)
 
 
 def _plain(group: dict) -> str:
@@ -608,9 +647,12 @@ def check_placeholder(page: Page) -> list[Finding]:
 # ── Voiced sounds ─────────────────────────────────────────────────────────────
 
 
-def check_voiced_sounds(comics_database: ComicsDatabase, pages: list[Page]) -> list[Finding]:
+def check_voiced_sounds(
+    comics_database: ComicsDatabase, pages: list[Page]
+) -> tuple[list[Finding], list[NotJudged]]:
     """Return the sound effects that a voice seems to make, by their words or their balloon."""
     out = []
+    not_judged = []
     for page in pages:
         in_question = {}
         for gid, group in page.groups(EASY).items():
@@ -628,14 +670,14 @@ def check_voiced_sounds(comics_database: ComicsDatabase, pages: list[Page]) -> l
             image_file = page_image_file(comics_database, STR_TITLE_TO_ENUM[page.title], page.page)
             image = np.asarray(load_pil_image_for_reading(image_file).convert("RGB"))
         except (OSError, ValueError, KeyError, IndexError) as e:
-            logger.warning(f"Vol {page.volume} page {page.page}: no page image ({e}).")
+            why = f"no page image ({e})"
+            not_judged.append(NotJudged("voiced_sound", page.volume, page.page, why))
             continue
         for gid, group in in_question.items():
-            xs, ys = ([int(point[axis]) for point in group["text_box"]] for axis in (0, 1))
-            if is_in_balloon(image, (min(xs), min(ys), max(xs), max(ys))):
+            if is_in_balloon(image, _rect(group["text_box"])):
                 detail = f"{_plain(group)[:30]!r} by {group[SPEAKER_KEY]} is in a balloon"
                 out.append(Finding("voiced_sound", page.volume, page.page, EASY, gid, detail))
-    return out
+    return out, not_judged
 
 
 # ── Printed slips ─────────────────────────────────────────────────────────────
@@ -978,13 +1020,20 @@ def _title_pages(pages: list[Page]) -> dict[str, list[Page]]:
 
 def check_missed(
     comics_database: ComicsDatabase, speech_groups: SpeechGroups, title: str, pages: list[Page]
-) -> list[Finding]:
+) -> tuple[list[Finding], list[NotJudged]]:
     """Return the missed-text audit's findings for one title, minus the ignore list."""
     own = {p.page: p for p in pages}
-    findings, near, _, _ = missed.audit_title(comics_database, speech_groups, title)
+    audit = missed.audit_title(comics_database, speech_groups, title)
+    not_judged = [
+        NotJudged(
+            "missed", p.volume, p.page, audit.not_judged.get(p.page, "its title did not load it")
+        )
+        for p in pages
+        if p.page not in audit.judged
+    ]
     ignores = missed.load_ignores()
     out = []
-    for finding in findings:
+    for finding in audit.findings:
         _, volume, page, item, line, engines = finding
         if page not in own or missed.ignored(ignores, finding):
             continue
@@ -996,7 +1045,7 @@ def check_missed(
         why = line[len(item) :].strip() if line.startswith(item) else ""
         detail = f"{item[:50]!r}{' ' + why if why else ''}{who}"
         out.append(Finding("missed", volume, page, None, own[page].first_group(), detail))
-    for near_miss in near:
+    for near_miss in audit.near_misses:
         _, volume, page, item, close = near_miss
         if page in own and not missed.ignored(ignores, near_miss):
             out.append(
@@ -1009,7 +1058,7 @@ def check_missed(
                     f"{item[:40]!r} ~ {close[:30]!r}",
                 )
             )
-    return out
+    return out, not_judged
 
 
 def check_end_logo(title: str, pages: list[Page]) -> list[Finding]:
@@ -1141,6 +1190,7 @@ class OcrChecks:
         self._panel_boxes = TitlePanelBoxes(comics_database)
         self._comics_database = comics_database
         self._padding = padding
+        self.not_judged: list[NotJudged] = []
 
     def check(self, title: str, own_pages: set[str]) -> list[Finding]:
         """Return the title's issues on its own pages, structural and layout apart."""
@@ -1153,6 +1203,11 @@ class OcrChecks:
         if not pages:
             return []
         panel_boxes = self._panel_boxes.get_page_panel_boxes(enum)
+        self.not_judged += [
+            NotJudged("structure", page_group.fanta_vol, page, "no panel boxes")
+            for page, page_group in pages.items()
+            if page not in panel_boxes.pages
+        ]
         issues, _ = self._checker._check_title_to_convergence(title, pages, panel_boxes)  # noqa: SLF001
         out = []
         for issue in issues:
@@ -1175,9 +1230,8 @@ class OcrChecks:
                 image = page_image_file(self._comics_database, enum, fanta_page)
                 gray = np.asarray(load_pil_image_for_reading(image).convert("L"))
             except (OSError, ValueError, KeyError, IndexError) as e:
-                logger.warning(
-                    f"Vol {page_group.fanta_vol} page {fanta_page}: no page image ({e})."
-                )
+                why = f"no page image ({e})"
+                self.not_judged.append(NotJudged("padding", page_group.fanta_vol, fanta_page, why))
                 continue
             groups = page_group.speech_page_json.get("groups", {})
             line_height = _page_median_line_height(groups)
@@ -1221,14 +1275,23 @@ def audit_volume(
     ocr: OcrChecks,
     rare: RareWords,
     volume: int,
-) -> list[Finding]:
-    """Run every check over one volume and return the findings."""
+) -> VolumeAudit:
+    """Run every check over one volume and return what they found and could not judge."""
     pages = load_pages(comics_database, volume)
+    groups = sum(len(page.groups(EASY)) for page in pages)
+    if not groups:
+        return VolumeAudit(volume, len(pages), 0, [], [])
     findings: list[Finding] = slips_on_no_page(volume, pages) + reprints_misfiled(volume, pages)
     findings += check_panel_tags(comics_database, volume)
     findings += check_outline_cuts(comics_database, volume, pages)
     findings += check_art_cuts(comics_database, volume)
-    findings += check_voiced_sounds(comics_database, pages)
+    voiced, not_judged = check_voiced_sounds(comics_database, pages)
+    findings += voiced
+    not_judged += [
+        NotJudged("missed", volume, page.page, "a page of no title")
+        for page in pages
+        if not page.title
+    ]
     for page in pages:
         for check in PAGE_CHECKS:
             findings += check(page)
@@ -1241,7 +1304,9 @@ def audit_volume(
         title_pages = by_title[title]
         own = {p.page for p in title_pages}
         try:
-            findings += check_missed(comics_database, speech_groups, title, title_pages)
+            found, unseen = check_missed(comics_database, speech_groups, title, title_pages)
+            findings += found
+            not_judged += unseen
             findings += check_census(title, title_pages)
             findings += check_end_logo(title, title_pages)
             findings += ocr.check(title, own)
@@ -1257,30 +1322,69 @@ def audit_volume(
                     f"{title}: check failed: {e}",
                 )
             )
-    return sorted(
+    not_judged += [skip for skip in ocr.not_judged if skip.volume == volume]
+    ordered = sorted(
         set(findings),
         key=lambda f: (f.volume, f.page, int(f.group_id or -1), f.engine or "", f.check),
     )
+    return VolumeAudit(volume, len(pages), groups, ordered, not_judged)
 
 
-def print_report(
-    volumes: list[int], findings: list[Finding], details: int, *, padding: bool
-) -> None:
-    """Print the per-check, per-volume table, the verdicts, and some detail per check."""
-    counts: Counter[tuple[str, int]] = Counter((f.check, f.volume) for f in findings)
+def print_report(audits: list[VolumeAudit], details: int, *, padding: bool) -> None:
+    """Print what was looked at, the check table, the verdicts, and some detail per check."""
     width = max(len(label) for _, label, _ in CHECKS)
-    print(f"{'check':<{width}}  gate  " + "".join(f"{f'Vol. {v}':>9}" for v in volumes))
+    print_looked_at(audits, width)
+    print()
+    counts: Counter[tuple[str, int]] = Counter(
+        (f.check, f.volume) for audit in audits for f in audit.findings
+    )
+    print(f"{'check':<{width}}  gate  " + "".join(f"{f'Vol. {a.volume}':>9}" for a in audits))
     for key, label, gate in CHECKS:
         if key == "padding" and not padding:
             continue
-        print(f"{label:<{width}}  {gate}  " + "".join(f"{counts[key, v]:>9}" for v in volumes))
+        row = "".join(f"{counts[key, audit.volume]:>9}" for audit in audits)
+        print(f"{label:<{width}}  {gate}  {row}")
     print()
-    for volume in volumes:
-        failing = [label for key, label, gate in CHECKS if gate == FAIL and counts[key, volume]]
-        verdict = "FAIL -- " + ", ".join(failing) if failing else "PASS"
-        print(f"Vol. {volume}: {verdict}")
-    if details <= 0:
-        return
+    for audit in audits:
+        failing = audit.failing()
+        print(f"Vol. {audit.volume}: {'FAIL -- ' + ', '.join(failing) if failing else 'PASS'}")
+    if details > 0:
+        print_not_judged([skip for audit in audits for skip in audit.not_judged], details)
+        print_findings([f for audit in audits for f in audit.findings], details)
+
+
+def print_looked_at(audits: list[VolumeAudit], width: int) -> None:
+    """Print each volume's pages and groups, and how many pages each check could not judge."""
+    margin = " " * len("  gate  ")
+    print(f"{'looked at':<{width}}{margin}" + "".join(f"{f'Vol. {a.volume}':>9}" for a in audits))
+    print(f"{'pages':<{width}}{margin}" + "".join(f"{audit.pages:>9}" for audit in audits))
+    print(f"{'groups':<{width}}{margin}" + "".join(f"{audit.groups:>9}" for audit in audits))
+    skips = Counter((skip.check, skip.volume) for audit in audits for skip in audit.not_judged)
+    if skips:
+        print("pages not judged for")
+    for key, label, _ in CHECKS:
+        counts = [skips[key, audit.volume] for audit in audits]
+        if any(counts):
+            row = "".join(f"{count:>9}" for count in counts)
+            print(f"  {label:<{width - 2}}{margin}{row}")
+
+
+def print_not_judged(not_judged: list[NotJudged], details: int) -> None:
+    """Print the pages each check could not judge, by reason, up to *details* pages of each."""
+    by_reason: dict[tuple[str, str], list[str]] = defaultdict(list)
+    for skip in sorted(not_judged, key=lambda s: (s.volume, s.page)):
+        by_reason[skip.check, skip.reason].append(f"{skip.volume}/{skip.page}")
+    for key, label, _ in CHECKS:
+        for (check, reason), pages in sorted(by_reason.items()):
+            if check != key:
+                continue
+            more = f" ... and {len(pages) - details} more" if len(pages) > details else ""
+            print(f"\n{label} not judged -- {reason} ({len(pages)}):")
+            print(f"  {' '.join(pages[:details])}{more}")
+
+
+def print_findings(findings: list[Finding], details: int) -> None:
+    """Print up to *details* findings of each check."""
     for key, label, gate in CHECKS:
         rows = [f for f in findings if f.check == key]
         if not rows:
@@ -1333,7 +1437,7 @@ def write_queue(findings: list[Finding], dest: Path) -> int:
 
 
 def main() -> None:
-    """Audit the volumes named on the command line."""
+    """Audit the volumes named on the command line, and exit 1 if any of them fails."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("volumes", help="volumes, as intspan: 12 or 1-24,30")
     parser.add_argument("-o", "--output", type=Path, help="write every finding to this queue file")
@@ -1353,12 +1457,13 @@ def main() -> None:
     ocr = OcrChecks(comics_database, padding=args.padding)
     rare = RareWords()
 
-    findings: list[Finding] = []
-    for volume in volumes:
-        findings += audit_volume(comics_database, speech_groups, ocr, rare, volume)
-    print_report(volumes, findings, args.details, padding=args.padding)
+    audits = [audit_volume(comics_database, speech_groups, ocr, rare, v) for v in volumes]
+    print_report(audits, args.details, padding=args.padding)
     if args.output:
+        findings = [f for audit in audits for f in audit.findings]
         print(f"\nqueue: {write_queue(findings, args.output)} entries -> {args.output}")
+    if not audits or any(audit.failing() for audit in audits):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

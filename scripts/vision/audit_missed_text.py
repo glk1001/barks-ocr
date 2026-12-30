@@ -43,6 +43,12 @@ A false class went the other way on 2026-11-01: a capture that splits one captio
 or sign into an entry per printed line made every line a finding. ``coalesce``
 joins such a run back into the grouped text it spells.
 
+A page is only judged when its capture has a list of lettering, and the report names
+the pages whose capture has none. An empty list is a reading that found no lettering; a
+capture with no list at all says nothing, and 781 of them passed as clean until
+2026-12-30. So did 56 captures of four early titles, dropped for not naming the model that
+made them although a pass had filled them in.
+
 Must be run with ``uv run`` from the barks-ocr checkout so the path deps resolve.
 """
 
@@ -52,7 +58,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -63,7 +69,7 @@ from barks_fantagraphics.speech_markup import strip_markup, unescape_markup
 from loguru import logger
 
 from barks_ocr.utils.title_selection import resolve_titles
-from barks_ocr.utils.vision_schema import TYPE_KEY, VISIBLE_TEXT_KEY
+from barks_ocr.utils.vision_schema import CHARACTERS_KEY, TYPE_KEY, VISIBLE_TEXT_KEY
 
 CAPTURE_FILE_SUFFIX = "-page-capture.json"
 CAPTURE_MODEL_KEY = "capture_model"
@@ -80,6 +86,12 @@ SCOPED_ENTRY_FIELDS = 3  # volume, page, and the lettering itself
 NEAR_MATCH_RATIO = 0.85
 MIN_NEAR_MATCH_LEN = 4
 
+# Why a page could not be judged.
+NO_CAPTURE = "no page capture"
+UNREAD_CAPTURE = "a capture no pass filled in"
+NO_LETTERING_LIST = f"a capture with no {VISIBLE_TEXT_KEY}"
+MAX_PAGES_LISTED = 25
+
 # title, volume, fanta_page, the RAW lettering, the display line, engines that
 # grouped it (empty = neither). The raw lettering is carried separately from the
 # display line because `classify` annotates the line -- `[quoted aloud, not
@@ -88,6 +100,17 @@ MIN_NEAR_MATCH_LEN = 4
 Finding = tuple[str, int, str, str, str, list[OcrTypes]]
 # ... and the grouped text it nearly matches, for the near-miss class
 NearMiss = tuple[str, int, str, str, str]
+
+
+@dataclass
+class TitleAudit:
+    """What the audit made of one title, and which of its pages it could not judge."""
+
+    findings: list[Finding] = field(default_factory=list)
+    near_misses: list[NearMiss] = field(default_factory=list)
+    judged: set[str] = field(default_factory=set)
+    not_judged: dict[str, str] = field(default_factory=dict)  # page -> why
+    suppressed: int = 0  # story-logo echoes dropped
 
 
 def normalize(text: str | None) -> str:
@@ -261,14 +284,29 @@ def index_pages(
     return grouped_text, grouped_counts, grouped_lettering, capture_files, logos
 
 
-def page_capture(capture_file: Path) -> list[str] | None:
-    """Return a page's ``visible_text``, or None when there is nothing to check."""
+def page_capture(capture_file: Path) -> tuple[list[str], str]:
+    """Return a page's ``visible_text``, and why the page cannot be judged by it, if it cannot.
+
+    The first trial titles were read before a capture named its model, so a capture that
+    lists characters or lettering counts as read without one.
+
+    Args:
+        capture_file: Where the page's capture is, or would be.
+
+    Returns:
+        The lettering, empty when the pass found none, and an empty string; or no
+        lettering and the reason.
+
+    """
     if not capture_file.is_file():
-        return None
+        return [], NO_CAPTURE
     capture = json.loads(capture_file.read_text(encoding="utf-8"))
-    if not capture.get(CAPTURE_MODEL_KEY):
-        return None  # never vision-passed, so visible_text carries no claim
-    return capture.get(VISIBLE_TEXT_KEY) or None
+    if not any(capture.get(k) for k in (CAPTURE_MODEL_KEY, CHARACTERS_KEY, VISIBLE_TEXT_KEY)):
+        return [], UNREAD_CAPTURE
+    visible = capture.get(VISIBLE_TEXT_KEY)
+    if visible is None:
+        return [], NO_LETTERING_LIST
+    return visible, ""
 
 
 def coalesce(visible: list[str], grouped: set[str]) -> list[str]:
@@ -367,11 +405,18 @@ def classify(needle: str, item: str, wanted: int, index: PageIndex) -> tuple[str
 
 def audit_title(
     comics_database: ComicsDatabase, speech_groups: SpeechGroups, title_str: str
-) -> tuple[list[Finding], list[NearMiss], int, int]:
+) -> TitleAudit:
     """Audit one title.
 
-    Returns its findings, its near misses, the pages checked and the number of
-    story-logo echoes dropped.
+    Args:
+        comics_database: The database the title's volume comes from.
+        speech_groups: Where the title's stored groups come from.
+        title_str: The title.
+
+    Returns:
+        What was found, and which pages were and were not judged. Neither, when the
+        title's groups cannot be loaded at all.
+
     """
     title = STR_TITLE_TO_ENUM[title_str]
     volume = comics_database.get_fanta_volume_int(title_str)
@@ -382,19 +427,17 @@ def audit_title(
         # answers "nothing missing" while silently not having looked is worse
         # than one that admits it could not look.
         logger.warning(f'Skipping "{title_str}": {exc}')
-        return [], [], 0, 0
+        return TitleAudit()
 
     grouped_text, grouped_counts, grouped_lettering, capture_files, logos = index_pages(page_groups)
-    findings: list[Finding] = []
-    near_misses: list[NearMiss] = []
-    pages_checked = 0
-    suppressed = 0
+    audit = TitleAudit()
 
     for page, per_engine in sorted(grouped_text.items()):
-        visible = page_capture(capture_files[page])
-        if visible is None:
+        visible, why_not = page_capture(capture_files[page])
+        if why_not:
+            audit.not_judged[page] = why_not
             continue
-        pages_checked += 1
+        audit.judged.add(page)
         index = PageIndex(
             per_engine=per_engine,
             counts=grouped_counts[page],
@@ -415,13 +458,13 @@ def audit_title(
                 continue  # one report per distinct lettering; multiplicity handled below
             verdict, line, engines = classify(needle, item, wanted[needle], index)
             if verdict == "suppressed":
-                suppressed += 1
+                audit.suppressed += 1
             elif verdict == "near":
-                near_misses.append((title_str, volume, page, item, line))
+                audit.near_misses.append((title_str, volume, page, item, line))
             elif verdict != "covered":
-                findings.append((title_str, volume, page, item, line, engines))
+                audit.findings.append((title_str, volume, page, item, line, engines))
 
-    return findings, near_misses, pages_checked, suppressed
+    return audit
 
 
 def report(
@@ -438,7 +481,8 @@ def report(
     neither = [f for f in findings if not f[5]]
     one_only = [f for f in findings if f[5]]
 
-    print(f"Swept {pages} vision-passed page(s) carrying {VISIBLE_TEXT_KEY}.")
+    # closeout.sh reads the count off this line.
+    print(f"Swept {pages} vision-passed page(s) with a {VISIBLE_TEXT_KEY} list.")
     print(f"Suppressed {suppressed} story-logo echo(es) on pages that carry no logo.")
     # Never silent: an ignore list that hides its own size is a way to stop
     # seeing a problem rather than a way to record a decision about it.
@@ -469,6 +513,26 @@ def report(
             print(f"  {count:>3}  vol {volume}")
 
 
+def report_not_judged(not_judged: list[tuple[int, str, str]]) -> None:
+    """Print the pages no verdict was reached on, by reason.
+
+    Args:
+        not_judged: The volume, the page and the reason, for each.
+
+    """
+    print(f"\n=== NOT JUDGED, so nothing above speaks for them: {len(not_judged)} page(s) ===")
+    by_reason: dict[str, list[str]] = defaultdict(list)
+    for volume, page, reason in not_judged:
+        by_reason[reason].append(f"{volume}/{page}")
+    for reason, pages in sorted(by_reason.items()):
+        more = (
+            f" ... and {len(pages) - MAX_PAGES_LISTED} more"
+            if len(pages) > MAX_PAGES_LISTED
+            else ""
+        )
+        print(f"  {reason}, {len(pages)}: {' '.join(pages[:MAX_PAGES_LISTED])}{more}")
+
+
 def write_csv(findings: list[Finding], dest: Path) -> None:
     """Write every finding to *dest* for turning into a review queue."""
     with dest.open("w", newline="", encoding="utf-8") as handle:
@@ -494,14 +558,17 @@ def main() -> None:
 
     findings: list[Finding] = []
     near_misses: list[NearMiss] = []
+    not_judged: list[tuple[int, str, str]] = []
     pages = 0
     suppressed = 0
     for title_str in titles:
-        found, close, checked, dropped = audit_title(comics_database, speech_groups, title_str)
-        findings += found
-        near_misses += close
-        pages += checked
-        suppressed += dropped
+        audit = audit_title(comics_database, speech_groups, title_str)
+        findings += audit.findings
+        near_misses += audit.near_misses
+        pages += len(audit.judged)
+        suppressed += audit.suppressed
+        volume = comics_database.get_fanta_volume_int(title_str)
+        not_judged += [(volume, page, why) for page, why in audit.not_judged.items()]
 
     ignores = load_ignores()
     kept = [f for f in findings if not ignored(ignores, f)]
@@ -514,6 +581,8 @@ def main() -> None:
         suppressed,
         (len(findings) - len(kept), len(near_misses) - len(kept_near)),
     )
+    if not_judged:
+        report_not_judged(sorted(not_judged))
     if csv_out:
         write_csv(kept, csv_out)
 
