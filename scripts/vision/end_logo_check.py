@@ -9,6 +9,8 @@ notices the logo in the last panel's corner -- and the missed-text audit cannot
 catch the miss, because the pass that missed the group also left it out of
 `visible_text`. Eleven Vol. 30 seed titles went out without it (2026-10-02).
 
+If the art has none, add the page to `no-end-logo.txt` and `volume_audit.py` stops asking.
+
 Advisory: many stories end with no logo at all (31 of the 42 seed titles checked
 that day), so a page without the group is a thing to LOOK at, not a defect.
 Prints `the End: present on <page>` or `the End: absent on <page>`.
@@ -19,6 +21,8 @@ import sys
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.speech_groupers import SpeechGroups
+
+from barks_ocr.utils.end_logo import is_end_logo
 
 
 def main() -> None:
@@ -35,11 +39,11 @@ def main() -> None:
             last_page, texts = page, []
         if page == last_page:
             groups = page_group.speech_page_json.get("groups", {}).values()
-            texts += [" ".join((g.get("ai_text") or "").split()).lower() for g in groups]
+            texts += [g.get("ai_text") or "" for g in groups]
     if not last_page:
         print("the End: no pages found")
         return
-    verdict = "present" if "the end" in texts else "absent"
+    verdict = "present" if any(is_end_logo(text) for text in texts) else "absent"
     print(f"the End: {verdict} on {last_page}")
 
 

@@ -1,0 +1,410 @@
+# Last pages of stories that have no `the End` drawn on them, one a line:
+#     <volume> <page>  # <story>
+#
+# `volume_audit.py` warns of a story whose last page has no `the End` group, unless the
+# page is here. Add a page only after looking at its art. A page record that lists no
+# such lettering is not enough: the pass that misses the logo leaves it out of the
+# record as well.
+#
+# The 400 pages below were looked at on 2026-12-30, as crops of the foot of the last
+# panel, with 24 pages that do have the logo mixed in as a test; all 24 were seen.
+1 073  # Donald Duck Finds Pirate Gold
+1 095  # The Rabbit's Foot
+1 105  # Lifeguard Daze
+1 115  # The Limber W. Guest Ranch
+1 125  # The Mighty Trapper
+1 232  # Donald Duck and the Mummy's Ring
+1 267  # Good Deeds
+2 030  # Frozen Gold
+2 040  # The Hard Loser
+2 116  # Kite Weather
+2 126  # Three Dirty Little Ducks
+2 136  # The Mad Chemist
+2 146  # Rival Boatmen
+2 156  # Camera Crazy
+2 166  # Farragut the Falcon
+2 176  # The Purloined Putty
+2 186  # High-wire Daredevils
+2 196  # Ten Cents' Worth of Trouble
+2 206  # Donald's Bay Lot
+2 216  # Thievery Afoot
+3 043  # The Tramp Steamer
+3 053  # The Long Race to Pumpkinburg
+3 063  # Webfooted Wrangler
+3 073  # The Icebox Robber
+3 083  # Pecking Order
+3 091  # Taming the Rapids
+3 099  # Days at the Lazy K
+3 109  # Eyes in the Dark
+3 117  # Thug Busters
+3 127  # The Great Ski Race
+3 137  # Ten-Dollar Dither
+3 145  # Donald Duck's Best Christmas
+3 155  # Donald Tames His Temper
+3 165  # Singapore Joe
+3 175  # Master Ice Fisher
+3 185  # Jet Rescue
+3 195  # Donald's Monster Kite
+3 208  # The Firebug
+3 219  # The Riddle of the Red Hat
+3 259  # Silent Night
+4 034  # Maharajah Donald
+4 044  # Seals Are So Smart!
+4 072  # The Terror of the River!!
+4 082  # Biceps Blues
+4 092  # The Smugsnorkle Squattie
+4 100  # Santa's Stormy Visit
+4 110  # Swimming Swindlers
+4 120  # Playin' Hookey
+4 130  # The Gold-Finder
+4 140  # Turkey Raffle
+4 150  # The Cantankerous Cat
+4 160  # Donald Duck's Atom Bomb
+4 170  # Going Buggy
+4 172  # The Peaceful Hills
+4 182  # Jam Robbers
+4 192  # Picnic Tricks
+4 227  # The Bill Collectors
+5 025  # Christmas on Bear Mountain
+5 037  # Donald's Posy Patch
+5 047  # Donald Mines His Own Business
+5 077  # Volcano Valley
+5 087  # Magical Misery
+5 097  # Vacation Misery
+5 133  # The Waltz King
+5 143  # The Masters of Melody
+5 179  # Fireman Donald
+5 189  # The Terrible Turkey
+5 197  # Three Good Little Ducks
+6 049  # Wintertime Wager
+6 059  # Watching the Watchman
+6 069  # Wired
+6 079  # Going Ape
+6 101  # Darkest Africa
+6 113  # Spoil the Rod
+6 123  # Rocket Race to the Moon
+6 133  # Donald of the Coast Guard
+6 143  # Gladstone Returns
+6 175  # Sheriff of Bullet Valley
+6 187  # Links Hijinks
+6 197  # Pearls of Wisdom
+6 207  # Foxy Relations
+7 045  # Lost in the Andes!
+7 065  # The Golden Christmas Tree
+7 087  # Race to the South Seas!
+7 119  # Voodoo Hoodoo
+7 128  # Toyland
+7 138  # The Crazy Quiz Show
+7 148  # Truant Officer Donald
+7 158  # Donald Duck's Worst Nightmare
+7 168  # Pizen Spring Dude Ranch
+7 178  # Rival Beachcombers
+7 188  # The Sunken Yacht
+7 198  # Managing the Echo System
+7 208  # Plenty of Pets
+8 030  # Trail of the Unicorn
+8 042  # Super Snooper
+8 052  # The Great Duckburg Frog-Jumping Contest
+8 076  # Letter to Santa
+8 088  # Dowsing Ducks
+8 098  # The Goldilocks Gambit
+8 106  # New Toys
+8 140  # Luck of the North
+8 152  # Donald's Love Letters
+8 162  # Rip Van Donald
+8 186  # Land of the Totem Poles
+8 196  # Serum to Codfish Cove
+9 027  # The Pixilated Parrot
+9 037  # Wild about Flowers
+9 061  # In Ancient Persia
+9 094  # Vacation Time
+9 109  # Donald's Grandma Duck
+9 117  # Camp Counselor
+9 145  # The Magic Hourglass
+9 173  # Big-Top Bedlam
+9 198  # You Can't Guess!
+10 015  # Terror of the Beagle Boys
+10 043  # Dangerous Disguise
+10 053  # Billions to Sneeze At
+10 063  # Operation St. Bernard
+10 091  # No Such Varmint
+10 101  # A Financial Fable
+10 111  # The April Foolers
+10 139  # In Old California!
+10 149  # Knightly Rivals
+10 159  # Pool Sharks
+10 169  # The Trouble With Dimes
+10 179  # Gladstone's Luck
+10 189  # Ten-Star Generals
+10 207  # The Truant Nephews
+11 037  # A Christmas for Shacktown
+11 047  # The Big Bin on Killmotor Hill
+11 057  # Gladstone's Usual Very Good Year
+11 067  # The Screaming Cowboy
+11 077  # Statuesque Spendthrifts
+11 087  # Rocket Wing Saves the Day
+11 097  # Gladstone's Terrible Secret
+11 107  # The Think Box Bollix
+11 141  # The Golden Helmet
+11 153  # Houseboat Holiday
+11 163  # Gemstone Hunters
+11 195  # The Gilded Man
+11 207  # Spending Money
+12 039  # Only a Poor Old Man
+12 075  # Back to the Klondike
+12 082  # Somethin' Fishy Here
+12 105  # The Horseradish Story
+12 117  # The Round Money Bin
+12 151  # The Menehune Mystery
+12 185  # The Secret of Atlantis
+12 209  # Tralla La
+12 221  # Outfoxed Fox
+13 037  # Trick or Treat
+13 046  # Hobblin' Goblins
+13 057  # The Hypno-Gun
+13 067  # Omelet
+13 077  # A Charitable Chore
+13 087  # Turkey with All the Schemings
+13 097  # Flip Decision
+13 107  # My Lucky Valentine
+13 117  # The Easter Election
+13 127  # The Talking Dog
+13 137  # Worm Weary
+13 147  # Much Ado about Quackly Hall
+13 157  # Some Heir Over the Rainbow
+13 167  # The Master Rainmaker
+13 177  # The Money Stairs
+13 187  # Bee Bumbles
+14 033  # The Seven Cities of Cibola
+14 037  # Million Dollar Pigeon
+14 067  # The Mysterious Stone Ray
+14 071  # A Campaign of Note
+14 095  # The Lemming with the Locket
+14 107  # The Tuckered Tiger
+14 133  # The Fabulous Philosopher's Stone
+14 143  # Heirloom Watch
+14 161  # The Great Steamboat Race
+14 179  # Riches, Riches, Everywhere!
+14 213  # The Golden Fleecing
+15 015  # The Ghost Sheriff of Last Gasp
+15 025  # Wispy Willie
+15 035  # The Hammy Camel
+15 045  # Fix-up Mix-up
+15 055  # Turkey Trot at One Whistle
+15 065  # Raffle Reversal
+15 075  # Flour Follies
+15 085  # The Price of Fame
+15 095  # Midgets Madness
+15 105  # Salmon Derby
+15 115  # Cheltenham's Choice
+15 125  # Travelling Truants
+15 135  # Rants About Ants
+15 145  # Too Safe Safe
+15 155  # Search for the Cuspidoria
+15 165  # New Year's Revolutions
+15 175  # Iceboat to Beaver Island
+15 185  # The Daffy Taffy Pull
+15 193  # Donald Duck Tells About Kites
+15 203  # A Descent Interval
+16 056  # Land Beneath the Ground!
+16 067  # Faulty Fortune
+16 089  # The Second-Richest Duck
+16 098  # Migrating Millions
+16 120  # Back to Long Ago!
+16 129  # The Colossalest Surprise Quiz Show
+16 156  # A Cold Bargain
+16 186  # Land of the Pygmy Indians
+16 207  # The Fantastic River Race
+16 235  # The Lost Crown of Genghis Khan!
+17 030  # Secret of Hondorica
+17 036  # Dogcatcher Duck
+17 048  # Donald's Raucous Role
+17 058  # Good Canoes and Bad Canoes
+17 068  # Trouble Indemnity
+17 078  # The Chickadee Challenge
+17 088  # The Unorthodox Ox
+17 098  # The Custard Gun
+17 108  # Three Un-Ducks
+17 118  # Secret Resolutions
+17 128  # The Ice Taxis
+17 138  # Searching for a Successor
+17 148  # The Olympic Hopeful
+17 158  # Gopher Goof-Ups
+17 168  # In the Swim
+17 178  # Camping Confusion
+18 017  # The Lost Peg Leg Mine
+18 027  # The Master
+18 037  # A Whale of a Story
+18 047  # Smoke Writer in the Sky
+18 057  # The Runaway Train
+18 067  # Statues of Limitations
+18 077  # Borderline Hero
+18 087  # Knight in Shining Armor
+18 097  # Fearsome Flowers
+18 107  # Donald's Pet Service
+18 117  # In Kakimaw Country
+18 127  # Losing Face
+18 137  # The Day Duckburg Got Dyed
+18 147  # Gyro's Imagination Invention
+18 157  # Red Apple Sap
+18 167  # Special Delivery
+18 177  # The Code of Duckburg
+19 024  # The Black Pearls of Tabu Yama
+19 050  # Forbidden Valley
+19 060  # Sagmore Springs Hotel
+19 070  # The Tenderfoot Trap
+19 080  # Rocket Race Around the World
+19 090  # Wishing Stone Island
+19 110  # The Titanic Ants!
+19 120  # The Persistent Postman
+19 130  # The Half-Baked Baker
+19 140  # Dodging Miss Daisy
+19 150  # The Milkman
+19 160  # Mocking Bird Ridge
+19 170  # Old Froggie Catapult
+19 176  # Water Ski Race
+20 035  # The Mines of King Solomon
+20 040  # September Scrimmage
+20 066  # City of Golden Roofs
+20 094  # The Money Well
+20 123  # The Golden River
+20 132  # Trapped Lightning
+20 136  # Inventor of Anything
+20 140  # The Cat Box
+20 148  # Grandma's Present
+20 152  # Forecasting Follies
+20 156  # Fishing Mystery
+20 162  # Picnic
+20 166  # The Sure-Fire Gold Finder
+20 170  # Gyro Builds a Better House
+20 174  # August Accident
+20 178  # Roscoe the Robot
+20 182  # Getting Thor
+20 186  # The Know-It-All Machine
+21 026  # Christmas in Duckburg
+21 036  # Dramatic Donald
+21 046  # Noble Porpoises
+21 056  # Tracking Sandy
+21 066  # The Littlest Chicken Thief
+21 076  # The Beachcombers' Picnic
+21 086  # The Master Mover
+21 096  # Rocket-Roasted Christmas Turkey
+21 106  # Spring Fever
+21 116  # The Lovelorn Fireman
+21 126  # The Floating Island
+21 136  # The Black Forest Rescue
+21 150  # Jungle Hi-Jinks
+21 158  # The Flying Farmhand
+21 165  # A Honey of a Hen
+21 172  # The Weather Watchers
+21 179  # The Sheepish Cowboys
+22 027  # The Twenty-four Carat Moon
+22 050  # The Strange Shipwrecks
+22 056  # The Fabulous Tycoon
+22 073  # The Forbidium Money Bin
+22 081  # The Magic Ink
+22 109  # Pyramid Scheme
+22 115  # Return to Pizen Bluff
+22 139  # The Money Champ
+22 140  # The Flying Dutchman
+22 145  # His Handy Andy
+22 165  # The Prize of Pizarro
+22 171  # Gyro Goes for a Dip
+22 175  # The House on Cyclone Hill
+22 179  # The Wishing Well
+22 183  # Krankenstein Gyro
+22 187  # The Firefly Tracker
+23 016  # Under the Polar Ice
+23 026  # The Watchful Parents
+23 036  # The Good Deeds
+23 046  # Black Wednesday
+23 056  # The Wax Museum
+23 064  # Mastering the Matterhorn
+23 069  # The Master Glasser
+23 080  # Knights of the Flying Sleds
+23 090  # Riding the Pony Express
+23 100  # Want to Buy an Island?
+23 116  # The Christmas Cha Cha
+23 122  # The Librarian
+23 127  # The Double Date
+23 134  # The TV Babysitter
+23 141  # The Beauty Queen
+23 149  # Donald's Party
+23 156  # Trail Tycoon
+23 162  # Touche Toupee
+23 168  # Free Ski Spree
+23 174  # The Snow Chaser
+24 026  # The Paul Bunyan Machine
+24 037  # Fun? What's That?
+24 042  # The Witching Stick
+24 061  # Island in the Sky
+24 069  # Hound of the Whiskervilles
+24 086  # Pipeline to Danger
+24 096  # Yoicks! The Fox!
+24 114  # All at Sea
+24 123  # Two-Way Luck
+24 129  # On the Dream Planet
+24 139  # The Gab-Muffer
+24 147  # The Stubborn Stork
+24 154  # The Lost Rabbit Foot
+24 161  # Milktime Melodies
+24 165  # The Inventors' Contest
+24 169  # Oodles of Oomph
+24 173  # War Paint
+24 177  # Fishy Warden
+24 185  # The Pied Piper of Duckburg
+25 015  # Balloonatics
+25 025  # Froggy Farmer
+25 035  # The Dog-sitter
+25 045  # Mystery of the Loch
+25 055  # The Village Blacksmith
+25 065  # The Fraidy Falcon
+25 075  # Rocks to Riches
+25 085  # Turkey Trouble
+25 095  # Missile Fizzle
+25 103  # The Whole Herd of Help
+25 109  # The Day the Farm Stood Still
+25 116  # The Training Farm Fuss
+25 123  # The Reversed Rescue
+25 171  # Bad Day for Troop 'A'
+25 176  # Life Savers
+26 025  # The Golden Nugget Boat
+26 044  # That's No Fable!
+26 052  # Clothes Make the Duck
+26 068  # Billions in the Hole
+26 078  # Bongo on the Congo
+26 088  # Chugwagon Derby
+26 102  # Mythtic Mystery
+26 106  # Gift Lion
+26 140  # Cave of the Winds
+26 148  # The Madball Pitcher
+26 155  # Mixed-Up Mixer
+26 163  # The Bear Tamer
+26 168  # That Small Feeling
+26 172  # You Can't Win
+26 176  # Wily Rival
+26 180  # Fast Away Castaway
+27 016  # Duck Luck
+27 026  # Sitting High
+27 035  # The Madcap Mariner
+27 046  # Terrible Tourist
+27 056  # Lost Frontier
+27 065  # Stranger Than Fiction
+27 076  # Boxed-In
+27 086  # Mr. Private Eye
+27 094  # A Sticky Situation
+27 100  # Ring Leader Roundup
+27 104  # Too Much Help
+27 112  # Ruling the Roost
+27 117  # Daringly Different
+28 123  # Monsterville
+28 128  # The Cube
+28 136  # Mighty but Miserable
+28 144  # Brain-Strain
+28 149  # Buffaloed by Buffaloes
+28 174  # Pied Piper of Duckburg
+29 017  # Northeaster on Cape Quack
+29 037  # Jet Witch
+29 047  # Boat Buster
+29 187  # The Day the Mountain Shook
+31 089  # Gold of the '49ers

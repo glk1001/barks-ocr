@@ -91,7 +91,8 @@ WARN
                        (``barks_ocr.utils.raw_text``). It does not need the capture to
                        have listed the lettering, which ``missed text`` does. Often a
                        plate or a sign cut short by its box.
-  end logo             a story whose last page has no ``the End`` group. One-pagers are
+  end logo             a story whose last page has no ``the End`` group, and is not in
+                       ``no-end-logo.txt``, the pages whose art has none. One-pagers are
                        skipped: a gag page rarely carries the logo, and 18 of Vol. 12's
                        27 hits were one-pagers.
   census               an off-roster speaker, or one written in a non-canonical form;
@@ -226,6 +227,7 @@ from barks_ocr.tools.panel_tags import (
 )
 from barks_ocr.tools.vision_corrections import _type_correction
 from barks_ocr.utils.box_padding import judge_padding, page_image_file
+from barks_ocr.utils.end_logo import is_end_logo, load_pages_without_end_logo
 from barks_ocr.utils.group_checks import (
     GLYPHS_OK_ISSUE,
     NOT_A_VOICE_ISSUE,
@@ -1106,16 +1108,14 @@ def check_missed(
 
 
 def check_end_logo(title: str, pages: list[Page]) -> list[Finding]:
-    """Return the title's last page when it carries no ``the End`` group."""
+    """Return the title's last page when it has no ``the End`` group and may need one."""
     if len(pages) < 2:  # noqa: PLR2004 -- a one-pager
         return []
     last = max(pages, key=lambda p: p.page)
-    texts = {
-        " ".join((g.get("ai_text") or "").split()).lower()
-        for e in last.engines
-        for g in last.groups(e).values()
-    }
-    if "the end" in texts:
+    if (last.volume, last.page) in load_pages_without_end_logo():
+        return []
+    texts = [g.get("ai_text") or "" for e in last.engines for g in last.groups(e).values()]
+    if any(is_end_logo(text) for text in texts):
         return []
     return [
         Finding(
