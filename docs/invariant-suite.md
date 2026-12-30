@@ -158,7 +158,9 @@ reaches no queue and is never reviewed.
 
 ### 7. A title vanishing from the scans — **BUILT** (2026-09-02)
 
-`scripts/vision/title_census.py`, baselined at **441 titles**. Records the title
+`scripts/vision/title_census.py`, baselined at **441 titles** then and at 467 since
+2026-12-30: a title added after the baseline can vanish without a word, so move it when
+the script says there are new ones. Records the title
 *names*, not just the count, because a count alone leaves you looping a suspect
 volume through `title_pages()` to find which one went; the names answer it
 directly. A drop exits non-zero, a rise is reported for a deliberate `--update`.
