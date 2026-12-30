@@ -45,7 +45,8 @@ A page is judged only when its capture has a `visible_text` list. An empty list 
 reading that found no lettering; no list at all says nothing. The report names the pages
 it could not judge, and `volume_audit.py` counts them under *pages not judged for*
 (791 on 2026-12-30: 781 captures with no list, and the ten pages of The Victory Garden,
-which have no capture).
+which have no capture). Lettering the capture missed as well is looked for in the raw OCR
+files, by the `raw text` row of `volume_audit.py`.
 
 Three things it has to get right, learned by getting them wrong first:
 

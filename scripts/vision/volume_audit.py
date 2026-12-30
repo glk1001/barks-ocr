@@ -27,7 +27,7 @@ nothing there, which reads the same as a clean page, so each such page is counte
 groups at all does: until 2026-12-30 that was a PASS. Exits 1 when any volume fails.
 
 SILENCING A WARN THAT IS RIGHT. Rare words go in ``rare-word-allow.txt``, and near
-misses in ``missed-text-ignore.txt``. A printed slip that is itself a word
+misses and raw text in ``missed-text-ignore.txt``. A printed slip that is itself a word
 (``WERE`` for ``WE'RE``) raises no warn at all, and is recorded in ``printed-slips.txt``
 so that it is neither corrected nor raised again. The glyph, self-named and voiced-sound
 checks have no word to list, so they are dismissed on the group instead, with the
@@ -87,6 +87,10 @@ WARN
                        written to the queue, for the reason ``outline cut`` is not.
   near-missed text     capture lettering a group nearly matches -- usually the capture
                        off by a letter, sometimes a truncated group.
+  raw text             text the raw OCR read inside a panel, where no group's box is
+                       (``barks_ocr.utils.raw_text``). It does not need the capture to
+                       have listed the lettering, which ``missed text`` does. Often a
+                       plate or a sign cut short by its box.
   end logo             a story whose last page has no ``the End`` group. One-pagers are
                        skipped: a gag page rarely carries the logo, and 18 of Vol. 12's
                        27 hits were one-pagers.
@@ -199,7 +203,7 @@ import numpy as np
 from barks_fantagraphics.barks_titles import STR_TITLE_TO_ENUM, Titles
 from barks_fantagraphics.comics_database import ComicsDatabase
 from barks_fantagraphics.comics_helpers import get_title_from_volume_page, get_titles
-from barks_fantagraphics.ocr_file_paths import OCR_PRELIM_DIR
+from barks_fantagraphics.ocr_file_paths import OCR_PRELIM_DIR, OCR_RAW_DIR
 from barks_fantagraphics.panel_boxes import TitlePanelBoxes
 from barks_fantagraphics.speech_groupers import OcrTypes, SpeechGroups, SpeechPageGroup
 from barks_fantagraphics.speech_markup import strip_markup
@@ -230,6 +234,7 @@ from barks_ocr.utils.group_checks import (
 )
 from barks_ocr.utils.outline_cuts import find_art_cuts, find_outline_cut
 from barks_ocr.utils.panel_tag_rows import describe_out_of_step, describe_unlabelled_outlines
+from barks_ocr.utils.raw_text import find_unboxed, load_raw_pieces
 from barks_ocr.utils.story_cast import REPRINTED_PAGES, all_character_tags, story_characters
 from barks_ocr.utils.text_correction import get_text_correction
 from barks_ocr.utils.vision_schema import (
@@ -265,6 +270,7 @@ CHECKS: tuple[tuple[str, str, str], ...] = (
     ("outline_cut", "outline cut", FAIL),
     ("art_cut", "art cut", WARN),
     ("near_missed", "near-missed text", WARN),
+    ("raw_text", "raw text", WARN),
     ("end_logo", "end logo", WARN),
     ("census", "census", WARN),
     ("untagged_cast", "untagged cast", WARN),
@@ -677,6 +683,44 @@ def check_voiced_sounds(
             if is_in_balloon(image, _rect(group["text_box"])):
                 detail = f"{_plain(group)[:30]!r} by {group[SPEAKER_KEY]} is in a balloon"
                 out.append(Finding("voiced_sound", page.volume, page.page, EASY, gid, detail))
+    return out, not_judged
+
+
+# ── Raw text ──────────────────────────────────────────────────────────────────
+
+
+def check_raw_text(
+    comics_database: ComicsDatabase, volume: int, pages: list[Page]
+) -> tuple[list[Finding], list[NotJudged]]:
+    """Return the pages with raw OCR text inside a panel and outside every group's box."""
+    out = []
+    not_judged = []
+    vol_dir = _volume_dir(volume)
+    if vol_dir is None:
+        return [], []
+    segments_dir = comics_database.get_fantagraphics_panel_segments_volume_dir(volume)
+    ignores = missed.load_ignores()
+    for page in pages:
+        segments_file = segments_dir / f"{page.page}.json"
+        pieces = load_raw_pieces(OCR_RAW_DIR / vol_dir.name, page.page)
+        if pieces is None or not segments_file.is_file():
+            why = "no raw OCR file" if pieces is None else "no panel segments file"
+            not_judged.append(NotJudged("raw_text", volume, page.page, why))
+            continue
+        boxes = [_rect(g["text_box"]) for g in page.groups(EASY).values() if g.get("text_box")]
+        unboxed = find_unboxed(pieces, boxes, json.loads(segments_file.read_text())["panels"])
+        if unboxed is None:
+            why = "the raw OCR is of another version of the page"
+            not_judged.append(NotJudged("raw_text", volume, page.page, why))
+            continue
+        texts = {
+            piece.text: f"{piece.text!r} at x{piece.x:.0f} y{piece.y:.0f}"
+            for piece in unboxed
+            if not missed.ignored(ignores, (page.title, volume, page.page, piece.text, ""))
+        }
+        if texts:
+            detail = "; ".join(texts.values())
+            out.append(Finding("raw_text", volume, page.page, None, page.first_group(), detail))
     return out, not_judged
 
 
@@ -1286,7 +1330,9 @@ def audit_volume(
     findings += check_outline_cuts(comics_database, volume, pages)
     findings += check_art_cuts(comics_database, volume)
     voiced, not_judged = check_voiced_sounds(comics_database, pages)
-    findings += voiced
+    raw, raw_not_judged = check_raw_text(comics_database, volume, pages)
+    findings += voiced + raw
+    not_judged += raw_not_judged
     not_judged += [
         NotJudged("missed", volume, page.page, "a page of no title")
         for page in pages
