@@ -8,7 +8,8 @@
 Items 4, 5 and 6 of `docs/invariant-suite.md`. All three **report and exit 0 by
 default**, because each has a standing backlog that predates the check and a
 gate switched on at birth would block the next commit rather than the next
-mistake. `--fail-on-findings` is there for once a backlog is cleared.
+mistake. `--fail-on-findings` is there for once a backlog is cleared; it also fails
+when a title could not be checked, or no page was.
 
 Every count below was measured on 2026-09-02 over the 10,716 tracked groups
 files, and the measuring is most of what this file is worth: the first cut of
@@ -73,6 +74,22 @@ MAX_LISTED = 25
 def normalise_other(speaker: str) -> str:
     """Reduce an `other:` speaker to a form that ignores case and a leading article."""
     return ARTICLE_RE.sub("", speaker[len(OTHER_PREFIX) :].lower().strip())
+
+
+def find_drift(others: Counter[str]) -> dict[str, list[str]]:
+    """Return the `other:` speakers that differ only by case or an article.
+
+    Args:
+        others: How many groups each `other:` speaker has.
+
+    Returns:
+        The spellings of each such speaker, sorted, by the form they share.
+
+    """
+    buckets: dict[str, list[str]] = defaultdict(list)
+    for speaker in others:
+        buckets[normalise_other(speaker)].append(speaker)
+    return {k: sorted(v) for k, v in buckets.items() if len(v) >= PAIR}
 
 
 def _bbox(text_box: Any) -> tuple[float, float, float, float]:  # noqa: ANN401 -- raw JSON.
@@ -159,7 +176,8 @@ def main() -> None:  # noqa: C901 -- three independent reports, printed in order
                 snippet = text[:40].replace("\n", "\\n")
                 residue.append(f"{title_str} {page} {engine} g{gid}  {snippet!r}")
 
-    _report_drift(others)
+    drift = find_drift(others)
+    _report_drift(drift, others)
     _report_evidence(no_evidence)
     _report_residue(residue)
 
@@ -169,17 +187,12 @@ def main() -> None:  # noqa: C901 -- three independent reports, printed in order
             print(f"     {line}")
 
     print(f"\nSwept {pages} page(s) across {len(titles)} title(s).")
-    if strict and (others or no_evidence or residue):
+    if strict and (drift or no_evidence or residue or skipped or not pages):
         raise SystemExit(1)
 
 
-def _report_drift(others: Counter[str]) -> None:
+def _report_drift(drift: dict[str, list[str]], others: Counter[str]) -> None:
     """Print `other:` speakers that collapse onto one another."""
-    buckets: dict[str, list[str]] = defaultdict(list)
-    for speaker in others:
-        buckets[normalise_other(speaker)].append(speaker)
-    drift = {k: sorted(v) for k, v in buckets.items() if len(v) >= PAIR}
-
     print(f"=== other: speakers that differ only by case or an article: {len(drift)} ===")
     for _, names in sorted(drift.items())[:MAX_LISTED]:
         counts = ", ".join(f"{n} ({others[n]})" for n in names)
@@ -207,8 +220,8 @@ def _report_residue(residue: list[str]) -> None:
     if len(residue) > MAX_LISTED:
         print(f"     ... and {len(residue) - MAX_LISTED} more")
     if residue:
-        print("  Duplicate ai_text AND an identical vision_note. A heuristic:")
-        print("  the same word lettered twice under one note is not a fault.")
+        print("  A hand-added group whose ai_text another group on the page has too.")
+        print("  A heuristic: a word the art letters twice is not a fault.")
 
 
 if __name__ == "__main__":

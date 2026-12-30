@@ -141,3 +141,5 @@ torch = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The vision scripts are run by path and import one another by bare name.
+pythonpath = ["scripts/vision"]

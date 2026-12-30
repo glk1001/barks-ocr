@@ -25,6 +25,7 @@ bunx
 bijective
 capscan
 capsum
+capsys
 capwide
 chkg
 chkr
