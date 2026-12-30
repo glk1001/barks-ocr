@@ -107,3 +107,6 @@ One line per group: a group with two issues has both in the note.
 **Final report.** The files and groups read, saying plainly if any could not be read in full;
 findings by kind and grade, and by story; the five you are surest of; and any pattern that
 repeats across the volume and that a script could find instead of a reader.
+
+**Afterwards**, once the reviewer has worked the queue and the volume is committed, record the
+read: `scripts/vision/speech_grid.py VOLUME --record script`.

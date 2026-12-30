@@ -2378,6 +2378,20 @@ group, tiles the ones that disagree with their tags onto contact sheets, then tu
 found on them into an editor queue. Like the balloon feet it ranks and does not decide.
 `allbold.py` is the same measure for a title that has no emphasis stored yet.
 
+### Which volumes have had which reading
+
+`scripts/vision/speech_grid.py` shows every volume against every check, half a minute for all 31.
+The checks of `volume_audit.py` are run again each time. The slow readings cannot be, so they are
+recorded in `scripts/vision/speech-reads.txt`. When one is finished and its changes are committed,
+add it:
+
+```
+uv run --offline python scripts/vision/speech_grid.py 14 --record bold --note 2027-01-02
+```
+
+`script`, `bold`, `foot` (`bubble_trails.py`) and `art` are the readings. A page is due again when
+what that reading looked at has changed since, and `--due bold` lists the pages.
+
 ### A panel-segmentation defect, found by the size assertion
 
 `047`'s panel 1 crop is 1872x1345 and 854KB — the largest in the title — and the

@@ -1,0 +1,101 @@
+# Readings of the speech that no program can repeat, one a line, the latest last:
+#     <reading> <volume> <pages, or all> <commit>  # <date, or who read it>
+#
+# The commit is one of the speech repo, and has the pages as that reading left them.
+# `scripts/vision/speech_grid.py` shows which have changed since, says what each reading
+# is, and adds a line here with `--record`. Do not record one that was not finished.
+#
+# Those up to 2026-12-30 were taken from the commit messages, the session notes and logs.
+
+# The text-only read (docs/script-read-brief.md), its queue worked by the reviewer.
+script 1 all 980c04bcc  # 2026-12-16
+script 2 all 43aabbd15  # 2026-12-16
+script 3 all d11ad7a64  # 2026-12-15
+script 4 all 9ff881144  # 2026-12-16
+script 5 all 03f18243e  # 2026-12-17
+script 6 all d70e039e4  # 2026-12-17
+script 7 all fa16be526  # 2026-12-19
+script 8 all 14b40ffef  # 2026-12-15
+script 9 all f40f67484  # 2026-12-23
+script 10 all caaaa8bd4  # 2026-12-23
+script 11 all af7269cb2  # 2026-12-15
+script 12 all b722aaa1f  # 2026-12-23
+script 13 all 5e6b197ff  # 2026-12-24
+script 14 all 6e7b62942  # 2026-12-15
+script 15 all 616676919  # 2026-12-24
+script 16 all 033194846  # 2026-12-24
+script 17 all 4976bd971  # 2026-12-15
+script 18 all 8c2dc0370  # 2026-12-24
+script 19 all f07ad6270  # 2026-12-28
+script 20 all d5595cfdc  # 2026-12-15
+script 21 all 6abf3556f  # 2026-12-28
+script 22 all 0b53a4b51  # 2026-12-28
+script 23 all a7f7dbe74  # 2026-12-28
+script 24 all 858be5f47  # 2026-12-29
+script 25 all 26b5fa907  # 2026-12-29
+script 26 all bd4c99376  # 2026-12-29
+script 27 all bde9420e1  # 2026-12-29
+script 28 all d3ded025c  # 2026-12-29
+script 29 all 140cd8a3f  # 2026-12-29
+script 30 all b9ead26f2  # 2026-12-29
+script 31 all ee4bd7a52  # 2026-12-29
+
+# `bold_check.py`, every sheet looked at. 14 to 20 were not done yet on 2026-12-30.
+bold 1 all 369688904  # 2026-12-29
+bold 2 all 14b5f5aa7  # 2026-12-29
+bold 3 all 91bfe39d8  # 2026-12-29
+bold 4 all 64b69abff  # 2026-12-29
+bold 5 all 8ce17efc4  # 2026-12-29
+bold 6 all f0f399248  # 2026-12-29
+bold 7 all 1b34e510f  # 2026-12-29
+bold 8 all d3ecdc28f  # 2026-12-29
+bold 9 all 8e34aa73b  # 2026-12-30
+bold 10 all 7c23667e7  # 2026-12-30
+bold 11 all b1685d01d  # 2026-12-30
+bold 12 all 865604ec7  # 2026-12-30
+bold 13 all e914efab0  # 2026-12-30
+bold 21 all d02e0c674  # 2026-12-29
+bold 22 all ebbaf0374  # 2026-12-29
+bold 23 all aaed9ce49  # 2026-12-29
+bold 24 all e2cd6f577  # 2026-12-29
+bold 25 all 26b5fa907  # 2026-12-29
+bold 26 all bd4c99376  # 2026-12-29
+bold 27 all bde9420e1  # 2026-12-29
+bold 28 all d3ded025c  # 2026-12-29
+bold 29 all 140cd8a3f  # 2026-12-29
+bold 30 all b9ead26f2  # 2026-12-29
+bold 31 all ee4bd7a52  # 2026-12-29
+
+# `bubble_trails.py`, every sheet looked at. Vol. 31 had nothing to change, so its commit is
+# the last one before the sheets were made.
+foot 1 all 34b378123  # 2026-12-24
+foot 2 all 7d87ba74a  # 2026-12-24
+foot 3 all b1baa35bc  # 2026-12-24
+foot 4 all 03d4dcb35  # 2026-12-24
+foot 5 all 20cee9658  # 2026-12-24
+foot 6 all 06d796761  # 2026-12-24
+foot 7 all 772b511a4  # 2026-12-24
+foot 8 all ba2be39d9  # 2026-12-24
+foot 9 all f56e57fc7  # 2026-12-24
+foot 10 all 899884afb  # 2026-12-24
+foot 11 all c8717f048  # 2026-12-24
+foot 12 all a0dc79b69  # 2026-12-25
+foot 13 all 8083cdf1f  # 2026-12-25
+foot 14 all 13955752a  # 2026-12-25
+foot 15 all 636c21b14  # 2026-12-24
+foot 16 all d719b2dfd  # 2026-12-24
+foot 17 all 5bd666304  # 2026-12-24
+foot 18 all 809f88aad  # 2026-12-24
+foot 19 all 3f946e1a2  # 2026-12-25
+foot 20 all 3640d31d2  # 2026-12-25
+foot 21 all b4676b15a  # 2026-12-25
+foot 22 all c8a8a7712  # 2026-12-25
+foot 23 all 546664e38  # 2026-12-25
+foot 24 all 0062639fa  # 2026-12-25
+foot 25 all 1c3e19c49  # 2026-12-25
+foot 26 all ec2d65002  # 2026-12-25
+foot 27 all 104631daf  # 2026-12-25
+foot 28 all d3b151e10  # 2026-12-25
+foot 29 all cb0ffe7fc  # 2026-12-25
+foot 30 all d663bb48d  # 2026-12-25
+foot 31 all 92daf3ad8  # 2026-12-24
