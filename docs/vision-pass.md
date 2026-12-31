@@ -546,6 +546,9 @@ flag that should not have been raised:
   are Woodchucks and are still written as themselves. The `hidden cast` row
   lists `other:a Junior Woodchuck` in a tagged story, and `untagged cast`
   lists it in a story that lacks the tag.
+  The Harpies of *The Golden Fleecing* are a troop with no tag of its own: a
+  story tagged with any of the five sisters has `The Harpies` in its cast
+  (`Troop.named`), for one who cannot be told from the others.
 - **Narration and the narrator go together**, both ways. The audit gates it,
   so the reader need not look for it.
 

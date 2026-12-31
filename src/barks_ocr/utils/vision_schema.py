@@ -88,18 +88,22 @@ SPEAKER_NOTES: dict[str, str] = {
 # break it.
 BEAGLE_BOYS = "The Beagle Boys"
 JUNIOR_WOODCHUCKS = "Junior Woodchucks"
+HARPIES = "The Harpies"
 
 
 @dataclass(frozen=True)
 class Troop:
-    """A story-cast tag that covers one unnamed member as well as the whole troop.
+    """A story-cast name that covers one unnamed member as well as the whole troop.
 
     Attributes:
-        name: The tag, which is the speaker value for the troop and for one member.
+        name: The speaker value for the troop and for one member. It is the troop's tag,
+            except where ``named`` is given.
         members: What one unnamed member gets called behind the prefix, singular
             and without an article. A plural or an article makes no difference.
         one: The member, as the roster's rule names him.
-        kept: Who keeps the prefix, as the roster's rule lists them.
+        kept: Who is not written so, as the roster's rule lists them.
+        named: For a troop with no tag of its own, the tags of its members: a story
+            with one of them has the troop in its cast.
 
     """
 
@@ -107,6 +111,7 @@ class Troop:
     members: tuple[str, ...]
     one: str
     kept: str
+    named: tuple[str, ...] = ()
 
 
 TROOPS: tuple[Troop, ...] = (
@@ -127,6 +132,17 @@ TROOPS: tuple[Troop, ...] = (
         "UNNAMED WOODCHUCK",
         "a Woodchuck with a rank or a role keeps\n"
         f"    `{OTHER_PREFIX}` (the chief, the commander, the bugler); the nephews stay themselves",
+    ),
+    # Ruled 2026-12-31, for *The Golden Fleecing*. Its five sisters each have a tag, but
+    # most of what they say is said in silhouette, in flight or in a disguise that tells
+    # nobody which is which: 42 groups were `other:a harpie`.
+    Troop(
+        HARPIES,
+        ("Harpie", "Harpy"),
+        "HARPIE",
+        "a sister who names herself, is named, or can be told\n"
+        "    by her dress is written by her own name (Harpie Agnes)",
+        named=("Harpie Agnes", "Harpie Bessie", "Harpie Fay", "Harpie Ila", "Harpie Inez"),
     ),
 )
 

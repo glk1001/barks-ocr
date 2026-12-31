@@ -29,7 +29,7 @@ from barks_fantagraphics.barks_tags import (
 )
 from barks_fantagraphics.barks_titles import Titles
 
-from barks_ocr.utils.vision_schema import DB_CHARACTER_ALIASES, ROSTER
+from barks_ocr.utils.vision_schema import DB_CHARACTER_ALIASES, ROSTER, TROOPS
 
 # The tag groups that name people. `PIG_VILLAINS` belongs here as much as the
 # other three -- Soapy Slick and Porkman de Lardo are characters, and leaving
@@ -107,7 +107,8 @@ def story_characters(title: Titles) -> list[str]:
     Roster names are excluded: they are always available, so repeating them
     would only pad the list the vision pass has to read. A story that owns a
     scan page reprinting another story (``REPRINTED_PAGES``) has that story's
-    characters too.
+    characters too. A troop whose members are tagged one by one is there as
+    well, for a member who cannot be told from the others (``Troop.named``).
 
     Args:
         title: The story to look up.
@@ -123,7 +124,8 @@ def story_characters(title: Titles) -> list[str]:
         for tag in _character_tags()
         if titles.intersection(BARKS_TAGGED_TITLES.get(tag, []))
     }
-    return sorted(tagged - ROSTER)
+    troops = {troop.name for troop in TROOPS if tagged.intersection(troop.named)}
+    return sorted((tagged | troops) - ROSTER)
 
 
 def story_things(title: Titles) -> list[str]:

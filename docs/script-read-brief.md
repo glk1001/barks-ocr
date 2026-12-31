@@ -49,8 +49,9 @@ verbatim copyrighted dialogue: copy it nowhere but in short quotes inside a find
   title, or a noise with no maker. `unknown` means the art does not say.
 - A story's tagged cast is written plainly too, in that story only. Everyone else is
   `other:<description>`. So a plain name on the tagged-cast line is correct.
-- A troop's plain name (The Beagle Boys, Junior Woodchucks) is the troop speaking together,
-  or any one unnamed member. A member with a name, a rank or a role keeps `other:`.
+- A troop's plain name (The Beagle Boys, Junior Woodchucks, The Harpies) is the troop speaking
+  together, or any one unnamed member. A member with a name, a rank or a role keeps `other:`;
+  the five Harpie sisters have tags, so theirs are written plainly.
 
 **What to flag**: only what a person could settle against the art in ten seconds.
 
