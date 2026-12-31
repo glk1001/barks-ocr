@@ -693,11 +693,11 @@ highlight is harmless; a mangled tag is not.
 
 ### Migration
 
-`barks-ocr-migrate-emphasis` (dry run by default, backs up every file it writes)
-folded 17 span sets into markup and escaped 90 groups — 107 groups across 86 of
-11,120 files. Every conversion was verified to strip back to the original text
-before anything was written. Doing it at 25 spans was cheap; at corpus scale it
-would not have been.
+A one-off script, since deleted, folded 17 span sets into markup and escaped 90
+groups — 107 groups across 86 of 11,120 files. It backed up every file it wrote,
+and every conversion was verified to strip back to the original text before
+anything was written. Doing it at 25 spans was cheap; at corpus scale it would
+not have been.
 
 ## Reviewing the speaker calls in the editor
 
