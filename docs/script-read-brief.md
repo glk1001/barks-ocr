@@ -33,7 +33,8 @@ PAGE pPANEL gGROUP | SPEAKER [TYPE] | TEXT
 with ` / ` for a line break inside the balloon. Read every file in full: every line, no
 sampling, no searching instead of reading. A file too long for one read is read in parts.
 Read `scripts/vision/printed-slips.txt` and the printed-misspellings section of
-`scripts/vision/rare-word-allow.txt` too: nothing in them is to be flagged again.
+`scripts/vision/rare-word-allow.txt` too, and the volume's lines in
+`scripts/vision/near-typos-ok.txt`: nothing in them is to be flagged again.
 
 **Limits.** Open no images. Read nothing else, and write only the one output file. This is
 verbatim copyrighted dialogue: copy it nowhere but in short quotes inside a finding.

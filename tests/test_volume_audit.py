@@ -71,3 +71,46 @@ class TestReport:
         print_report([_audit()], 10, padding=False)
 
         assert "not judged" not in capsys.readouterr().out
+
+
+class TestNearTyposOk:
+    PLACE = (1, "049", "CUT [IM] TO")
+
+    @staticmethod
+    def _check(text: str, ok: set, page: str = "049") -> list[str]:
+        with (
+            patch.object(volume_audit, "OCR_PRELIM_DIR", Path("no-such-folder")),
+            patch.object(volume_audit, "load_near_typos_ok", return_value=ok),
+        ):
+            rare = volume_audit.RareWords()
+        a_page = MagicMock(volume=1, page=page, engines=["easyocr"])
+        a_page.groups.return_value = {"1": {"type": "dialogue", "ai_text": text}}
+        with (
+            patch.object(rare, "rare_unknown", lambda word: word in ("IM", "TOF")),
+            patch.object(rare, "known", return_value=False),
+            patch.object(rare, "typo_for", return_value="X"),
+        ):
+            return [finding.detail for finding in rare.check(a_page)]
+
+    def test_the_finding_shows_the_line_to_add(self) -> None:
+        assert self._check("CUT 'IM TO PIECES!", set()) == ["IM -> X? in CUT [IM] TO"]
+        assert self._check("'IM!", set()) == ["IM -> X? in [IM]"]
+
+    def test_a_word_is_accepted_only_between_its_neighbours(self) -> None:
+        ok = {self.PLACE}
+        assert self._check("[b]CUT[/b] 'IM\nTO PIECES!", ok) == []
+        assert self._check("IM HERE!", ok)
+        assert self._check("CUT 'IM TO TOF", ok) == ["TOF -> X? in TO [TOF]"]
+        assert self._check("CUT 'IM TO PIECES!", ok, page="050")
+
+    def test_the_list_is_read(self, tmp_path: Path) -> None:
+        path = tmp_path / "ok.txt"
+        path.write_text("# header\n\n1 049 CUT [IM] TO  # note\n7 030 [FFT]\n")
+        assert volume_audit.load_near_typos_ok(path) == {self.PLACE, (7, "030", "[FFT]")}
+
+    @pytest.mark.parametrize("line", ["1 049 CUT IM TO", "1 CUT", "IM 049 CUT [IM]", "1"])
+    def test_a_line_it_cannot_read_stops_it(self, tmp_path: Path, line: str) -> None:
+        path = tmp_path / "ok.txt"
+        path.write_text(line)
+        with pytest.raises(ValueError, match="ok"):
+            volume_audit.load_near_typos_ok(path)

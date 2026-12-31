@@ -26,8 +26,9 @@ nothing there, which reads the same as a clean page, so each such page is counte
 ``not judged`` and listed with its reason. It does not fail the volume. A volume with no
 groups at all does: until 2026-12-30 that was a PASS. Exits 1 when any volume fails.
 
-SILENCING A WARN THAT IS RIGHT. Rare words go in ``rare-word-allow.txt``, and near
-misses and raw text in ``missed-text-ignore.txt``. A printed slip that is itself a word
+SILENCING A WARN THAT IS RIGHT. A near typo goes in ``near-typos-ok.txt``, which accepts
+the word in that one place, a broken word in ``rare-word-allow.txt``, and near misses and
+raw text in ``missed-text-ignore.txt``. A printed slip that is itself a word
 (``WERE`` for ``WE'RE``) raises no warn at all, and is recorded in ``printed-slips.txt``
 so that it is neither corrected nor raised again. The glyph, self-named and voiced-sound
 checks have no word to list, so they are dismissed on the group instead, with the
@@ -134,7 +135,11 @@ WARN
                        hyphenated goes in ``rare-word-allow.txt`` as ``OUT-WORN``.
   near typo            a rare word one edit from a common word the corpus uses
                        elsewhere -- ``HORNING`` for MORNING, but also faithful dialect,
-                       ``HISSELF``. Add the faithful ones to ``rare-word-allow.txt``.
+                       ``HISSELF``. Look at the art, and copy a faithful one to
+                       ``near-typos-ok.txt`` as it is shown here, ``CUT [IM] TO`` after its
+                       volume and page. It is accepted there and nowhere else, since
+                       allowing ``'IM`` everywhere would hide an ``I'M`` read without its
+                       apostrophe.
   glyphs               a digit inside a word, lowercase in all-capitals lettering, a
                        ``|``, unbalanced brackets, a doubled small word (``THE THE``).
                        Mark OK as ``glyphs-are-right`` when it is what is printed.
@@ -175,7 +180,8 @@ a word is rare only if Barks rarely uses it. Dictionary: enchant ``en_US`` and
 ``scripts/vision/rare-word-allow.txt``. Sound effects, signs and titles are skipped,
 and so are dialect ``-IN'`` endings whose ``-ING`` form is a word and runs of three
 repeated letters (a growl). Measured 2026-10-12 over the corpus: 92 split-word
-candidates and 457 near typos, mixed real misreads and faithful dialect.
+candidates and 457 near typos, mixed real misreads and faithful dialect. All 435 left on 2026-12-30
+were compared with the art: one was a misread.
 
 THE LINE-HYPHEN CHECK uses the same counts but reads every type of group, since a sign
 breaks a word as a balloon does. It reports a break only when the joined word (or its
@@ -256,6 +262,7 @@ from barks_ocr.utils.voiced_sounds import find_cry, is_in_balloon, is_instrument
 GROUPS_SUFFIX = "-gemini-prelim-groups.json"
 EASY = OcrTypes.EASYOCR.value  # the one engine whose prelim files are still edited
 ALLOW_FILE = Path(__file__).with_name("rare-word-allow.txt")
+NEAR_TYPOS_OK_FILE = Path(__file__).with_name("near-typos-ok.txt")
 SLIPS_FILE = Path(__file__).with_name("printed-slips.txt")
 BARKS_WORDS = Path(__file__).parents[2] / "src/barks_ocr/resources/batch-ocr-barks-words.txt"
 
@@ -898,6 +905,32 @@ def check_art_cuts(comics_database: ComicsDatabase, volume: int) -> list[Finding
 # ── Rare words ────────────────────────────────────────────────────────────────
 
 
+def load_near_typos_ok(path: Path = NEAR_TYPOS_OK_FILE) -> set[tuple[int, str, str]]:
+    """Return the near typos that are right as printed, each in its one place.
+
+    Args:
+        path: The list, one ``<volume> <page> <before> [<word>] <after>`` a line, with ``#``
+            starting a comment.
+
+    Returns:
+        The places, as (volume, page, the word in brackets between its neighbours).
+
+    Raises:
+        ValueError: If a line has no page, or no word in brackets.
+
+    """
+    places = set()
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not (entry := line.partition("#")[0].split()):
+            continue
+        volume, page, words = entry[0], "".join(entry[1:2]), entry[2:]
+        if not volume.isdigit() or sum(w[0] + w[-1] == "[]" for w in words) != 1:
+            msg = f"{path.name}:{number}: not '<volume> <page> <before> [<word>] <after>': {line}"
+            raise ValueError(msg)
+        places.add((int(volume), page, " ".join(words)))
+    return places
+
+
 class RareWords:
     """The corpus's word counts and dictionary, for the split-word and near-typo checks."""
 
@@ -905,6 +938,7 @@ class RareWords:
         self._us = enchant.DictWithPWL("en_US", str(BARKS_WORDS))
         self._gb = enchant.Dict("en_GB")
         self._allow = self._load_allow()
+        self._near_typos_ok = load_near_typos_ok()
         self._english = SpellChecker(distance=1)
         self.counts: Counter[str] = Counter()
         self.hyphenated: Counter[str] = Counter()  # "WEB-FOOTED", written inside one line
@@ -1009,6 +1043,14 @@ class RareWords:
             return None
         return best.upper() if self.counts[best.upper()] >= TYPO_MIN_CORPUS_COUNT else None
 
+    def _near_typo(self, page: Page, word: str, before: str, after: str) -> str | None:
+        # What to say of the word, unless it is right as printed in this place.
+        place = f"{before} [{word}] {after}".strip()
+        if (page.volume, page.page, place) in self._near_typos_ok:
+            return None
+        typo = self.typo_for(word)
+        return f"{word} -> {typo}? in {place}" if typo else None
+
     def check(self, page: Page) -> list[Finding]:
         """Return the page's split-word and near-typo findings."""
         out = []
@@ -1039,17 +1081,8 @@ class RareWords:
                                 continue  # a hyphenated spelling, not a broken word
                             why += f" (hyphenated here, joined x{count} elsewhere)"
                         out.append(Finding("split_word", page.volume, page.page, engine, gid, why))
-                    elif (typo := self.typo_for(word)) is not None:
-                        out.append(
-                            Finding(
-                                "near_typo",
-                                page.volume,
-                                page.page,
-                                engine,
-                                gid,
-                                f"{word} -> {typo}?",
-                            )
-                        )
+                    elif why := self._near_typo(page, word, before, after):
+                        out.append(Finding("near_typo", page.volume, page.page, engine, gid, why))
         return out
 
 
