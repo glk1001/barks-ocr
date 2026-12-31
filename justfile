@@ -48,6 +48,11 @@ create-index *extras:
 find-words words *extras:
     {{uv_run}} "barks-ocr-whoosh-find" --words "{{words}}" {{extras}}
 
+# Search, count, correct or read the speech: just speech find "square eggs"
+[group('OCR'), positional-arguments]
+speech *args:
+    {{uv_run}} barks-speech "$@"
+
 # Open Vol/Page OCR files in editor
 [group('OCR')]
 open-prelim volume page:

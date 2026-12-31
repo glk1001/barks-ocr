@@ -20,6 +20,7 @@ Read-only with respect to the corpus.
 """
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated
@@ -240,7 +241,14 @@ def _format_reader(title_str: str, volume: int, _engine: OcrTypes, lines: list[L
     return "\n".join(out) + "\n"
 
 
-def _slug(title_str: str) -> str:
+RENDERERS: dict[str, Callable[[str, int, OcrTypes, list[Line]], str]] = {
+    TEXT_FORMAT: _format_text,
+    JSON_FORMAT: _format_json,
+    READER_FORMAT: _format_reader,
+}
+
+
+def get_file_stem(title_str: str) -> str:
     """Return a filename-safe form of a story title."""
     keep = [c.lower() if c.isalnum() else "-" for c in title_str]
     return "-".join(filter(None, "".join(keep).split("-")))
@@ -265,12 +273,7 @@ def _export(  # noqa: PLR0913
     out_format: str,
 ) -> Totals:
     """Render every selected title, to files or to stdout. Returns the tallies."""
-    renderers = {
-        TEXT_FORMAT: _format_text,
-        JSON_FORMAT: _format_json,
-        READER_FORMAT: _format_reader,
-    }
-    render = renderers[out_format]
+    render = RENDERERS[out_format]
     suffix = FORMAT_SUFFIXES[out_format]
     totals = Totals()
 
@@ -289,7 +292,7 @@ def _export(  # noqa: PLR0913
         volume = comics_database.get_fanta_volume_int(title_str)
         rendered = render(title_str, volume, engine, lines)
         if out_dir:
-            (out_dir / (_slug(title_str) + suffix)).write_text(rendered)
+            (out_dir / (get_file_stem(title_str) + suffix)).write_text(rendered)
         else:
             print(rendered)
 
