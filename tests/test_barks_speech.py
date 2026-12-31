@@ -50,7 +50,15 @@ CROWD = replace(
     text="SQUARE\nPOSIES!",
     group_id="2",
 )
-SOUND = replace(CROWD, panel=4, type="sound_effect", speaker="none", text="BANG!", group_id="3")
+SOUND = replace(
+    CROWD,
+    panel=4,
+    type="sound_effect",
+    speaker="none",
+    confidence="low",
+    text="BANG!",
+    group_id="3",
+)
 BALLOONS = [CROWD, SOUND, DONALD, NEPHEW]
 
 
@@ -94,6 +102,7 @@ class TestSearch:
         assert _search(Search(years=frozenset({1948}))) == [DONALD, NEPHEW]
         assert _search(Search(volumes=frozenset({5}), titles=frozenset({ANDES}))) == []
         assert _search(Search(unreviewed=True)) == [CROWD, SOUND]
+        assert _search(Search(confidences=frozenset({"low", "medium"}))) == [SOUND]
         # Nobody made the sound, so there is nothing missing.
         assert _search(Search(missing_evidence=True)) == [CROWD]
 
@@ -143,7 +152,28 @@ class TestFind:
         file = tmp_path / "queue.txt"
         file.write_text("half worked")
         assert _run("find", "square", "--queue", str(file)).exit_code != 0
+        # Nor is it left to be taken for the queue of a search that found nothing.
+        nothing = _run("find", "goose", "--queue", str(file))
+        assert "is there already" in " ".join(nothing.output.split())
         assert file.read_text() == "half worked"
+
+    @pytest.mark.parametrize(
+        ("args", "kind"),
+        [
+            (["--unreviewed"], "vision-speaker"),
+            (["--confidence", "low,medium"], "vision-speaker"),
+            (["--missing-evidence"], "vision-speaker"),
+            (["--missing-evidence", "--queue-kind", "found"], "found"),
+            (["--type", "dialogue"], "found"),
+        ],
+    )
+    def test_a_queue_of_doubtful_speakers_says_so(
+        self, args: list[str], kind: str, tmp_path: Path
+    ) -> None:
+        # The editor has a "Confirm Speaker" button for these alone.
+        file = tmp_path / "queue.txt"
+        assert _run("find", *args, "--queue", str(file)).exit_code == 0
+        assert {entry.issue_type for entry in load_queue_file(file)} == {kind}
 
     def test_nothing_found_is_a_failure_and_names_who_is_near(self) -> None:
         result = _run("find", "--speaker", "crowd")
@@ -156,6 +186,7 @@ class TestFind:
             (["--title", "Lost in Andes!"], ANDES),
             (["--type", "shout"], "no type shout"),
             (["--year", "fifties"], "fifties"),
+            (["--confidence", "sure"], "high, medium, low"),
             (["(", "--regex"], "not a regular expression"),
         ],
     )
@@ -194,6 +225,17 @@ class TestScript:
         story = json.loads(file.read_text())
         assert (story["title"], story["volume"]) == (ANDES, 7)
         assert [line["group_id"] for line in story["lines"]] == ["5", "8"]
+
+    def test_to_read(self) -> None:
+        out = _run("script", "--title", ANDES).output
+        assert "Fantagraphics volume 7 - easyocr - 1 page(s), 2 line(s)" in out
+        assert "    Donald  THAT DUCK HAS\n            SQUARE EGGS!\n    Huey    WHAT DUCKS?" in out
+        assert "BANG! [sound_effect]" in _run("script", "--title", POSIES).output
+
+    def test_for_a_second_reader(self) -> None:
+        lines = _run("script", "--title", ANDES, "--format", "reader").output.splitlines()
+        assert lines[1].startswith("# tagged cast")
+        assert "014 p3 g5 | Donald [dialogue] | THAT DUCK HAS / SQUARE EGGS!" in lines
 
     def test_it_asks_which(self) -> None:
         assert _run("script").exit_code != 0
@@ -264,6 +306,10 @@ class TestReplace:
     def test_a_regular_expression_can_keep_a_part(self, file: Path) -> None:
         _run("replace", r"(\w+) EGGS", r"\1 CHICKENS", "--regex", "--volume", "7", "--write")
         assert read_page(file)["groups"]["5"]["ai_text"] == "THAT DUCK HAS\nSQUARE CHICKENS!"
+
+    def test_a_dash_can_be_typed_by_its_number(self, file: Path) -> None:
+        _run("replace", r"(\w) DUCKS", r"\1 \u2014 DUCKS", "--regex", "--volume", "7", "--write")
+        assert read_page(file)["groups"]["8"]["ai_text"] == "WHAT \u2014 DUCKS?"
 
     def test_what_it_leaves_can_be_queued(self, file: Path, tmp_path: Path) -> None:
         queue = tmp_path / "left.txt"

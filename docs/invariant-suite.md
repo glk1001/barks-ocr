@@ -38,7 +38,7 @@ knowing which ones provoked a fix at the time.
 | A review's proposed text correction never handed on | `--queue-out`, idempotent via `_correction_applied` | `vision_apply.py:793` |
 | Lettering the OCR never grouped | `audit_missed_text.py` | closeout, stage apply |
 | Text/type corrections outstanding after a speaker review | `barks-ocr-vision-corrections` | closeout, both stages |
-| A "review complete" title that is really 140/141 | `speaker-queue --unreviewed` | closeout, stage review |
+| A "review complete" title that is really 140/141 | `barks-speech find --unreviewed` | closeout, stage review |
 | A title the pass never read scoring all-clean | swept-page-count guard | closeout |
 | ruff / ty / pyrefly / cspell on Python | pre-commit, `scripts/full-lint.sh` | commit |
 
@@ -140,7 +140,7 @@ Naive case-and-whitespace matching, which is what the plan proposed, finds zero.
 type, and refuses `text_ok: false` with no `corrected_text`. It can only enforce
 going forward, and **1,503 stored groups carry a speaker with no
 `identified_by`**, concentrated in Vols. 6, 10, 7 and 1 — the shape of a cohort
-read before the field existed. Report-only; `speaker-queue --missing-evidence`
+read before the field existed. Report-only; `barks-speech find --missing-evidence`
 is the queue path.
 
 **Item 4 — Copy-In residue.** The plan's signal, duplicated `ai_text` with

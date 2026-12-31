@@ -59,7 +59,7 @@ in the repo. Specifically:
 
 - the per-title out-dirs and their crops — `vision-prep` rebuilds them
 - `boxes-*.json` — `scripts/vision/dump_boxes.py` rebuilds them
-- **every queue file** — `speaker-queue` and `vision-corrections` read the
+- **every queue file** — `barks-speech` and `vision-corrections` read the
   corpus, not a scratch directory, precisely so that losing the scratch costs
   nothing. Ask for the queue again on the new machine and it will be current.
 

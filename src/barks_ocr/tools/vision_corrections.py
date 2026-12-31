@@ -2,7 +2,7 @@
 """Find the text and type corrections a vision pass proposed that nobody has acted on.
 
 The speaker side of a vision pass has three places a missed call surfaces --
-``vision_apply --queue-speakers``, ``barks-ocr-speaker-queue`` and the
+``vision_apply --queue-speakers``, ``barks-speech find --unreviewed`` and the
 ``speaker_reviewed`` flag the editor stamps. The other two corrections a pass
 makes had none of that, and an audit on 2026-08-06 found what that costs: five
 text corrections outstanding across three volumes, and 52 type corrections of
@@ -24,7 +24,7 @@ Reading the **corpus** rather than a ``vision_prep`` out-dir is what makes this
 answerable for old runs. Out-dirs are scratch and several no longer validate
 against the current schema, so their queues cannot be regenerated through
 ``vision_apply`` even in principle -- but every proposal ever made is still on
-the group. Same reasoning as ``speaker_queue``.
+the group.
 
 One engine. This used to read both, because each engine's file held its own
 ``ai_text`` and a correction applied to one left the other still wrong. Since

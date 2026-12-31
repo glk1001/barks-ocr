@@ -9,7 +9,7 @@ Fill in `VOL` and `DATE`, and make the files first:
 
 ```bash
 OUT=~/barks-vision/audit/second-reader
-uv run --offline barks-ocr-speech-script --volume VOL --format reader --out-dir $OUT/read-vol-VOL
+uv run --offline barks-speech script --volume VOL --format reader --out-dir $OUT/read-vol-VOL
 ```
 
 Before handing over the queue, check every line of it against the corpus: the group exists,

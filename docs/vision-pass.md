@@ -489,8 +489,8 @@ published?*
 ## The speech script
 
 ```bash
-barks-ocr-speech-script --title "The Victory Garden"
-barks-ocr-speech-script --out-dir ~/scripts --format json    # whole corpus, ~7s
+barks-speech script --title "The Victory Garden"
+barks-speech script --volume 1-31 --out-dir ~/scripts --format json    # whole corpus, a few seconds
 ```
 
 Assembles what is already on disk — the speech, the panel numbers, and the
@@ -610,7 +610,7 @@ was the wrong call, and it was reversed on 2026-08-02, before the trial went any
 further.
 
 **Offsets index a string that other tools edit.** The kivy editor rewrites
-`ai_text`, `string_replacer` runs bulk regex substitutions over it, and applying
+`ai_text`, `barks-speech replace` runs bulk regex substitutions over it, and applying
 a queued vision correction changes its length. Each of those moves the text out
 from under a stored offset.
 
@@ -672,7 +672,7 @@ Four guards keep it honest:
    `vision_apply` **refuses the run** unless the proposed markup strips back to
    the stored words — which also closes the gap between reading the crops at prep
    time and applying the result later.
-4. **`string_replacer` strips, matches, re-inserts.** A pattern for `YOU — YOU`
+4. **`barks-speech replace` strips, matches, re-inserts.** A pattern for `YOU — YOU`
    would not match `YOU — [b]YOU[/b]`: a silent under-match, the same class of
    wrongness. It now matches against stripped text and accepts the substitution
    only when it does not straddle a tag, refusing and **reporting** the rest.
@@ -2713,13 +2713,17 @@ may record it. Ticking evidence therefore does not turn a confirmation into a
 correction, and no `speaker_was` is written.
 
 ```bash
-barks-ocr-speaker-queue --other --per-name 3 --out ~/barks-vision/other-audit.txt
-barks-ocr-speaker-queue --title "Sheriff of Bullet Valley" --confidence low,medium
-barks-ocr-speaker-queue --collective --unreviewed
-barks-ocr-speaker-queue --missing-evidence      # everything read before v3
+barks-speech find --speaker other: --per-name 3 --queue ~/barks-vision/other-audit.txt
+barks-speech find --title "Sheriff of Bullet Valley" --confidence low,medium
+barks-speech find --speaker nephews --unreviewed
+barks-speech find --missing-evidence      # everything read before v3
 ```
 
-`barks-ocr-speaker-queue` builds a review queue from **what is already in the
+(Until 2027-01-01 this was `barks-ocr-speaker-queue`, which the dated audits below still name:
+its `--other` is `--speaker other:`, its `--collective` is `--speaker nephews`, and its `--out`
+is `--queue`.)
+
+`barks-speech find --queue` builds a review queue from **what is already in the
 corpus**, which `vision_apply --queue-speakers` cannot: that writes a queue as a
 side effect of applying a run, and the five trial titles can no longer be applied
 at all. It also **samples**, because the populations are lopsided — see the
@@ -3738,9 +3742,9 @@ seed flow, the last being Vol. 20 035 on 2026-12-14, and `barks-ocr-check
 These are defects to fix, so they stay loud. `get_speech_page_groups` takes
 `skip_missing`, **default `False`** — the abort is still the default everywhere.
 `ocr_check`, `compare`, `annotate`, `florence_check`, `vision_prep` and
-`vision_apply` opt in and log a warning per file; `whoosh_index` and
-`string_replacer` deliberately do not, since a silent hole there means an
-incomplete search index or a half-applied bulk edit.
+`vision_apply` opt in and log a warning per file; `whoosh_index`
+deliberately does not, since a silent hole there means an incomplete search
+index.
 
 Only an *absent* file is tolerated. A malformed one still raises, under
 `skip_missing` too.

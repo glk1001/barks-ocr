@@ -535,7 +535,7 @@ def check_corrections(page: Page) -> list[Finding]:
 
 
 def check_unreviewed(page: Page) -> list[Finding]:
-    """Return every speaker not ticked reviewed (``speaker-queue --unreviewed``)."""
+    """Return every speaker not ticked reviewed (``barks-speech find --unreviewed``)."""
     return [
         Finding("unreviewed", page.volume, page.page, engine, gid, group[SPEAKER_KEY])
         for engine in page.engines

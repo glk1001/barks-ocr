@@ -1,19 +1,16 @@
 """Which panel a piece of text is in, asked of each place in this repo that asks.
 
-All four go by the one rule in ``comic_utils.panel_segmentation``, which has its own
+All three go by the one rule in ``comic_utils.panel_segmentation``, which has its own
 tests. These pin that each caller hands it the page's outlines and reads its answer
 right, on a page made up to tell the two rules apart: two panels with a slanted gutter
 between them, whose boxes therefore overlap.
 """
-
-from unittest.mock import MagicMock
 
 import pytest
 from barks_fantagraphics.panel_boxes import PagePanelBoxes, PanelBox
 
 from barks_ocr.pipeline.gemini_grouper import get_enclosing_panel_num
 from barks_ocr.tools.ocr_check import _get_enclosing_panel_num, _is_in_wrong_panel, _panel_overhang
-from barks_ocr.tools.string_replacer import PageCleaner
 from barks_ocr.tools.vision_seed import _panel_of
 from barks_ocr.utils.ocr_box import PointList
 
@@ -51,17 +48,6 @@ def _segments(*, outlines: bool) -> dict:
     return info
 
 
-def _cleaner(page: PagePanelBoxes) -> PageCleaner:
-    return PageCleaner(
-        dry_run=True,
-        speech_page_group=MagicMock(),
-        page_panel_boxes=page,
-        skip_pages=[],
-        target_regex=None,
-        replacement_string="",
-    )
-
-
 CASES = [
     # text box, panel by the boxes alone, panel by the outlines
     pytest.param(WELL_INSIDE_THE_LEFT, 1, 1, id="well-inside-the-left"),
@@ -80,13 +66,6 @@ class TestEveryCallerGoesByTheOutline:
     def test_the_checker(self, text_box: PointList, by_boxes: int, by_outlines: int) -> None:
         assert _get_enclosing_panel_num(text_box, _page(outlines=False)) == by_boxes
         assert _get_enclosing_panel_num(text_box, _page(outlines=True)) == by_outlines
-
-    def test_the_string_replacer(
-        self, text_box: PointList, by_boxes: int, by_outlines: int
-    ) -> None:
-        # A method, so it cannot be imported by name as the others' helpers are.
-        assert _cleaner(_page(outlines=False))._get_enclosing_panel_num(text_box) == by_boxes  # noqa: SLF001
-        assert _cleaner(_page(outlines=True))._get_enclosing_panel_num(text_box) == by_outlines  # noqa: SLF001
 
     def test_the_vision_seed(self, text_box: PointList, by_boxes: int, by_outlines: int) -> None:
         # Unplaced text goes on to the centre fallback, which agrees here: the centre of

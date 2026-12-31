@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from barks_ocr.utils.speech_table import Balloon
 from barks_ocr.utils.vision_schema import OTHER_PREFIX, VISION_SPEAKER_ISSUE, speaker_key
 
-# What a queue line says it is for, unless told. The editor only shows it.
+# What a queue line says it is for. The editor offers "Confirm Speaker" on the second kind.
 FOUND_ISSUE = "found"
 
 QUEUE_KINDS = (FOUND_ISSUE, VISION_SPEAKER_ISSUE)
@@ -48,6 +48,7 @@ class Search:
         titles: The titles.
         volumes: The volumes.
         years: The years the stories were sent in.
+        confidences: How sure the speaker is, as stored: "low".
         unreviewed: Only those whose speaker nobody has passed.
         missing_evidence: Only speakers with no word of how they were told.
 
@@ -59,6 +60,7 @@ class Search:
     titles: frozenset[str] = frozenset()
     volumes: frozenset[int] = frozenset()
     years: frozenset[int] = frozenset()
+    confidences: frozenset[str] = frozenset()
     unreviewed: bool = False
     missing_evidence: bool = False
 
@@ -75,6 +77,7 @@ class Search:
             and (not self.titles or balloon.title in self.titles)
             and (not self.years or balloon.year in self.years)
             and (not self.types or balloon.type in self.types)
+            and (not self.confidences or balloon.confidence in self.confidences)
             and (not self.speakers or self._has_speaker(balloon))
             and not (self.unreviewed and balloon.speaker_reviewed)
             # A sign or a sound has no speaker to be told.

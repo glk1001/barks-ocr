@@ -25,6 +25,7 @@ other repos is tested where it lives, in `../barks-compleat-reader/src/comic-uti
 ```bash
 uv run barks-speech find "square eggs" --speaker Donald       # words, speaker, type, title, volume, year
 uv run barks-speech find --speaker other: --per-name 3 --queue ~/others.txt    # for the kivy editor
+uv run barks-speech find --title "Lost in the Andes!" --unreviewed --confidence low,medium
 uv run barks-speech stats --by speaker --year 1950-1955       # balloons, words, pages
 uv run barks-speech replace "TEH" "THE" --volume 7            # a dry run; --write changes the JSON
 uv run barks-speech script --title "Lost in the Andes!"       # --format reader for a second read
@@ -32,9 +33,8 @@ uv run barks-speech script --title "Lost in the Andes!"       # --format reader 
 It works on one table of all the speech, which is made again by itself in a few seconds when a
 prelim file has changed (`src/barks_ocr/utils/speech_table.py`). The table is
 `~/.cache/barks-ocr/speech.sqlite`: verbatim dialogue, so it never leaves the machine. It has
-every page once, under the title that owns it, one-pagers too. `barks-ocr-whoosh-find`,
-`barks-ocr-speaker-queue`, `barks-ocr-string-replacer` and `barks-ocr-speech-script` are the
-older ways to do the same. `closeout.sh` still runs the queue and the census.
+every page once, under the title that owns it, one-pagers too. It took the place of
+`barks-ocr-whoosh-find`, `-speaker-queue`, `-string-replacer` and `-speech-script`.
 
 **Type-check.** `ty` is the primary; **pyrefly** is gated alongside it at **0 errors** with **no baseline file**. Keep it that way: fix a new finding, or suppress it at the line with a `# pyrefly: ignore[<rule>]` comment saying why. Rationale: `pyrefly.toml`.
 

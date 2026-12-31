@@ -2435,11 +2435,11 @@ class EditorApp(App):
         exposes no control for either, so a wrong value copied in cannot be put
         right from the UI.
 
-        The speaker is set to ``unknown`` rather than left off. ``speaker_queue``
-        skips any group with no speaker at all (``if not speaker: continue``), so
-        clearing the key outright would keep the new group out of the review queue
-        just as effectively as the inherited ``speaker_reviewed`` used to -- the
-        same failure wearing the opposite disguise. ``unknown`` is the roster's own
+        The speaker is set to ``unknown`` rather than left off. A group
+        with no speaker at all is one the checks of speakers skip, so clearing the
+        key outright would hide the new group just as effectively as the inherited
+        ``speaker_reviewed`` used to -- the same failure wearing the opposite
+        disguise. ``unknown`` is the roster's own
         value for "could not be placed", it is what the group honestly is until
         somebody looks, and at ``low`` it is picked up by both a plain
         ``--unreviewed`` sweep and a ``--confidence low,medium`` one.

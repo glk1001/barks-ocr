@@ -6,6 +6,7 @@ prelim file changes. Every subcommand takes the same options to choose what it w
 
     barks-speech find "square egg" --speaker Donald
     barks-speech find --speaker other: --per-name 3 --queue ~/barks-vision/others.txt
+    barks-speech find --title "Lost in the Andes!" --unreviewed --confidence low,medium
     barks-speech stats --by speaker --year 1950-1955
     barks-speech replace "TEH" "THE" --volume 7            # a dry run; --write to do it
     barks-speech script --title "Lost in the Andes!"
@@ -32,14 +33,13 @@ from barks_fantagraphics.speech_groupers import OcrTypes, get_ocr_prelim_groups_
 from barks_fantagraphics.speech_speakers import speaker_display_name
 from intspan import ParseError, intspan
 
-from barks_ocr.tools.speech_script import (
+from barks_ocr.utils.speech_replace import Change, get_change, read_page, write_page
+from barks_ocr.utils.speech_script import (
     FORMAT_SUFFIXES,
     RENDERERS,
     TEXT_FORMAT,
-    Line,
     get_file_stem,
 )
-from barks_ocr.utils.speech_replace import Change, get_change, read_page, write_page
 from barks_ocr.utils.speech_search import (
     FOUND_ISSUE,
     QUEUE_KINDS,
@@ -49,7 +49,13 @@ from barks_ocr.utils.speech_search import (
     take_sample,
 )
 from barks_ocr.utils.speech_table import Balloon, load_balloons
-from barks_ocr.utils.vision_schema import GROUP_TYPE_OPTIONS, OTHER_PREFIX, speaker_key
+from barks_ocr.utils.vision_schema import (
+    CONFIDENCE_OPTIONS,
+    GROUP_TYPE_OPTIONS,
+    OTHER_PREFIX,
+    VISION_SPEAKER_ISSUE,
+    speaker_key,
+)
 
 app = typer.Typer(
     help="Search, count, correct and read the speech of all the volumes.", no_args_is_help=True
@@ -105,6 +111,14 @@ def _get_types(text: str) -> frozenset[str]:
         )
         raise typer.BadParameter(msg, param_hint="--type")
     return frozenset(types)
+
+
+def _get_confidences(text: str) -> frozenset[str]:
+    confidences = frozenset(_split(text))
+    if unknown := sorted(confidences - set(CONFIDENCE_OPTIONS)):
+        msg = f"There is no {', '.join(unknown)}: it is one of {', '.join(CONFIDENCE_OPTIONS)}."
+        raise typer.BadParameter(msg, param_hint="--confidence")
+    return confidences
 
 
 def _get_speakers(text: str) -> frozenset[str]:
@@ -164,16 +178,22 @@ def _print_found(balloons: list[Balloon], limit: int) -> None:
         print(f"Only the first {limit:,} are shown: --limit 0 for all.")
 
 
+def _check_queue_is_new(file: Path | None) -> None:
+    """Stop if there is a queue already: it may be half worked.
+
+    This is asked before anything else, so that a search that finds nothing cannot leave an
+    old queue there to be taken for its own.
+    """
+    if file is not None and file.expanduser().exists():
+        msg = f'"{file}" is there already: delete it first, or give another name.'
+        raise typer.BadParameter(msg, param_hint="--queue")
+
+
 def _write_queue(file: Path, balloons: list[Balloon], kind: str, about: str) -> None:
-    """Write a queue where there is no file yet: one that is there may be half worked."""
     file = file.expanduser()
     lines = get_queue_lines(balloons, kind, about)
-    try:
-        with file.open("x", encoding="utf-8") as stream:
-            stream.write("\n".join(lines) + "\n")
-    except FileExistsError as error:
-        msg = f'"{file}" is there already: delete it first, or give another name.'
-        raise typer.BadParameter(msg, param_hint="--queue") from error
+    with file.open("x", encoding="utf-8") as stream:
+        stream.write("\n".join(lines) + "\n")
     print(f'\nWrote "{file}".\n  uv run barks-ocr-kivy-editor -- --queue-file "{file}"')
 
 
@@ -196,6 +216,13 @@ def find(  # noqa: PLR0913
     missing_evidence: Annotated[
         bool, typer.Option("--missing-evidence", help="Only speakers with no word of how we know.")
     ] = False,
+    confidences: Annotated[
+        str,
+        typer.Option(
+            "--confidence",
+            help=f"How sure the speaker is, with commas, of: {', '.join(CONFIDENCE_OPTIONS)}.",
+        ),
+    ] = "",
     per_name: Annotated[
         int, typer.Option("--per-name", min=0, help="A sample: so many of each speaker.")
     ] = 0,
@@ -210,10 +237,18 @@ def find(  # noqa: PLR0913
     ] = None,
     queue_kind: Annotated[
         str,
-        typer.Option("--queue-kind", help=f"What the queue is for, of: {', '.join(QUEUE_KINDS)}."),
-    ] = FOUND_ISSUE,
+        typer.Option(
+            "--queue-kind",
+            help=f"What the queue is for, of: {', '.join(QUEUE_KINDS)}. If not given, it is for"
+            " the speakers when they were chosen by their review, evidence or confidence.",
+        ),
+    ] = "",
 ) -> None:
     """Find balloons by their words, speaker, type, title or year."""
+    _check_queue_is_new(queue)
+    if not queue_kind:
+        is_of_speakers = unreviewed or missing_evidence or bool(confidences)
+        queue_kind = VISION_SPEAKER_ISSUE if is_of_speakers else FOUND_ISSUE
     if queue_kind not in QUEUE_KINDS:
         msg = f"It is one of: {', '.join(QUEUE_KINDS)}."
         raise typer.BadParameter(msg, param_hint="--queue-kind")
@@ -224,6 +259,7 @@ def find(  # noqa: PLR0913
         titles=frozenset({_get_title(title)} if title else ()),
         volumes=_get_numbers("--volume", volumes),
         years=_get_numbers("--year", years),
+        confidences=_get_confidences(confidences),
         unreviewed=unreviewed,
         missing_evidence=missing_evidence,
     )
@@ -372,10 +408,13 @@ def replace(  # noqa: PLR0913
 
     OLD can be a part of a word, and NEW can be empty. In both, \n is a line break.
     """
+    _check_queue_is_new(queue)
     if not old:
         msg = "Give the words to replace."
         raise typer.BadParameter(msg, param_hint="OLD")
     if is_regex:
+        # A `\1` is left for `re.sub` to read, but it does not know `\u2014`.
+        new = _unescape(new)
         try:
             pattern = re.compile(old)
             pattern.sub(new, "")
@@ -460,18 +499,7 @@ def script(
         out_dir = out_dir.expanduser()
         out_dir.mkdir(parents=True, exist_ok=True)
     for name, balloons in stories.items():
-        lines = [
-            Line(
-                fanta_page=balloon.image,
-                panel_num=balloon.panel,
-                group_id=balloon.group_id,
-                speaker=balloon.speaker,
-                type=balloon.type,
-                text=balloon.text,
-            )
-            for balloon in balloons
-        ]
-        text = RENDERERS[out_format](name, balloons[0].volume, OcrTypes.EASYOCR, lines)
+        text = RENDERERS[out_format](name, balloons)
         if out_dir:
             file = out_dir / (get_file_stem(name) + FORMAT_SUFFIXES[out_format])
             file.write_text(text, encoding="utf-8")

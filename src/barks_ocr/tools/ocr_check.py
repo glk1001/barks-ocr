@@ -1663,7 +1663,6 @@ class OcrChecker:
         return False
 
     # ── Panel-num fix helpers ─────────────────────────────────────────────────
-    # TODO: Duplicated code from string_replacers
     def _can_replace_missing_panel_num(
         self, group: dict, page_panel_boxes: PagePanelBoxes
     ) -> tuple[PanelNumState, int]:

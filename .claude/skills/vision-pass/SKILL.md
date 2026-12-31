@@ -375,9 +375,12 @@ line changes.
 Speakers, from what is already annotated:
 
 ```bash
-barks-ocr-speaker-queue --title "…" --unreviewed --confidence low,medium -o <dir>/queue-lowmed.txt
-barks-ocr-speaker-queue --title "…" --unreviewed                        -o <dir>/queue-full.txt
+barks-speech find --title "…" --unreviewed --confidence low,medium --queue <dir>/queue-lowmed.txt
+barks-speech find --title "…" --unreviewed                        --queue <dir>/queue-full.txt
 ```
+
+It never writes over a queue that is there: delete the old one first. When nothing is
+left it says `0 found`, exits 1 and writes no file.
 
 Text and type corrections, which have their own review state and their own tool:
 
@@ -388,7 +391,7 @@ barks-ocr-vision-corrections                                   # the WHOLE corpu
 ```
 
 Review queues run in **volume, page, group (numeric), engine** order.
-`speaker-queue` and `vision-corrections` already write them that way. The queues
+`barks-speech` and `vision-corrections` already write them that way. The queues
 `vision-apply` writes are sorted as plain text, so group 10 comes before group 5:
 run `python3 scripts/vision/sort_queue.py <queue.txt>` on those.
 **Report all four counts per title** — speakers, text, type and
@@ -408,7 +411,7 @@ stays invisible until someone asks about *that* title — one corpus sweep found
 across N title(s)` when clean, so there is no reason to skip it.
 
 **Never re-run `vision_apply` to regenerate a queue.** On a title carrying a
-review it is safe now, but the habit is what caused the clobber; `speaker-queue`
+review it is safe now, but the habit is what caused the clobber; `barks-speech`
 and `vision-corrections` read the corpus and write only their queue file.
 
 ## Committing

@@ -30,7 +30,7 @@ was the plan's suggestion and it is the wrong signal by better than 19 to 1.
 somebody speaks -- `none` is the one speaker that needs none -- but it can only
 enforce that going forward. 1,503 stored groups predate it, concentrated in
 Vols. 6, 10, 7 and 1, which is the shape of a cohort read before the field
-existed rather than of a live fault. `barks-ocr-speaker-queue --missing-evidence`
+existed rather than of a live fault. `barks-speech find --missing-evidence --queue`
 is the queue path for working through them.
 
 **Hand-added groups that duplicate a neighbour.** A group seeded from a
@@ -209,7 +209,7 @@ def _report_evidence(no_evidence: Counter[str]) -> None:
         print(f"     {count:>5}  {title_str}")
     if total:
         print("  Mostly a cohort read before the field existed.")
-        print("  Queue them with: barks-ocr-speaker-queue --missing-evidence")
+        print("  Queue them with: barks-speech find --missing-evidence --queue FILE")
 
 
 def _report_residue(residue: list[str]) -> None:

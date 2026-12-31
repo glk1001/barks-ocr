@@ -167,21 +167,18 @@ fi
 # is over the one engine left; it names the log and queue files.
 for engine in easyocr; do
     echo "-> unreviewed speakers ($engine)"
-    capture "stragglers-$engine" uv run barks-ocr-speaker-queue \
-        --title "$TITLE" --unreviewed \
-        -o "$LOG_DIR/queue-$engine.txt"
+    capture "stragglers-$engine" uv run barks-speech find \
+        --title "$TITLE" --unreviewed --limit 1 \
+        --queue "$LOG_DIR/queue-$engine.txt"
     status=$?
 
-    # Read the count off stdout: an empty run leaves the PREVIOUS queue file on
-    # disk, so the file is not evidence. And "no calls match" exits 1 while
-    # meaning the best possible outcome -- nothing left unreviewed -- so the
-    # exit status cannot be the verdict either.
-    if grep -q '^No calls match those selectors' "$LOG_DIR/stragglers-$engine.log"; then
-        queued=0
-    elif ((status != 0)); then
+    # Read the count off stdout. Finding none exits 1 while meaning the best
+    # possible outcome -- nothing left unreviewed -- so the exit status alone
+    # cannot be the verdict; but a queue that failed to be written must be.
+    queued=$(num "stragglers-$engine" 's/^\([0-9,]*\) found in .*/\1/p')
+    queued=${queued//,/}
+    if ((status != 0)) && [[ "$queued" != 0 ]]; then
         queued=""
-    else
-        queued=$(num "stragglers-$engine" 's/.*; \([0-9]*\) queued\.$/\1/p')
     fi
 
     if [[ -z "$queued" ]]; then

@@ -480,11 +480,10 @@ SEEDED_KEYS: tuple[str, ...] = (
 # be inherited from a different one.
 DEFAULT_GROUP_STYLE = "normal"
 
-# What a hand-made group's speaker is until somebody answers for it. NOT absent:
-# `speaker_queue` drops any group with no speaker before any filter runs, so an
-# empty key would keep a new group out of the review queue exactly as the
-# inherited `speaker_reviewed` used to. `unknown` is honest, it is in the roster
-# already, and at `low` it is caught by a plain `--unreviewed` sweep and by
+# What a hand-made group's speaker is until somebody answers for it. NOT absent: the
+# checks of speakers skip a group that has none, so an empty key would hide a new group
+# exactly as the inherited `speaker_reviewed` used to. `unknown` is honest, it is in the
+# roster already, and at `low` it is caught by a plain `--unreviewed` sweep and by
 # `--confidence low,medium` alike.
 UNPLACED_SPEAKER = UNKNOWN_SPEAKER
 

@@ -1,19 +1,30 @@
-#VOLUMES=1-16
-VOLUMES=7
+#!/usr/bin/env bash
+# Make the dashes and the spaces of newly read volumes the usual ones. A dry run, unless told:
+#
+#   bash scripts/fix-common-prelim-json-errors.sh 7
+#   bash scripts/fix-common-prelim-json-errors.sh 7 --write
+#
+# READ THE DRY RUN FIRST. Volumes 1 to 31 were done long ago, and what it still finds in them is
+# as Barks lettered it: the coins in Vol. 7 image 135, a price list, a formula, a count aloud.
+set -euo pipefail
 
-DRY_RUN=""
-#DRY_RUN="--dry-run"
+if (($# < 1 || $# > 2)) || [[ "${2:---write}" != "--write" ]]; then
+    echo "Usage: $0 VOLUMES [--write]" >&2
+    exit 2
+fi
 
-export UV_ENV_FILE=.env
+replace() {
+    uv run barks-speech replace --regex "$1" "$2" --volume "${@:3}"
+}
 
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target " - "   --replace " \u2014 "
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target " -\n"  --replace " \u2014\n"
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target " -$"   --replace " \u2014"
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target "^- "   --replace "\u2014 "
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target " -- "  --replace " \u2014 "
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target " --\n" --replace " \u2014\n"
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target " --$"  --replace " \u2014"
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target "^-- "  --replace "\u2014 "
+replace " - " " \u2014 " "$@"
+replace " -\n" " \u2014\n" "$@"
+replace " -$" " \u2014" "$@"
+replace "^- " "\u2014 " "$@"
+replace " -- " " \u2014 " "$@"
+replace " --\n" " \u2014\n" "$@"
+replace " --$" " \u2014" "$@"
+replace "^-- " "\u2014 " "$@"
 
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target "(\w) ([!?])" --replace '\\1\\2'
-uv run barks-ocr-string-replacer ${DRY_RUN} --volume ${VOLUMES} --target "(\w)\u2014(\w)" --replace '\\1 \u2014 \\2'
+replace "(\w) ([!?])" "\1\2" "$@"
+replace "(\w)\u2014(\w)" "\1 \u2014 \2" "$@"

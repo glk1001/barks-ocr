@@ -46,7 +46,7 @@ create-index *extras:
 # Find titles containing words.
 [group('OCR')]
 find-words words *extras:
-    {{uv_run}} "barks-ocr-whoosh-find" --words "{{words}}" {{extras}}
+    {{uv_run}} barks-speech find "{{words}}" {{extras}}
 
 # Search, count, correct or read the speech: just speech find "square eggs"
 [group('OCR'), positional-arguments]
