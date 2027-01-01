@@ -118,6 +118,16 @@ def test_lettering_is_added_in_reading_order_as_a_sign_that_is_reviewed(tmp_path
     assert "acknowledged_issues" not in sign
 
 
+def test_a_noise_is_added_as_one(tmp_path: Path) -> None:
+    noise = {"text": "ZIP", "box": [10, 10, 50, 30], "note": "The second.", "type": "sound_effect"}
+    groups = {"0": _group("LATER", 500)}
+    changed = change_page(groups, _load(tmp_path, {"at": "164 p1", "add": [noise]}), (), DAY)
+    assert [(g["ai_text"], g["type"]) for g in changed.values()] == [
+        ("ZIP", "sound_effect"),
+        ("LATER", "dialogue"),
+    ]
+
+
 def _split(*pieces: tuple[str, str]) -> dict:
     boxes = [[10 + 50 * i, 100, 50 + 50 * i, 120] for i in range(len(pieces))]
     split = [

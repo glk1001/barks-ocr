@@ -16,6 +16,8 @@ speech are both made from it, so what is ticked is what is done. Each change is 
      "why": "The balloon has two tails.",      for the page
      "ask": true}                     left alone unless ticked; otherwise made unless ticked
 
+Lettering to add is a sign, unless it has a ``"type"`` that says otherwise: a noise, mostly.
+
 Every ``[before, after]`` pair is checked against the group before anything is changed. A split is
 for a group that holds balloons with a tail each: its pieces have the same words in the same
 order, and no other change is made to it.
@@ -79,6 +81,7 @@ class NewGroup:
     note: str
     speaker: str = NO_SPEAKER
     cap: str | None = None
+    kind: str = "background"
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,10 +133,11 @@ def _read_new_group(where: str, entry: Mapping[str, Any]) -> NewGroup:
     box = tuple(entry["box"])
     if len(box) != _BOX_CORNERS or box[0] >= box[2] or box[1] >= box[3]:
         _fail(where, f"not a box: {box}")
-    if unknown := set(entry) - {"text", "box", "note", "speaker", "cap"}:
+    if unknown := set(entry) - {"text", "box", "note", "speaker", "cap", "type"}:
         _fail(where, f"unknown: {', '.join(sorted(unknown))}")
     speaker, cap = entry.get("speaker", NO_SPEAKER), entry.get("cap")
-    return NewGroup(entry["text"], box, entry["note"], speaker, cap)
+    kind = entry.get("type", "background")
+    return NewGroup(entry["text"], box, entry["note"], speaker, cap, kind)
 
 
 def _read_change(entry: Mapping[str, Any]) -> Change:
@@ -337,7 +341,7 @@ def change_page(
     for change in changes:
         if change.group_id is None:
             assert change.panel is not None
-            added += [_make_group(sign, change.panel, "background", day) for sign in change.add]
+            added += [_make_group(sign, change.panel, sign.kind, day) for sign in change.add]
         elif change.group_id not in changed:
             _fail(change.key, "no such group")
         elif change.split:

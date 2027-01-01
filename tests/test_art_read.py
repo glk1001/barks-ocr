@@ -120,6 +120,20 @@ def test_a_sign_cut_off_in_one_panel_is_found_whole_in_another() -> None:
     assert find_alike_signs("A", {"1": "A", "2": "BANK"}) == {}
 
 
+def test_bold_shows_where_the_words_differ_too() -> None:
+    (found,) = compare_box(
+        "062", "7", _group("FLY TO THE [b]MOON[/b]"), _box("SAIL TO THE MOON"), {}
+    )
+    assert found.kind is Kind.WORDS
+    assert "*MOON*" in str(found)
+
+
+def test_the_dollar_sign_in_the_logo_is_an_s() -> None:
+    assert not _kinds(
+        _group("UNCLE SCROOGE", "title", "none"), _box("UNCLE $CROOGE", "title", "-", "none")
+    )
+
+
 def test_boxes_are_followed_when_a_group_is_added_or_deleted() -> None:
     first, second, new = (0, 0, 9, 9), (0, 20, 9, 29), (0, 10, 9, 19)
     drawn = {"0": first, "1": second}
@@ -131,6 +145,10 @@ def test_a_reading_is_complete_only_with_every_box_well_formed() -> None:
     good = {"boxes": {"0": _box("HI"), "1": _box("HO")}, "unboxed": []}
     assert get_reading_faults(good, ["0", "1"]) == []
     assert get_reading_faults({"boxes": []}, ["0"]) == ["no boxes"]
+    torn = {"boxes": {"0": _box("[b]HI[\nb]")}, "unboxed": []}
+    assert get_reading_faults(torn, ["0"]) == [
+        "box 0 has a [b] without its [/b], or the other way round"
+    ]
     bad = {"boxes": {"0": {"t": "HI"}, "7": _box("HO", "speech")}}
     faults = " ".join(get_reading_faults(bad, ["0", "1", "2"]))
     for fault in ("not read: 1 2", "no such box: 7", "box 0 has no f k s", "'speech'", "unboxed"):

@@ -115,6 +115,8 @@ def get_reading_faults(reading: Mapping, box_ids: Collection[str]) -> list[str]:
             faults.append(f"box {box_id} has no {' '.join(sorted(missing_keys))}")
         elif box["k"] not in GROUP_TYPES or box["f"] not in FEET:
             faults.append(f"box {box_id} has type {box['k']!r} and foot {box['f']!r}")
+        elif box["t"].count("[b]") != box["t"].count("[/b]"):
+            faults.append(f"box {box_id} has a [b] without its [/b], or the other way round")
     if not isinstance(reading.get("unboxed"), list):
         faults.append("no list of unboxed lettering")
     return faults
@@ -169,8 +171,8 @@ def _weigh_letters(text: str) -> list[bool]:
 
 
 def _star_bold(text: str) -> str:
-    # The words on one line, with a star round each run of bold.
-    return " ".join(_TAGS.sub("*", _ITALIC_TAGS.sub("", text)).split())
+    # The words with a star round each run of bold.
+    return _TAGS.sub("*", _ITALIC_TAGS.sub("", text))
 
 
 def _compare_marks(stored: str, read: str) -> str:
@@ -194,7 +196,8 @@ def _compare_bold(group: Mapping, read: str) -> str | None:
     changed = sum(a != b for a, b in zip(stored, seen, strict=True))
     if not changed:
         return None
-    return f"{changed} letters, stored {_star_bold(group['ai_text'])} | read {_star_bold(read)}"
+    old, new = (" ".join(_star_bold(text).split()) for text in (group["ai_text"], read))
+    return f"{changed} letters, stored {old} | read {new}"
 
 
 def _is_type_different(group: Mapping, box: Mapping[str, str]) -> bool:
@@ -251,9 +254,11 @@ def compare_box(
 
     """
     stored, read = group["ai_text"], box["t"]
+    if group[TYPE_KEY] == "title":
+        read = read.replace("$CROOGE", "SCROOGE")  # the S in the logo is a dollar sign
     found: list[tuple[Kind, str]] = []
     if _letters(stored) != _letters(read):
-        found.append((Kind.WORDS, f"stored {strip_markup(stored)!r} | read {strip_markup(read)!r}"))
+        found.append((Kind.WORDS, f"stored {_star_bold(stored)!r} | read {_star_bold(read)!r}"))
     else:
         old, new = _normalize(stored), _normalize(read)
         if group[TYPE_KEY] == "title":
