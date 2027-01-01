@@ -1410,8 +1410,8 @@ HELP KEEP AMERICA STRONG
 27 154 S. DUCK
 27 156 D. UCK
 
-# Cave of Ali Baba (Vol. 28), 2026-11-30: the reviewer left the off-panel music notes
-# in 010's panels 6 and 7 ungrouped.
+# Cave of Ali Baba (Vol. 28), 2027-01-01: the off-panel music notes in 010's panels
+# 6 and 7 are stored, but the check can't match a note sign on its own.
 28 010 ♪
 
 # Cave of Ali Baba (Vol. 28), 2026-11-30: no `!` is printed. The pass read surprise

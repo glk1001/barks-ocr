@@ -155,3 +155,30 @@ script 22 38 226b1af5e  # 2027-01-01, lettering added from the raw text queue
 script 26 68,116 226b1af5e  # 2027-01-01, lettering added from the raw text queue
 script 28 163 226b1af5e  # 2027-01-01, lettering added from the raw text queue
 script 29 98 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+foot 2 173 965a5e56d  # every balloon on the changed pages, against the art
+foot 3 89 965a5e56d  # the balloons changed or in doubt, against the art
+foot 3 155,165 965a5e56d  # every balloon on the changed pages, against the art
+foot 4 53 965a5e56d  # every balloon on the changed pages, against the art
+foot 4 73,120 965a5e56d  # the balloons changed or in doubt, against the art
+foot 5 70 965a5e56d  # the balloons changed or in doubt, against the art
+foot 6 73 965a5e56d  # the balloons changed or in doubt, against the art
+foot 7 91,163 965a5e56d  # the balloons changed or in doubt, against the art
+foot 10 152 965a5e56d  # the balloons changed or in doubt, against the art
+foot 11 87 965a5e56d  # the balloons changed or in doubt, against the art
+foot 16 105 965a5e56d  # every balloon on the changed pages, against the art
+foot 17 12 965a5e56d  # the balloons changed or in doubt, against the art
+foot 18 164 965a5e56d  # every balloon on the changed pages, against the art
+foot 19 48 965a5e56d  # the balloons changed or in doubt, against the art
+foot 19 59,135 965a5e56d  # every balloon on the changed pages, against the art
+foot 20 141,182 965a5e56d  # the balloons changed or in doubt, against the art
+foot 21 88 965a5e56d  # every balloon on the changed pages, against the art
+foot 25 116 965a5e56d  # every balloon on the changed pages, against the art
+foot 26 24 965a5e56d  # every balloon on the changed pages, against the art
+foot 27 164 965a5e56d  # every balloon on the changed pages, against the art
+foot 28 10 965a5e56d  # every balloon on the changed pages, against the art
+foot 29 98 965a5e56d  # every balloon on the changed pages, against the art
+foot 30 45 965a5e56d  # every balloon on the changed pages, against the art
+bold 16 105 965a5e56d  # every balloon on the changed pages, against the art
+bold 28 10 965a5e56d  # every balloon on the changed pages, against the art
+bold 29 98 965a5e56d  # every balloon on the changed pages, against the art
+script 28 10 965a5e56d  # every balloon on the changed pages, against the art
