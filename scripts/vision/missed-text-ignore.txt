@@ -1889,7 +1889,3 @@ HELP KEEP AMERICA STRONG
 20 092 176-671 BEAGLE BOYS INC.
 20 092 176-716 BEAGLE BOYS INC.
 29 098 POW POW POP BANG YEEOWIE! ROAR!
-
-# Vol. 17 read against the art, 2027-01-01. 137: the label in panel 5 is boxed as FEATHER, as
-# GLK decided; no S can be seen at the panel's edge.
-17 137 FEATHERS
