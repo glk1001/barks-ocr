@@ -182,3 +182,7 @@ bold 16 105 965a5e56d  # every balloon on the changed pages, against the art
 bold 28 10 965a5e56d  # every balloon on the changed pages, against the art
 bold 29 98 965a5e56d  # every balloon on the changed pages, against the art
 script 28 10 965a5e56d  # every balloon on the changed pages, against the art
+art 17 all 4ac3e1ed2  # read blind against the art, and compared
+foot 17 18,37,101 4ac3e1ed2  # read blind against the art, and compared
+bold 17 7,11,12,29,48,77,90,92,126,175 4ac3e1ed2  # read blind against the art, and compared
+script 17 16,48,58,68,73,90,122,126,128,137,143,148 4ac3e1ed2  # read blind against the art, and compared
