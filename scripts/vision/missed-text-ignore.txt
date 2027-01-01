@@ -1859,3 +1859,25 @@ HELP KEEP AMERICA STRONG
 # it stops at the R of RUSTLERS. 6 148: the brand, which a balloon reads aloud.
 6 144 $2000 00 REWARD FOR CAPTURE OF GANG OF CATTLE R-
 6 148 W
+
+# Left ungrouped by GLK, 2027-01-01, from the queue of raw text. Lettering cut short by the
+# art, written as the raw OCR read it: 14 064 panel 6 and 24 026 panel 5 are Beagle Boy
+# sweaters, and 26 028 panel 7 is the sign at the edge of the panel.
+14 064 BEAGL
+14 064 BOYS
+24 026 BEAY
+26 028 PALA
+
+# Not lettering: drawn shapes the raw OCR read as letters, checked against the art on
+# 2027-01-01. Slots and vents (17 033, 20 151, 21 088, 28 147), sweater braid (22 013) and
+# rows of windows (22 146, 24 142, 28 171).
+17 033 DDDDDe
+20 151 DDDO
+21 088 DODD
+22 013 DDDDD
+22 146 CEBCD
+24 142 EEEE
+24 142 EEEELL
+24 142 EEEL
+28 147 , n A D D
+28 171 FFFF
