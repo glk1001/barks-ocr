@@ -192,3 +192,7 @@ art 21 all 9d2fdb913  # read blind against the art, and compared
 foot 21 141,145,150 9d2fdb913  # read blind against the art, and compared
 bold 21 12,21,29,78,86,135,141,145,150,158 9d2fdb913  # read blind against the art, and compared
 script 21 12,21,26,38,62,71,72,77,81,84,87,96,116,123,132,135,136,141,145,150,160,174 9d2fdb913  # read blind against the art, and compared
+art 22 all 9409771a1  # read blind against the art, and compared
+foot 22 46,134,168 9409771a1  # read blind against the art, and compared
+bold 22 12,26,36,46,50,62,98,102 9409771a1  # read blind against the art, and compared
+script 22 20,25,46,48,62,92,102,114,115,118,128,137,139,147,164,168,169,186 9409771a1  # read blind against the art, and compared
