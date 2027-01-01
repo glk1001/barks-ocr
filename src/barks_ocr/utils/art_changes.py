@@ -11,10 +11,14 @@ speech are both made from it, so what is ticked is what is done. Each change is 
      "identified_by": ["balloon-tail"],
      "note": "Two tails ...",         the group's new vision note; needed with a type or speaker
      "add": [{"text": "90°", "box": [802, 657, 865, 695], "note": "..."}],
+     "split": [{"text": "YOU!", "box": [...], "note": "...", "speaker": "Dewey", "cap": "blue"},
+               {"text": "HOW?", "box": [...], "note": "...", "speaker": "Louie", "cap": "green"}],
      "why": "The balloon has two tails.",      for the page
      "ask": true}                     left alone unless ticked; otherwise made unless ticked
 
-Every ``[before, after]`` pair is checked against the group before anything is changed.
+Every ``[before, after]`` pair is checked against the group before anything is changed. A split is
+for a group that holds balloons with a tail each: its pieces have the same words in the same
+order, and no other change is made to it.
 """
 
 import json
@@ -27,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from barks_fantagraphics.speech_groupers import _group_sort_key
-from barks_fantagraphics.speech_markup import validate_markup
+from barks_fantagraphics.speech_markup import strip_markup, validate_markup
 
 from barks_ocr.utils.group_checks import is_short_text, set_acknowledged
 from barks_ocr.utils.vision_schema import (
@@ -62,17 +66,19 @@ YES, WRONG, OTHER = "yes", "wrong", "other"
 _PLACE = re.compile(r"(\d{3}) ([gp])(\d+)")
 _TICK = re.compile(r"(\d+)/(.+?) (yes|wrong|other)(?:\s+\(.*\))?(?:\s+->\s+(.*))?")
 _PAIRS = ("text", "type", "speaker", "cap")
-_KEYS = frozenset({"at", "identified_by", "note", "add", "why", "ask", *_PAIRS})
+_KEYS = frozenset({"at", "identified_by", "note", "add", "split", "why", "ask", *_PAIRS})
 _BOX_CORNERS = 4
 
 
 @dataclass(frozen=True, slots=True)
-class NewSign:
-    """Lettering to add, which is no balloon and has no speaker."""
+class NewGroup:
+    """Lettering to add: a sign, or one balloon of a group that is split."""
 
     text: str
     box: tuple[int, int, int, int]
     note: str
+    speaker: str = NO_SPEAKER
+    cap: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +93,8 @@ class Change:
         pairs: What to put in place of what, by "text", "type", "speaker" and "cap".
         identified_by: What tells the new speaker, or None to leave that as it is.
         note: The group's new vision note, or "".
-        add: The lettering to add.
+        add: The signs to add.
+        split: The balloons to put in place of the group, or none.
         why: What to tell the person who ticks.
         ask: Whether it is left alone unless ticked.
 
@@ -100,7 +107,8 @@ class Change:
     pairs: Mapping[str, tuple[str | None, str | None]] = field(default_factory=dict)
     identified_by: tuple[str, ...] | None = None
     note: str = ""
-    add: tuple[NewSign, ...] = ()
+    add: tuple[NewGroup, ...] = ()
+    split: tuple[NewGroup, ...] = ()
     why: str = ""
     ask: bool = False
 
@@ -118,6 +126,16 @@ def _fail(where: str, what: str) -> None:
     raise ValueError(msg)
 
 
+def _read_new_group(where: str, entry: Mapping[str, Any]) -> NewGroup:
+    box = tuple(entry["box"])
+    if len(box) != _BOX_CORNERS or box[0] >= box[2] or box[1] >= box[3]:
+        _fail(where, f"not a box: {box}")
+    if unknown := set(entry) - {"text", "box", "note", "speaker", "cap"}:
+        _fail(where, f"unknown: {', '.join(sorted(unknown))}")
+    speaker, cap = entry.get("speaker", NO_SPEAKER), entry.get("cap")
+    return NewGroup(entry["text"], box, entry["note"], speaker, cap)
+
+
 def _read_change(entry: Mapping[str, Any]) -> Change:
     at = str(entry.get("at"))
     place = _PLACE.fullmatch(at)
@@ -130,16 +148,13 @@ def _read_change(entry: Mapping[str, Any]) -> Change:
     if any(len(pair) != 2 or pair[0] == pair[1] for pair in pairs.values()):  # noqa: PLR2004
         _fail(at, "each change is [before, after], and the two differ")
     is_group = place[2] == "g"
-    if is_group == bool(entry.get("add")) or is_group != bool(pairs):
-        _fail(at, "a group has something to change, and a panel something to add")
+    split = tuple(_read_new_group(at, piece) for piece in entry.get("split", ()))
+    if is_group == bool(entry.get("add")) or is_group != (bool(pairs) != bool(split)):
+        _fail(at, "a group has something to change or is split, and a panel has something to add")
+    if len(split) == 1 or any(piece.speaker == NO_SPEAKER for piece in split):
+        _fail(at, "a group is split in two or more balloons, each with its speaker")
     if {"type", "speaker"} & set(pairs) and not entry.get("note"):
         _fail(at, "a new type or speaker needs a note, for the old one tells of the old")
-    signs = []
-    for sign in entry.get("add", ()):
-        box = tuple(sign["box"])
-        if len(box) != _BOX_CORNERS or box[0] >= box[2] or box[1] >= box[3]:
-            _fail(at, f"not a box: {box}")
-        signs.append(NewSign(sign["text"], box, sign["note"]))
     how = entry.get("identified_by")
     return Change(
         key=at if is_group else f"{at} sign",
@@ -149,7 +164,8 @@ def _read_change(entry: Mapping[str, Any]) -> Change:
         pairs=pairs,
         identified_by=None if how is None else tuple(how),
         note=entry.get("note", ""),
-        add=tuple(signs),
+        add=tuple(_read_new_group(at, sign) for sign in entry.get("add", ())),
+        split=split,
         why=entry.get("why", ""),
         ask=bool(entry.get("ask")),
     )
@@ -243,23 +259,23 @@ def _change_group(group: dict, change: Change, day: str) -> None:
         group[VISION_NOTE_KEY] = change.note
 
 
-def _make_group(sign: NewSign, panel: int, day: str) -> dict:
-    left, top, right, bottom = sign.box
+def _make_group(new: NewGroup, panel: int, kind: str, day: str) -> dict:
+    left, top, right, bottom = new.box
     group = {
         "panel_id": str(panel),
         "panel_num": panel,
         "text_box": [[left, top], [right, top], [right, bottom], [left, bottom]],
         "ocr_text": "",
-        "ai_text": sign.text,
-        TYPE_KEY: "background",
+        "ai_text": new.text,
+        TYPE_KEY: kind,
         "style": DEFAULT_GROUP_STYLE,
         "notes": "",
         "cleaned_box_texts": {},
-        SPEAKER_KEY: NO_SPEAKER,
+        SPEAKER_KEY: new.speaker,
         SPEAKER_CONFIDENCE_KEY: REVIEWED_CONFIDENCE,
-        CAP_COLOUR_KEY: None,
-        IDENTIFIED_BY_KEY: None,
-        VISION_NOTE_KEY: sign.note,
+        CAP_COLOUR_KEY: new.cap,
+        IDENTIFIED_BY_KEY: None if new.speaker == NO_SPEAKER else ["balloon-tail"],
+        VISION_NOTE_KEY: new.note,
         VISION_TEXT_OK_KEY: True,
         VISION_CORRECTED_TEXT_KEY: None,
         VISION_ADDED_KEY: True,
@@ -271,6 +287,15 @@ def _make_group(sign: NewSign, panel: int, day: str) -> dict:
     if is_short_text(group):
         set_acknowledged(group, ["short_text"])  # a label of a letter or two, seen in the art
     return group
+
+
+def _split_group(group: Mapping, change: Change, day: str) -> list[dict]:
+    def words(text: str) -> str:
+        return "".join(strip_markup(text).split())
+
+    if words("".join(piece.text for piece in change.split)) != words(group["ai_text"]):
+        _fail(change.key, f"its pieces do not make up {group['ai_text']!r}")
+    return [_make_group(piece, group["panel_num"], group[TYPE_KEY], day) for piece in change.split]
 
 
 def _check_group(group: Mapping, where: str, cast: Collection[str]) -> None:
@@ -300,7 +325,7 @@ def change_page(
         day: The date of the review, as YYYY-MM-DD.
 
     Returns:
-        The groups, numbered in reading order if any were added.
+        The groups, numbered in reading order if any were added or split.
 
     Raises:
         ValueError: A group is not as a change says it was, or a change would leave something
@@ -312,17 +337,18 @@ def change_page(
     for change in changes:
         if change.group_id is None:
             assert change.panel is not None
-            new = [_make_group(sign, change.panel, day) for sign in change.add]
-            for group in new:
-                _check_group(group, change.key, cast)
-            added += new
+            added += [_make_group(sign, change.panel, "background", day) for sign in change.add]
         elif change.group_id not in changed:
             _fail(change.key, "no such group")
+        elif change.split:
+            added += _split_group(changed.pop(change.group_id), change, day)
         else:
             _change_group(changed[change.group_id], change, day)
             _check_group(changed[change.group_id], change.key, cast)
     if not added:
         return changed
+    for group in added:
+        _check_group(group, f"new, {group['ai_text']!r}", cast)
     old = list(changed.values())
     in_order = sorted([*old, *added], key=_group_sort_key)
     if [group for group in in_order if not any(group is new for new in added)] != old:

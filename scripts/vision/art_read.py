@@ -424,6 +424,7 @@ def describe(change: Change, group: Mapping | None) -> list[str]:
             before, after = change.pairs[name]
             lines.append(f"{label}: {before} \u2192 [b]{after}[/b]".replace("_", " "))
     lines += [f"Add: [b]{on_one_line(sign.text)}[/b]" for sign in change.add]
+    lines += [f"Split off: {on_one_line(piece.text)} ({piece.speaker})" for piece in change.split]
     return [*lines, *filter(None, [change.why])]
 
 

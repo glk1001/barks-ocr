@@ -118,6 +118,38 @@ def test_lettering_is_added_in_reading_order_as_a_sign_that_is_reviewed(tmp_path
     assert "acknowledged_issues" not in sign
 
 
+def _split(*pieces: tuple[str, str]) -> dict:
+    boxes = [[10 + 50 * i, 100, 50 + 50 * i, 120] for i in range(len(pieces))]
+    split = [
+        {"text": text, "box": box, "note": "Its own tail.", "speaker": speaker}
+        for (text, speaker), box in zip(pieces, boxes, strict=True)
+    ]
+    return {"at": "090 g0", "split": split}
+
+
+def test_a_group_of_two_balloons_is_split_in_place(tmp_path: Path) -> None:
+    groups = {"0": _group("[b]YOU![/b]\nBUT HOW?"), "1": _group("LATER", 500)}
+    pieces = _split(("[b]YOU![/b]", "Dewey"), ("BUT\nHOW?", "Louie"))
+    changed = change_page(groups, _load(tmp_path, pieces), (), DAY)
+    assert [(g["ai_text"], g["speaker"], g["type"]) for g in changed.values()] == [
+        ("[b]YOU![/b]", "Dewey", "dialogue"),
+        ("BUT\nHOW?", "Louie", "dialogue"),
+        ("LATER", "Louie", "dialogue"),
+    ]
+    assert changed["0"]["identified_by"] == ["balloon-tail"]
+
+
+def test_a_split_keeps_every_word_and_names_who_says_it(tmp_path: Path) -> None:
+    groups = {"0": _group("YOU! BUT HOW?")}
+    lost = _load(tmp_path, _split(("YOU!", "Dewey"), ("HOW?", "Louie")))
+    with pytest.raises(ValueError, match="do not make up"):
+        change_page(groups, lost, (), DAY)
+    with pytest.raises(ValueError, match="each with its speaker"):
+        _load(tmp_path, _split(("YOU!", "Dewey"), ("BUT HOW?", "none")))
+    with pytest.raises(ValueError, match="or is split"):
+        _load(tmp_path, _split(("YOU!", "Dewey"), ("BUT HOW?", "Huey")) | {"text": ["A", "B"]})
+
+
 def test_a_label_of_one_letter_is_marked_as_right(tmp_path: Path) -> None:
     changed = change_page({}, _load(tmp_path, _add("a", 300)), (), DAY)
     assert changed["0"]["acknowledged_issues"] == ["short_text"]

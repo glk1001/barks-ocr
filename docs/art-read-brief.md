@@ -37,7 +37,8 @@ one command), so nothing is held only in your head:
 - `t` the words exactly as printed, in capitals as printed, `\n` at each printed line end.
   `[b]...[/b]` round letters that are clearly heavier than the plain lettering of the same balloon
   (heavy italic counts as bold; do not mark slant). A balloon that is heavy all through is all
-  bold. Large letters are not bold unless they are also heavier. Put punctuation inside the bold
+  bold. Large letters are not bold unless they are also heavier. The large first letter
+  of a caption is never marked. Put punctuation inside the bold
   only if the mark itself is heavy. Give accents, quote marks, dashes, commas and the number of
   dots as printed. Small print that is only squiggles: leave it out.
 - `k` one of: `dialogue` (speech balloon), `thought` (thought balloon, or bare ? ! $ marks floating
@@ -63,6 +64,9 @@ one command), so nothing is held only in your head:
 - `unboxed`: EVERY piece of lettering with no box round it: noises, signs, labels, Z's, ? ! and $
   marks over heads, numbers on plates, words on books. Look over the art of each panel for it. Skip
   music notes, printed page numbers and squiggles that spell nothing.
+
+The other readers work beside you and share your scratch folder. Keep any helper script in a folder of
+your own there, named for your pages, or one of you will overwrite the other's.
 
 If a box is cut by the join between the halves, read it from both. If a detail is too small, crop
 it from the page image with Python and PIL, save the crop in `{FOLDER}/pages` as `tmp-NNN-x.png`,
