@@ -138,3 +138,20 @@ bold 4 53 bcd79a647  # 2026-12-31, two merged balloons split
 script 9 21 448b4db64  # 2027-01-01, a speaker changed since the last read
 script 14 183-188,191,193,194,197,198,200-202,205,207 448b4db64  # 2027-01-01, speakers changed since the last read; 189 waits on its speaker
 script 23 72 448b4db64  # 2027-01-01, two speakers changed since the last read
+script 1 88 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 2 137 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 4 92 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 6 28,29,62,69 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 9 146 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 10 100 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 12 115,142,150 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 13 157 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 14 17,18,64,65,69,70 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 15 176 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 16 71 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 19 71 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 20 42,74,92 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 22 38 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 26 68,116 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 28 163 226b1af5e  # 2027-01-01, lettering added from the raw text queue
+script 29 98 226b1af5e  # 2027-01-01, lettering added from the raw text queue
