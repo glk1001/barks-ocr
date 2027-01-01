@@ -135,3 +135,6 @@ bold 2 173 1494c65ef  # 2026-12-31, three joined balloons split, reviewed
 bold 28 10 1494c65ef  # 2026-12-31, balloon of music notes added, reviewed
 script 4 53 bcd79a647  # 2026-12-31, two merged balloons split
 bold 4 53 bcd79a647  # 2026-12-31, two merged balloons split
+script 9 21 448b4db64  # 2027-01-01, a speaker changed since the last read
+script 14 183-188,191,193,194,197,198,200-202,205,207 448b4db64  # 2027-01-01, speakers changed since the last read; 189 waits on its speaker
+script 23 72 448b4db64  # 2027-01-01, two speakers changed since the last read
