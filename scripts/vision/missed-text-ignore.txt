@@ -1889,3 +1889,9 @@ HELP KEEP AMERICA STRONG
 20 092 176-671 BEAGLE BOYS INC.
 20 092 176-716 BEAGLE BOYS INC.
 29 098 POW POW POP BANG YEEOWIE! ROAR!
+
+# The read of Vol. 21 against its art, 2027-01-01. Three noises the captures misread: 135 g4's
+# second howl is OWOOO, 136 g11 has three Z's before the A, and 174 g3 is two CLANG!s, not three.
+21 135 OWOO OWOO!
+21 136 BZZZZAZZ
+21 174 CLANG! CLANG! CLANG!

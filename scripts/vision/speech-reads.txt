@@ -188,3 +188,7 @@ bold 17 7,11,12,29,48,77,90,92,126,175 4ac3e1ed2  # read blind against the art, 
 script 17 16,48,58,68,73,90,122,126,128,137,143,148 4ac3e1ed2  # read blind against the art, and compared
 art 17 137 34e11c435  # the cut-off label, checked against page 133
 script 17 137 34e11c435  # the cut-off label, checked against page 133
+art 21 all 9d2fdb913  # read blind against the art, and compared
+foot 21 141,145,150 9d2fdb913  # read blind against the art, and compared
+bold 21 12,21,29,78,86,135,141,145,150,158 9d2fdb913  # read blind against the art, and compared
+script 21 12,21,26,38,62,71,72,77,81,84,87,96,116,123,132,135,136,141,145,150,160,174 9d2fdb913  # read blind against the art, and compared
