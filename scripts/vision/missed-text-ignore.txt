@@ -1881,3 +1881,11 @@ HELP KEEP AMERICA STRONG
 24 142 EEEL
 28 147 , n A D D
 28 171 FFFF
+
+# The text-only read of 2027-01-01. 20 092: the captures read two Beagle Boy plates as they
+# were first stored; the art has 176-617 in panel 4 (g17), and GLK reads g11 and g16 as
+# 176-761. Every plate is boxed. 29 098: the noises of panel 4 are boxed one by one (g8, g10,
+# g11) and the balloon that held them all is gone, so the capture still has them as one piece.
+20 092 176-671 BEAGLE BOYS INC.
+20 092 176-716 BEAGLE BOYS INC.
+29 098 POW POW POP BANG YEEOWIE! ROAR!
