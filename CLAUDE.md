@@ -46,6 +46,9 @@ The procedure is the `/vision-pass` skill (`.claude/skills/vision-pass/SKILL.md`
 the *reading* rules are in the generated `<out-dir>/roster.txt` and nowhere else.
 The image budget, the cap-scan rules and the scripted close-out are in that skill.
 
+A volume's last reading, every balloon read blind from the art and then compared, is
+`scripts/vision/art_read.py`; its help has the steps.
+
 **The prelim JSON is its own git repo** at `Fantagraphics-restored-ocr/Prelim`,
 not the parent. Stage explicit file paths — never a directory, never a glob: a
 pathspec of `"Carl Barks Vol. 2*"` matches Vol. 20 through Vol. 29.

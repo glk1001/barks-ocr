@@ -2381,6 +2381,28 @@ group, tiles the ones that disagree with their tags onto contact sheets, then tu
 found on them into an editor queue. Like the balloon feet it ranks and does not decide.
 `allbold.py` is the same measure for a title that has no emphasis stored yet.
 
+### The read against the art
+
+`scripts/vision/art_read.py` is for the last reading a volume needs before it is *finished*. Nine
+readers share the volume and write down what every balloon and sign says, what kind it is, how its
+foot is drawn and who says it, from page images with a number on each box. They never see what is
+stored. The script then compares, leaves out the differences that the house rules make (double
+quotes for single, `&amp;` for `&`, a caption's large first letter), and prints the rest. What
+turns out to be wrong in the art goes into `changes.json`, which makes both the page the reviewer
+ticks and the edits. The steps are in the script's help, and the readers' brief is
+`docs/art-read-brief.md`.
+
+Vol. 17 was the first, on 2027-01-01. It had passed every check and all three other readings. Of its
+2,225 groups 20 were wrong: one wording, six marks or accents, four types, two speakers and seven
+bolds. The one wording read naturally (`GOB RIGHT BETWEEN HIS EYES` for `GOOLET BETWEEN HIS
+EYES`), so no check of the text could have found it. The readers used about 2.4 million tokens and
+took under ten minutes side by side. Of the 192 differences that `diff` printed, 31 went to
+the reviewer; most of the rest were not mistakes in the speech.
+
+A sign that looks wrong in one panel may be whole in another. `FEATHER` on page 137 is `FEATHERS`
+with its end cut off, as page 133 shows, and the reviewer was asked a question the story answers.
+`diff` now lists the signs like it under each one that differs, and the page does too.
+
 ### Which volumes have had which reading
 
 `scripts/vision/speech_grid.py` shows every volume against every check, half a minute for all 31.

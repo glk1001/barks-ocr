@@ -98,6 +98,7 @@ letterboxing
 licence
 machinegun
 maxcoverage
+minmax
 misrecognized
 mkldnn
 motionevent
@@ -112,6 +113,7 @@ noul
 numpad
 ocrc
 onchange
+oninput
 opno
 outpaint
 palegreen
@@ -140,6 +142,7 @@ stubhead
 sysfs
 tailtip
 textbbox
+textlength
 textline
 timespec
 tobytes

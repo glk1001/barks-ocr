@@ -20,7 +20,7 @@ records them:
   text-only read    each story read as a script, without the art (docs/script-read-brief.md)
   bold              ``bold_check.py``, every sheet looked at
   balloon type      ``bubble_trails.py``, every sheet looked at
-  read against art  every balloon compared with the art: words, bold, order and speaker
+  read against art  ``art_read.py``: every balloon read from the art, and then compared
 
 ``N old`` is pages where what that reading looks at has changed since, ``N new`` is pages it
 never took in, and ``never`` is all of them. The vision pass is not counted as a reading
