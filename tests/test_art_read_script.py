@@ -119,12 +119,12 @@ def test_changes_are_written_only_when_asked_and_all_together(
 
 def test_the_brief_is_filled_in_and_tells_nothing_of_the_steps_round_it(tmp_path: Path) -> None:
     volume = Volume(17, tmp_path)
-    write_brief(volume, {"090": DrawnPage(TITLE, {}), "091": DrawnPage(TITLE, {})})
+    write_brief(volume, {page: DrawnPage(TITLE, {}) for page in ("090", "091", "140")})
     brief = (tmp_path / "brief.md").read_text(encoding="utf-8")
     assert brief.startswith("# Blind read")
     assert f"{tmp_path}/read/NNN.json" in brief
     assert f"check 17 --dir {tmp_path}" in brief
-    assert "- pages 090 to 091: " in brief
+    assert "- pages 90-91,140: " in brief
     assert not re.search(r"\{[A-Z]+\}", brief)
 
 

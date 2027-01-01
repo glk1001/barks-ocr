@@ -218,7 +218,7 @@ def write_brief(volume: Volume, drawn: Mapping[str, DrawnPage]) -> None:
     cast = []
     for title, pages in pages_of.items():
         names = ", ".join(story_characters(STR_TITLE_TO_ENUM[title])) or "nobody more"
-        cast.append(f"- pages {pages[0]} to {pages[-1]}: {names}")
+        cast.append(f"- pages {intspan(map(int, pages))}: {names}")
     brief = BRIEF_FILE.read_text(encoding="utf-8").split(BRIEF_STARTS, 1)[1].strip()
     for name, value in {
         "{FOLDER}": str(volume.folder),
