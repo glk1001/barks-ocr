@@ -200,3 +200,9 @@ art 1 all 006ae53d3  # read blind against the art, and compared
 foot 1 12,57,59,60,70,71,96,105,112,130,150 006ae53d3  # read blind against the art, and compared
 bold 1 12,57,59,60,70,71,82,100,105,125,130,150 006ae53d3  # read blind against the art, and compared
 script 1 12,41,57,59,60,70,71,86,105,130,137,140,150 006ae53d3  # read blind against the art, and compared
+art 2 all ada7d04fe  # read blind against the art, and compared
+foot 2 7,9,11,13,26,27,34,37,63,68,79,91,120,127,128,129,132,140,145,147,150,157,158,160,161,164,173,182,188,191,192,196,198,201,203,204,214 ada7d04fe  # read blind against the art, and compared
+bold 2 7,9,11,13,26,27,37,63,73,76,79,85,98,111,127,128,129,132,138,140,145,147,149,150,155,157,158,160,161,164,173,182,188,191,192,196,198,201,203,204,209,214 ada7d04fe  # read blind against the art, and compared
+script 2 7,9,11,13,26,27,37,63,79,80,111,120,127,128,129,132,140,145,147,148,150,157,158,160,161,164,166,173,182,188,189,191,192,196,197,198,201,203,204,214 ada7d04fe  # read blind against the art, and compared
+art 1 130 ada7d04fe  # named by the order of the caps
+script 1 130 ada7d04fe  # named by the order of the caps

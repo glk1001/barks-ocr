@@ -1900,3 +1900,7 @@ HELP KEEP AMERICA STRONG
 # dive, which the capture read as ZOW. The sign of 128 g9 has the name turned round: GOLDGLOM.
 22 046 ZOW
 22 128 FLINTHEART GLOMGOLD
+
+# The read of Vol. 2 against its art, 2027-01-02. The three RAPs on page 080 are stored as two
+# pieces, g11 and g12, and the capture has them as one.
+2 080 RAP RAP RAP
