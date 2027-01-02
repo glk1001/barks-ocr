@@ -119,3 +119,4 @@ NATURED     # GOOD- / NATURED, the compound's own hyphen at a line end -- Vol. 1
 CRISS       # CRISS- / CROSS, the compound's own hyphen at a line end -- Vol. 21 129 g9
 PANTY-WAIST # Vol. 25 057 g11
 HAR-RUMPH   # Vol. 27 170 g14
+ELE-PHANT   # ELE large and PHANT small, in a gasp -- Vol. 1 087 g8
