@@ -9,7 +9,7 @@ from unittest.mock import patch
 import art_read
 import numpy as np
 import pytest
-from art_read import DrawnPage, Volume, apply, diff, find_cut, write_brief
+from art_read import DrawnPage, Volume, apply, diff, find_cut, place_label, write_brief
 from intspan import intspan
 from PIL import Image
 
@@ -60,6 +60,18 @@ def test_a_page_is_cut_on_paper_between_the_boxes() -> None:
     gray[520:530] = 255
     assert 520 <= find_cut(gray, []) < 530  # noqa: PLR2004
     assert not 455 < find_cut(gray, [(0, 500, 50, 560)]) < 568  # noqa: PLR2004
+
+
+def test_a_number_is_drawn_off_the_lettering() -> None:
+    gray = np.full((400, 400), 255, dtype=np.uint8)
+    box = (100, 100, 200, 150)
+
+    assert place_label(gray, box, 30, [box], 390)[1] < 100  # noqa: PLR2004
+    above = (80, 50, 220, 95)
+    label = place_label(gray, box, 30, [box, above], 390)
+    assert label[1] >= 100  # noqa: PLR2004
+    gray[100:200, 200:300] = 0
+    assert place_label(gray, box, 30, [box, above], 390)[2] <= 100  # noqa: PLR2004
 
 
 def test_a_sign_that_differs_is_shown_with_the_same_one_elsewhere(

@@ -88,9 +88,12 @@ BRIEF_STARTS = "\n---\n"
 MARK = "magenta"
 LABEL_SIZE = 34
 LABEL_ROOM = 45  # the space a box's number takes above it
+LABEL_HEIGHT = 38
+FRAME = 7  # from a box to the line drawn round it
 MAX_HALF_SIDE = 1800
 CUT_RANGE = (0.42, 0.58)  # of the page's height, where it can be cut in two
 PAPER = 225
+DARK = 110
 INK = 20
 
 SHOW_ROOM = (230, 60, 230, 420)  # left of, above, right of and below the boxes
@@ -188,18 +191,64 @@ def find_cut(gray: np.ndarray, boxes: Iterable[Rect]) -> int:
     return min(rows, key=cost)
 
 
+def _get_overlap(one: Rect, other: Rect) -> int:
+    width = min(one[2], other[2]) - max(one[0], other[0])
+    height = min(one[3], other[3]) - max(one[1], other[1])
+    return max(0, width) * max(0, height)
+
+
+def place_label(gray: np.ndarray, box: Rect, width: int, taken: Iterable[Rect], cut: int) -> Rect:
+    """Return where a box's number goes: against its frame, and off any lettering.
+
+    Args:
+        gray: The page in gray.
+        box: The box.
+        width: The width of the number's label.
+        taken: The boxes on the page, and the labels already placed.
+        cut: The row the page is cut at, which a label should not cross.
+
+    Returns:
+        The label. It is above the box, at the left, unless another place covers less.
+
+    """
+    left, top, right, bottom = box
+    height, page_width = gray.shape
+    above, below = top - FRAME - LABEL_HEIGHT + 2, bottom + FRAME
+    before, after = left - FRAME - width, right + FRAME
+    places = [(left - FRAME, above), (after - width, above), (before, top), (after, top)]
+    places += [(left - FRAME, below), (after - width, below), (before, above), (after, above)]
+    rects = list(taken)
+
+    def cost(place: tuple[int, int]) -> tuple[int, int]:
+        x, y = place
+        label = (x, y, x + width, y + LABEL_HEIGHT)
+        outside = x < 0 or y < 0 or label[2] > page_width or label[3] > height
+        hidden = sum(_get_overlap(label, rect) for rect in rects)
+        ink = int((gray[max(0, y) : label[3], max(0, x) : label[2]] < DARK).sum())
+        return outside + (y < cut < label[3]), hidden + ink
+
+    x, y = min(places, key=cost)
+    x, y = max(0, min(x, page_width - width)), max(0, min(y, height - LABEL_HEIGHT))
+    return x, y, x + width, y + LABEL_HEIGHT
+
+
 def draw_page(job: PageJob, out_dir: Path) -> dict[str, Rect]:
     """Draw a page's numbered boxes, write its two halves, and return the boxes."""
     groups = json.loads(job.groups_file.read_text(encoding="utf-8"))["groups"]
     boxes = {group_id: get_rect(group) for group_id, group in groups.items()}
     image = load_pil_image_for_reading(job.image_file).convert("RGB")
-    cut = find_cut(np.asarray(image.convert("L")), boxes.values())
+    gray = np.asarray(image.convert("L"))
+    cut = find_cut(gray, boxes.values())
     draw, font = ImageDraw.Draw(image), ImageFont.load_default(LABEL_SIZE)
-    for number, (left, top, right, bottom) in boxes.items():
-        draw.rectangle((left - 7, top - 7, right + 7, bottom + 7), outline=MARK, width=2)
-        x, y = max(0, left - 7), max(0, top - 43)
-        draw.rectangle((x, y, x + draw.textlength(number, font=font) + 8, y + 38), fill=MARK)
-        draw.text((x + 4, y), number, fill="white", font=font)
+    taken = list(boxes.values())
+    for number, box in boxes.items():
+        left, top, right, bottom = box
+        frame = (left - FRAME, top - FRAME, right + FRAME, bottom + FRAME)
+        draw.rectangle(frame, outline=MARK, width=2)
+        label = place_label(gray, box, int(draw.textlength(number, font=font)) + 8, taken, cut)
+        taken.append(label)
+        draw.rectangle(label, fill=MARK)
+        draw.text((label[0] + 4, label[1]), number, fill="white", font=font)
     halves = {"a": (0, 0, image.width, cut), "b": (0, cut, image.width, image.height)}
     for name, area in halves.items():
         half = image.crop(area)

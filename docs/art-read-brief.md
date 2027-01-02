@@ -44,6 +44,7 @@ one command), so nothing is held only in your head:
 - `k` one of: `dialogue` (speech balloon), `thought` (thought balloon, or bare ? ! $ marks floating
   over a head), `narration` (caption box or strip), `sound_effect` (a noise lettered in the art, not
   in a balloon), `background` (signs, labels, print on things), `title` (the story's title lettering).
+  Words somebody shouts that are lettered in the art with no balloon are `dialogue`, with foot `-`.
 - `f` the foot of the balloon as DRAWN, whatever the words suggest: `point` (pointed tail),
   `bubbles` (a trail of separate bubbles), `both`, `none` (no tail seen). Use `-` for anything that
   is no balloon. Look at this for every balloon; it is the thing most often got wrong. The trail can
@@ -68,9 +69,9 @@ one command), so nothing is held only in your head:
 The other readers work beside you and share your scratch folder. Keep any helper script in a folder of
 your own there, named for your pages, or one of you will overwrite the other's.
 
-If a box is cut by the join between the halves, read it from both. If a detail is too small, crop
-it from the page image with Python and PIL, save the crop in `{FOLDER}/pages` as `tmp-NNN-x.png`,
-and read that.
+If a box is cut by the join between the halves, read it from both. If a number's tag hides a letter,
+say so in `d`. If a detail is too small, crop it from the page image with Python and PIL, save the
+crop in `{FOLDER}/pages` as `tmp-NNN-x.png`, and read that.
 
 When done, run this with your pages (`007-026`) after the volume's number; it says which boxes have
 no reading. Fix them until it says complete:
